@@ -21649,7 +21649,7 @@ def admission_letter_print(request: Request, application_id: int):
         <section class='letter-section'><h3>LEARNER’S ADMISSION DETAILS</h3><div class='letter-grid'>{''.join(student_fields)}{''.join(application_fields)}</div></section>
         <section class='letter-section letter-guardian-section'><h3>PARENT / GUARDIAN DETAILS</h3><div class='letter-grid'>{_letter_cell('Parent / Guardian name', parent_name)}{_letter_cell('Contact', parent_phone)}</div></section>
         <p class='letter-retention'>Please keep this notice of admission safely for your records and future reference. It is an important school document and may be needed when making enquiries or completing admission-related and other school procedures.</p>
-        <p class='letter-retention'>Should you need any clarification or assistance in the future, kindly contact the school administration and refer to the details provided in this notice. We appreciate your cooperation and look forward to a fruitful partnership in supporting the learner.</p>
+        <p class='letter-retention'>Should you need any clarification or assistance in the future, kindly contact the school administration and refer to the details provided in this notice. We appreciate your cooperation and anticipate a fruitful partnership in supporting the learner.</p>
         
         <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div></div>
         <footer class='letter-footer'><em>Mabale_ICT Software</em></footer>
