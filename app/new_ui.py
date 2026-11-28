@@ -21928,7 +21928,7 @@ def admission_letter_print(request: Request, application_id: int):
        .fees-statement-paper .fees-table td{{height:7.5mm;padding:1.5mm 2.2mm;border-color:#dce6dd;font-size:8pt}}
        .fees-statement-paper .fees-table tbody tr:nth-child(even):not(.fees-term-total-row) td{{background:#fafcf9}}
        .fees-statement-paper .fees-term-total-row td{{background:#e9f3ea;color:#205b32;border-top:1.5px solid #9fbea5;font-weight:800}}
-       .fees-statement-paper>.fees-other-section{{margin-top:0}}
+       .fees-statement-paper>.fees-table-section:not(.fees-other-section){{grid-column:1/-1!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:visible!important;margin-top:0!important}}\n       .fees-statement-paper>.fees-table-section:not(.fees-other-section) .fees-table{{display:table!important;width:100%!important;max-width:100%!important;min-width:0!important;table-layout:fixed!important}}\n       .fees-statement-paper>.fees-table-section:not(.fees-other-section) .fees-table th,.fees-statement-paper>.fees-table-section:not(.fees-other-section) .fees-table td{{white-space:normal!important;overflow-wrap:anywhere!important}}\n       .fees-statement-paper>.fees-other-section{{margin-top:0}}
        .fees-statement-paper>.fees-note{{font-size:7.5pt;margin:0!important;padding-top:1mm}}
        .fees-statement-paper>.fees-authorisation{{margin-top:0;padding-top:2mm;gap:12mm}}
        .fees-statement-paper>.fees-authorisation>div{{gap:5mm;font-size:7.5pt}}
