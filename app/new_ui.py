@@ -22094,6 +22094,7 @@ def admission_letter_print(request: Request, application_id: int):
          .fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(2),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(2){{width:31%!important;}}
          .fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(3),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(3),.fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(4),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(4),.fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(5),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(5){{width:13%!important;}}
          .fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(6),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(6){{width:21%!important;}}
+         .fees-receipt-paper .receipt-allocation-table th,.fees-receipt-paper .receipt-allocation-table td,.fees-receipt-paper .fees-arrears-section .fees-term-table th,.fees-receipt-paper .fees-arrears-section .fees-term-table td{{border-width:1.25px!important;border-style:solid!important;border-color:#333!important;}}
       }}
       </style>"""
     # Return a clean, standalone print document rather than embedding it in the
