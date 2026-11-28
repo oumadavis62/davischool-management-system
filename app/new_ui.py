@@ -21894,6 +21894,7 @@ def admission_letter_print(request: Request, application_id: int):
       .fees-receipt-paper .receipt-signatures i{{height:6mm!important}}
       .fees-receipt-paper .receipt-signatures{{padding-top:6mm!important}}
       /* Keep both balance boxes on one line without horizontal overlap. */
+      .fees-receipt-paper .receipt-balance-grid{{margin-top:1mm!important}}
       .fees-receipt-paper .receipt-balance-grid{{display:grid!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;grid-template-columns:repeat(2,32mm)!important;column-gap:20%!important;row-gap:0!important;justify-content:center!important;align-items:stretch!important}}
       .fees-receipt-paper .receipt-balance-grid>div{{width:32mm!important;min-width:32mm!important;max-width:32mm!important;padding:2mm!important;box-sizing:border-box!important}}
       .fees-receipt-paper .receipt-balance-grid span,.fees-receipt-paper .receipt-balance-grid strong{{display:block!important;width:100%!important;box-sizing:border-box!important;white-space:nowrap!important}}
