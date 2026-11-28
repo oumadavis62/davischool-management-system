@@ -21572,7 +21572,7 @@ def admission_letter_print(request: Request, application_id: int):
         # These are printed once in the dedicated admission/contact sections.
         "admission_no", "assessment_no", "parent_name", "guardian_name",
         "parent_phone", "guardian_phone", "parent_email", "guardian_email",
-        "relationship", "parent_relationship"
+        "relationship", "parent_relationship", "stream"
     }
     ordered_student_keys = [
         "name", "admission_no", "assessment_no", "gender", "date_of_birth", "dob",
@@ -21609,13 +21609,13 @@ def admission_letter_print(request: Request, application_id: int):
     # appears once rather than being repeated across separate blocks.
     application_fields = []
     application_items = [
-        ("Date of application", _letter_get(app_row, "application_date")),
         ("Admission number", admission_no),
         ("Assessment number", assessment_no),
         ("Admitted class", class_name),
         ("Stream", class_stream),
         ("Previous school", _letter_get(app_row, "previous_school")),
-        ("Application notes / additional information", _letter_get(app_row, "notes"))
+        ("Application notes / additional information", _letter_get(app_row, "notes")),
+        ("Date of Admission", _letter_get(app_row, "application_date"))
     ]
     for label, value in application_items:
         if value:
@@ -21639,7 +21639,7 @@ def admission_letter_print(request: Request, application_id: int):
         <p class='letter-retention'>Please keep this notice of admission safely for your records and future reference. It is an important school document and may be needed when making enquiries or completing admission-related and other school procedures.</p>
         <p class='letter-retention'>Should you need any clarification or assistance in the future, kindly contact the school administration and refer to the details provided in this notice. We appreciate your cooperation and look forward to a fruitful partnership in supporting the learner.</p>
         
-        <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div><div class='stamp-space'>OFFICIAL<br> SCHOOL STAMP</div></div>
+        <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div></div>
         
       </article>
     </div>
@@ -21672,10 +21672,10 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-instructions{{margin-top:6mm!important;text-align:justify}}
       .letter-signoff{{display:flex;justify-content:space-between;align-items:flex-end;gap:12mm;margin-top:auto;padding-top:8mm;break-inside:avoid}}
       .letter-signoff p{{margin:0 0 2mm}}
-      .signature-space{{height:13mm;border-bottom:1px solid #718276;width:38mm;margin-bottom:2mm}}
+      .signature-space{{height:10mm;border-bottom:1px solid #718276;width:28mm;margin-bottom:2mm}}
       .letter-signoff strong,.letter-signoff span{{display:block;font-size:9pt}}
       .letter-signoff span{{font-size:8pt;color:#687c6d;margin-top:1mm}}
-      .stamp-space{{width:34mm;height:27mm;border:1px dashed #9eb5a2;border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;color:#8a9c8e;font-size:8pt;font-weight:800;letter-spacing:1px}}
+
       .letter-footer{{border-top:1px solid #cbdccc;margin-top:7mm;padding-top:3mm;text-align:center;color:#718276;font-size:7.5pt}}
       @page{{size:A4 portrait;margin:0}}
       @media(max-width:760px){{.letter-paper{{width:100%;min-height:0;padding:24px 20px}}.letter-brand{{grid-template-columns:16mm minmax(0,1fr) 16mm;gap:2mm}}.school-logo,.logo-placeholder{{width:16mm;height:16mm}}.letter-brand h1{{font-size:17pt}}.letter-grid{{gap:8px 12px}}}}
