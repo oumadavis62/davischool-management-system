@@ -21671,24 +21671,43 @@ def admission_letter_print(request: Request, application_id: int):
           <div><span>STATEMENT DATE</span><strong class='manual-entry'>&nbsp;</strong></div>
         </section>
         <section class='fees-table-section'>
-          <h3>FEES AND PAYMENT BREAKDOWN</h3>
+          <h3>1. CURRENT SCHOOL FEES</h3>
           <table class='fees-table'>
-            <thead><tr><th>DESCRIPTION</th><th>AMOUNT CHARGED</th><th>AMOUNT PAID</th><th>BALANCE</th></tr></thead>
+            <thead><tr><th>FEE DESCRIPTION</th><th>AMOUNT CHARGED</th><th>AMOUNT PAID</th><th>BALANCE</th></tr></thead>
             <tbody>
               <tr><td>Tuition fees</td><td></td><td></td><td></td></tr>
               <tr><td>Admission / Registration</td><td></td><td></td><td></td></tr>
               <tr><td>Learning materials</td><td></td><td></td><td></td></tr>
               <tr><td>Activity / Development</td><td></td><td></td><td></td></tr>
               <tr><td>Boarding / Meals</td><td></td><td></td><td></td></tr>
-              <tr><td>Other (specify)</td><td></td><td></td><td></td></tr>
-              <tr><td>Other (specify)</td><td></td><td></td><td></td></tr>
+              <tr><td>Other school fee (specify)</td><td></td><td></td><td></td></tr>
             </tbody>
           </table>
         </section>
-        <section class='fees-summary'>
-          <div><span>TOTAL FEES</span><strong>&nbsp;</strong></div>
-          <div><span>TOTAL PAID</span><strong>&nbsp;</strong></div>
-          <div class='fees-balance'><span>OUTSTANDING BALANCE</span><strong>&nbsp;</strong></div>
+        <section class='fees-table-section fees-arrears-section'>
+          <h3>2. PREVIOUS YEARS’ ARREARS</h3>
+          <table class='fees-table fees-arrears-table'>
+            <thead><tr><th>ACADEMIC YEAR</th><th>DESCRIPTION</th><th>B/F BALANCE</th><th>PAID</th><th>REMAINING</th></tr></thead>
+            <tbody><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr></tbody>
+          </table>
+        </section>
+        <section class='fees-table-section fees-other-section'>
+          <h3>3. OTHER CHARGES (OUTSIDE SCHOOL FEES)</h3>
+          <table class='fees-table fees-other-table'>
+            <thead><tr><th>CHARGE / REASON</th><th>DATE</th><th>AMOUNT</th><th>PAID</th><th>BALANCE</th></tr></thead>
+            <tbody><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr></tbody>
+          </table>
+        </section>
+        <section class='fees-summary-section'>
+          <h3>4. OVERALL PAYMENT SUMMARY</h3>
+          <div class='fees-summary'>
+            <div><span>CURRENT FEES</span><strong>&nbsp;</strong></div>
+            <div><span>PREVIOUS ARREARS</span><strong>&nbsp;</strong></div>
+            <div><span>OTHER CHARGES</span><strong>&nbsp;</strong></div>
+            <div><span>TOTAL AMOUNT DUE</span><strong>&nbsp;</strong></div>
+            <div><span>TOTAL PAYMENTS RECEIVED</span><strong>&nbsp;</strong></div>
+            <div class='fees-balance'><span>FINAL OUTSTANDING BALANCE</span><strong>&nbsp;</strong></div>
+          </div>
         </section>
         <section class='fees-payment-details'>
           <h3>PAYMENT DETAILS</h3>
@@ -21749,17 +21768,23 @@ def admission_letter_print(request: Request, application_id: int):
       .fees-student-details span,.fees-payment-grid span,.fees-summary span{{font-size:7.5pt;font-weight:800;letter-spacing:.35px;color:#687d6d}}
       .fees-student-details strong{{font-size:9.5pt;min-height:6mm;color:#263d2b;border-bottom:1px solid #b9cbbb;padding-bottom:1mm;overflow-wrap:anywhere}}
       .fees-student-details .manual-entry{{font-weight:400}}
-      .fees-table-section{{margin-top:8mm}}
-      .fees-table-section h3,.fees-payment-details h3{{font-size:9pt;letter-spacing:.7px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 2mm;margin:0 0 3mm}}
-      .fees-table{{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt}}
-      .fees-table th{{background:#e8f2e9;color:#245b34;text-align:left;font-size:7pt;letter-spacing:.3px;padding:3mm 2mm;border:1px solid #cbdccc}}
+      .fees-table-section{{margin-top:3mm;break-inside:avoid}}
+      .fees-table-section h3,.fees-payment-details h3,.fees-summary-section h3{{font-size:8pt;letter-spacing:.5px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 1.5mm;margin:0 0 2mm}}
+      .fees-table{{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7.2pt}}
+      .fees-table th{{background:#e8f2e9;color:#245b34;text-align:left;font-size:6.2pt;letter-spacing:.15px;padding:1.5mm;border:1px solid #cbdccc}}
       .fees-table th:first-child{{width:40%}}
       .fees-table th:not(:first-child){{width:20%;text-align:right}}
-      .fees-table td{{height:12mm;padding:2mm;border:1px solid #d5e0d6;color:#344b3a;overflow-wrap:anywhere}}
+      .fees-table td{{height:6.5mm;padding:1mm 1.5mm;border:1px solid #d5e0d6;color:#344b3a;overflow-wrap:anywhere}}
       .fees-table td:not(:first-child){{text-align:right}}
-      .fees-summary{{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:3mm;margin-top:6mm}}
-      .fees-summary>div{{border:1px solid #cbdccc;background:#f5f9f5;padding:3mm;display:flex;flex-direction:column;gap:3mm;min-width:0}}
-      .fees-summary strong{{height:7mm;border-bottom:1px solid #8ca993}}
+      .fees-arrears-table th:first-child,.fees-other-table th:first-child{{width:25%}}
+      .fees-arrears-table th:nth-child(2),.fees-other-table th:nth-child(2){{width:23%;text-align:left}}
+      .fees-arrears-table th:not(:first-child):not(:nth-child(2)),.fees-other-table th:not(:first-child):not(:nth-child(2)){{width:17.3%;text-align:right}}
+      .fees-arrears-table td:nth-child(2),.fees-other-table td:nth-child(2){{text-align:left}}
+      .fees-summary-section{{margin-top:3mm;break-inside:avoid}}
+      .fees-summary{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5mm;margin-top:2mm}}
+      .fees-summary>div{{border:1px solid #cbdccc;background:#f5f9f5;padding:1.5mm;display:flex;flex-direction:column;gap:1mm;min-width:0}}
+      .fees-summary span{{font-size:6.2pt;font-weight:800;letter-spacing:.15px;color:#687d6d}}
+      .fees-summary strong{{height:4mm;border-bottom:1px solid #8ca993}}
       .fees-summary .fees-balance{{background:#e8f2e9;border-color:#9fbea5}}
       .fees-payment-details{{margin-top:7mm}}
       .fees-payment-grid{{display:grid;grid-template-columns:1fr 1fr;gap:6mm 8mm;padding:3mm 0}}
@@ -21777,11 +21802,15 @@ def admission_letter_print(request: Request, application_id: int):
         .letter-paper{{width:210mm!important;min-height:0!important;height:297mm!important;margin:0!important;padding:17mm 18mm 15mm!important;border:1.5px solid #9eb9a4!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;page-break-after:avoid;break-after:avoid}}
         .letter-paper:first-of-type{{page-break-after:always!important;break-after:page!important}}
         .fees-statement-paper{{page-break-before:always!important;break-before:page!important;padding:12mm 16mm 10mm!important}}
-        .fees-table td{{height:8.5mm!important;padding:1.5mm!important}}
+        .fees-table td{{height:6.5mm!important;padding:1mm 1.5mm!important}}
+        .fees-table th{{padding:1.5mm!important}}
         .fees-student-details{{gap:3mm 5mm!important;padding:3mm!important}}
-        .fees-table-section{{margin-top:5mm!important}}
-        .fees-summary{{margin-top:4mm!important}}
-        .fees-payment-details{{margin-top:5mm!important}}
+        .fees-table-section{{margin-top:3mm!important}}
+        .fees-summary-section{{margin-top:3mm!important}}
+        .fees-summary{{margin-top:2mm!important;gap:1.5mm!important}}
+        .fees-summary>div{{padding:1.5mm!important;gap:1mm!important}}
+        .fees-summary strong{{height:4mm!important}}
+        .fees-payment-details{{margin-top:4mm!important}}
         .fees-note{{margin-top:4mm!important}}
         .fees-authorisation{{margin-top:auto!important;padding-top:7mm!important;gap:10mm!important}}
         .letter-section,.letter-signoff{{break-inside:avoid;page-break-inside:avoid}}
