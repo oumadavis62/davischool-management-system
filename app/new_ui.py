@@ -21893,7 +21893,9 @@ def admission_letter_print(request: Request, application_id: int):
       /* Keep both balance boxes on one line without horizontal overlap. */
       .fees-receipt-paper .receipt-balance-grid{{display:grid!important;width:100%!important;box-sizing:border-box!important;grid-template-columns:minmax(0,1fr) minmax(0,75mm)!important;gap:7mm!important;align-items:stretch!important}}
       .fees-receipt-paper .receipt-balance-grid>div{{width:auto!important;min-width:0!important;box-sizing:border-box!important}}
-      .fees-receipt-paper .receipt-balance-grid>div+div{{justify-self:stretch!important}}
+      .fees-receipt-paper .receipt-balance-grid>div{{width:50%!important;max-width:50%!important;padding:2mm!important;box-sizing:border-box!important}}
+      .fees-receipt-paper .receipt-balance-grid>div+div{{justify-self:end!important}}
+      .fees-receipt-paper .receipt-balance-grid strong{{width:50%!important;min-height:2.25mm!important;height:2.25mm!important;box-sizing:border-box!important}}
       .fees-receipt-paper .receipt-balance-grid span{{white-space:nowrap!important}}
       .fees-statement-intro{{text-align:center;color:#65786a;font-size:9pt;margin:-1mm 0 7mm}}
       .fees-student-details{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm 7mm;padding:5mm;background:#f5f9f5;border:1px solid #d8e6da;border-radius:2mm}}
