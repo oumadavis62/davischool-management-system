@@ -21776,8 +21776,14 @@ def admission_letter_print(request: Request, application_id: int):
         .letter-tools{{display:none!important}}
         .letter-paper{{width:210mm!important;min-height:0!important;height:297mm!important;margin:0!important;padding:17mm 18mm 15mm!important;border:1.5px solid #9eb9a4!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;page-break-after:avoid;break-after:avoid}}
         .letter-paper:first-of-type{{page-break-after:always!important;break-after:page!important}}
-        .fees-statement-paper{{page-break-before:always!important;break-before:page!important}}
-        .fees-authorisation{{margin-top:auto!important}}
+        .fees-statement-paper{{page-break-before:always!important;break-before:page!important;padding:12mm 16mm 10mm!important}}
+        .fees-table td{{height:8.5mm!important;padding:1.5mm!important}}
+        .fees-student-details{{gap:3mm 5mm!important;padding:3mm!important}}
+        .fees-table-section{{margin-top:5mm!important}}
+        .fees-summary{{margin-top:4mm!important}}
+        .fees-payment-details{{margin-top:5mm!important}}
+        .fees-note{{margin-top:4mm!important}}
+        .fees-authorisation{{margin-top:auto!important;padding-top:7mm!important;gap:10mm!important}}
         .letter-section,.letter-signoff{{break-inside:avoid;page-break-inside:avoid}}
         *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
       }}
