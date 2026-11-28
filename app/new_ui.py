@@ -21890,6 +21890,9 @@ def admission_letter_print(request: Request, application_id: int):
       .fees-receipt-paper .receipt-balance-grid strong{{min-height:4.5mm!important}}
       .fees-receipt-paper .receipt-signatures i{{height:6mm!important}}
       .fees-receipt-paper .receipt-signatures{{padding-top:6mm!important}}
+      /* Keep the after-payment balance box at the far right of the same row. */
+      .fees-receipt-paper .receipt-balance-grid{{grid-template-columns:minmax(0,1fr) 75mm!important;align-items:stretch!important}}
+      .fees-receipt-paper .receipt-balance-grid>div+div{{width:75mm!important;justify-self:end!important}}
       .fees-statement-intro{{text-align:center;color:#65786a;font-size:9pt;margin:-1mm 0 7mm}}
       .fees-student-details{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm 7mm;padding:5mm;background:#f5f9f5;border:1px solid #d8e6da;border-radius:2mm}}
       .fees-student-details>div,.fees-payment-grid>div{{display:flex;flex-direction:column;gap:2mm;min-width:0}}
