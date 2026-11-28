@@ -21672,8 +21672,7 @@ def admission_letter_print(request: Request, application_id: int):
         <section class='receipt-section'>
           <h3>RECEIVED FROM</h3>
           <div class='receipt-student-grid'>
-            <div><span>PARENT / GUARDIAN NAME</span><strong>&nbsp;</strong></div>
-            <div><span>STUDENT NAME</span><strong>{escape(learner_name or ' ')}</strong></div>
+<div><span>STUDENT NAME</span><strong>{escape(learner_name or ' ')}</strong></div>
             <div><span>ADMISSION NUMBER</span><strong>{escape(admission_no or ' ')}</strong></div>
             <div><span>CLASS / STREAM</span><strong>{escape(class_name or ' ')}{(' - ' + escape(class_stream)) if class_stream else ''}</strong></div>
           </div>
@@ -21716,8 +21715,8 @@ def admission_letter_print(request: Request, application_id: int):
           </table>
         </section>
         <section class='receipt-balance-grid'>
-          <div><span>ACCOUNT BALANCE BEFORE THIS PAYMENT</span><strong>&nbsp;</strong></div>
-          <div><span>ACCOUNT BALANCE AFTER THIS PAYMENT</span><strong>&nbsp;</strong></div>
+          <div><span>FEE BALANCE BEFORE THIS PAYMENT</span><strong>&nbsp;</strong></div>
+          <div><span>FEE BALANCE AFTER THIS PAYMENT</span><strong>&nbsp;</strong></div>
         </section>
         <p class='receipt-note'>This receipt confirms only the amount stated above as received by the school. Please keep it safely for future reference and quote the receipt number when making enquiries.</p>
         <div class='receipt-signatures'>
@@ -21786,19 +21785,24 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-school-name{{min-width:0}}
       .school-logo{{width:22mm;height:22mm;object-fit:contain}}
       .logo-placeholder{{width:22mm;height:22mm;border-radius:50%;background:#e7f1e7;color:#176b3a;display:flex;align-items:center;justify-content:center;font-size:18pt;font-weight:900}}
-      .letter-brand h1{{font-size:20pt;color:#176b3a;margin:0 0 3px;line-height:1.15}}
+      .letter-brand h1{{font-size:17pt;color:#176b3a;margin:0 0 3px;line-height:1.15}}
       .letter-brand p{{font-size:8.5pt;color:#65786a;margin:0;line-height:1.4}}
       .letter-rule{{height:3px;background:#b5d7bc;margin-top:5mm}}
       .letter-meta{{display:flex;justify-content:space-between;gap:10px;margin-top:3mm;font-size:8pt;font-weight:800;color:#54715b;letter-spacing:.5px}}
-      .letter-paper h2{{text-align:center;color:#174b2b;font-size:16pt;letter-spacing:1px;margin:8mm 0 2mm;text-decoration:underline;text-underline-offset:3px}}
+      .letter-paper h2{{text-align:center;color:#174b2b;font-size:13.5pt;letter-spacing:.7px;margin:4mm 0 1.5mm;text-decoration:underline;text-underline-offset:3px}}
       .letter-reference{{text-align:center;color:#647768;font-size:8.5pt;margin:0 0 6mm}}
-      .letter-paper>p{{margin:0 0 4mm}}
-      .letter-section{{margin-top:5mm;break-inside:avoid}}\n      .letter-guardian-section + .letter-retention{{margin-top:9mm}}
+      .letter-paper>p{{margin:0 0 2.5mm}}
+      .letter-section{{margin-top:3mm;break-inside:avoid}}\n      .letter-guardian-section + .letter-retention{{margin-top:3mm}}
       .letter-retention{{margin:5mm 0 0;font-size:10pt;color:#344b3a}}
       .letter-section h3{{font-size:9pt;letter-spacing:.7px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 2mm;margin:0 0 3mm}}
       .letter-grid{{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm 8mm}}
       .letter-section:not(.letter-guardian-section) .letter-grid{{grid-template-columns:repeat(4,minmax(0,1fr))}}
+      .letter-paper:first-of-type>p:nth-of-type(3){{margin-bottom:1mm}}
+      .letter-paper:first-of-type>p:nth-of-type(3)+.letter-section{{margin-top:1mm}}
+      .letter-paper:first-of-type>p strong{{font-size:9pt;font-weight:700}}
+      .letter-paper:first-of-type .letter-brand h1{{font-size:16pt}}
       .fees-receipt-paper .receipt-student-grid{{grid-template-columns:repeat(4,minmax(0,1fr))}}
+      .fees-receipt-paper .receipt-student-grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}
       .fees-receipt-paper .receipt-title-row{{align-items:center;gap:5mm;margin:4mm 0 3mm}}
       .fees-receipt-paper .receipt-title-row>div:first-child{{flex:1;text-align:left}}
       .fees-receipt-paper .receipt-title-row>div:first-child p{{text-align:left}}
