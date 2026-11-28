@@ -21797,8 +21797,8 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-section h3{{font-size:9pt;letter-spacing:.7px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 2mm;margin:0 0 3mm}}
       .letter-grid{{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm 8mm}}
       .letter-section:not(.letter-guardian-section) .letter-grid{{grid-template-columns:repeat(4,minmax(0,1fr))}}
-      .letter-paper:first-of-type>p:nth-of-type(3){{margin-bottom:1mm}}
-      .letter-paper:first-of-type>p:nth-of-type(3)+.letter-section{{margin-top:1mm}}
+      .letter-paper:first-of-type>p:nth-of-type(4){{margin-bottom:1mm}}
+      .letter-paper:first-of-type>p:nth-of-type(4)+.letter-section{{margin-top:1mm}}
       .letter-paper:first-of-type>p strong{{font-size:9pt;font-weight:700}}
       .letter-paper:first-of-type .letter-brand h1{{font-size:16pt}}
       .fees-receipt-paper .receipt-student-grid{{grid-template-columns:repeat(4,minmax(0,1fr))}}
