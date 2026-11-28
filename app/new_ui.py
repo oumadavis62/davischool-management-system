@@ -21901,25 +21901,29 @@ def admission_letter_print(request: Request, application_id: int):
        .fees-statement-paper>.fees-authorisation{{margin-top:0;padding-top:2mm;gap:12mm}}
        .fees-statement-paper>.fees-authorisation>div{{gap:5mm;font-size:7.5pt}}
        .fees-statement-paper>.letter-footer{{margin-top:0;padding-top:2mm;font-size:7pt}}
-       /* Plain, print-friendly styling for both financial pages */
-      .fees-statement-paper,.fees-receipt-paper{{background:#fff!important;color:#222!important;border-color:#bbb!important}}
-      .fees-statement-paper h2,.fees-receipt-paper .receipt-title-row h2{{text-align:center!important;text-decoration:underline!important;text-underline-offset:2px;color:#222!important;background:#fff!important;border:0!important;border-radius:0!important}}
-      .fees-statement-paper .letter-header,.fees-receipt-paper .letter-header{{border-color:#777!important}}
-      .fees-statement-paper .letter-rule,.fees-receipt-paper .letter-rule{{background:#fff!important;border-top:1px solid #777!important}}
-      .fees-statement-paper .letter-brand h1,.fees-receipt-paper .letter-brand h1{{color:#222!important}}
-      .fees-statement-paper .letter-brand p,.fees-receipt-paper .letter-brand p,.fees-statement-paper .letter-meta,.fees-receipt-paper .letter-meta{{color:#444!important}}
-      .fees-statement-paper .fees-student-details,.fees-receipt-paper .receipt-meta-grid,.fees-receipt-paper .receipt-amount-panel,.fees-receipt-paper .receipt-balance-grid>div,.fees-receipt-paper .receipt-number-box{{background:#fff!important;border-color:#aaa!important;color:#222!important}}
-      .fees-statement-paper .fees-student-details span,.fees-receipt-paper .receipt-meta-grid span,.fees-receipt-paper .receipt-student-grid span,.fees-receipt-paper .receipt-amount-panel span,.fees-receipt-paper .receipt-payment-grid span,.fees-receipt-paper .receipt-balance-grid span,.fees-receipt-paper .receipt-number-box span{{color:#333!important}}
-      .fees-statement-paper .fees-table-section,.fees-receipt-paper .fees-table-section{{background:#fff!important;border-color:#aaa!important}}
-      .fees-statement-paper .fees-table-section h3,.fees-receipt-paper .receipt-section h3,.fees-receipt-paper .fees-table-section h3{{color:#222!important;border-color:#999!important}}
-      .fees-statement-paper .fees-table th,.fees-receipt-paper .fees-table th,.fees-receipt-paper .receipt-allocation-table th{{background:#fff!important;color:#222!important;border-color:#aaa!important}}
-      .fees-statement-paper .fees-table td,.fees-receipt-paper .fees-table td,.fees-receipt-paper .receipt-allocation-table td{{background:#fff!important;color:#222!important;border-color:#aaa!important}}
-      .fees-statement-paper .fees-table tbody tr:nth-child(even):not(.fees-term-total-row) td{{background:#fff!important}}
-      .fees-statement-paper .fees-term-total-row td,.fees-receipt-paper .fees-term-total-row td,.fees-receipt-paper .receipt-allocation-table .receipt-total-row td{{background:#fff!important;color:#222!important;border-color:#999!important}}
-      .fees-statement-paper .fees-note,.fees-receipt-paper .receipt-note,.fees-statement-paper .fees-authorisation,.fees-receipt-paper .receipt-signatures{{color:#333!important}}
-      .fees-statement-paper .fees-authorisation i,.fees-receipt-paper .receipt-signatures i{{border-color:#777!important}}
-      .fees-receipt-paper .receipt-amount-panel{{border-color:#aaa!important;border-left:1px solid #aaa!important}}
-      .fees-receipt-paper .receipt-amount-panel strong,.fees-receipt-paper .receipt-balance-grid strong,.fees-receipt-paper .receipt-number-box strong{{color:#222!important;border-color:#888!important}}
+      /* Preserve green letter styling; remove only section and cell fills */
+      .fees-statement-paper>h2{{text-align:center!important;text-decoration:underline!important;text-underline-offset:3px;color:#174b2b!important;background:transparent!important;border:0!important;border-radius:0!important}}
+      .fees-receipt-paper .receipt-title-row h2{{text-align:center!important;text-decoration:underline!important;text-underline-offset:3px;color:#176b3a!important}}
+      .fees-statement-paper .fees-student-details,
+      .fees-receipt-paper .receipt-meta-grid,
+      .fees-receipt-paper .receipt-amount-panel,
+      .fees-receipt-paper .receipt-balance-grid>div,
+      .fees-receipt-paper .receipt-number-box,
+      .fees-statement-paper .fees-table-section,
+      .fees-receipt-paper .fees-table-section{{background:transparent!important}}
+      .fees-statement-paper .fees-table th,
+      .fees-receipt-paper .fees-table th,
+      .fees-receipt-paper .receipt-allocation-table th{{background:transparent!important;font-weight:800!important}}
+      .fees-statement-paper .fees-table td,
+      .fees-receipt-paper .fees-table td,
+      .fees-receipt-paper .receipt-allocation-table td,
+      .fees-statement-paper .fees-table tbody tr:nth-child(even):not(.fees-term-total-row) td,
+      .fees-statement-paper .fees-term-total-row td,
+      .fees-receipt-paper .fees-term-total-row td,
+      .fees-receipt-paper .receipt-allocation-table .receipt-total-row td{{background:transparent!important}}
+      .fees-statement-paper .fees-table-section h3,
+      .fees-receipt-paper .receipt-section h3,
+      .fees-receipt-paper .fees-table-section h3{{font-weight:800!important}}
       @page{{size:A4 portrait;margin:0}}
        @page feesLandscape{{size:A4 landscape;margin:0}}
       @media(max-width:760px){{.fees-statement-paper{{page:auto;width:100%;height:auto;min-height:0;padding:24px 20px;grid-template-columns:minmax(0,1fr);row-gap:12px}}.fees-statement-paper>.letter-header,.fees-statement-paper>h2,.fees-statement-paper>.fees-statement-intro,.fees-statement-paper>.fees-student-details,.fees-statement-paper>.fees-other-section,.fees-statement-paper>.fees-note,.fees-statement-paper>.fees-authorisation,.fees-statement-paper>.letter-footer{{grid-column:1}}.fees-statement-paper .fees-table-section{{overflow-x:auto}}.fees-statement-paper .fees-table{{min-width:620px}}.letter-paper{{width:100%;min-height:0;padding:24px 20px}}.letter-brand{{grid-template-columns:16mm minmax(0,1fr) 16mm;gap:2mm}}.school-logo,.logo-placeholder{{width:16mm;height:16mm}}.letter-brand h1{{font-size:17pt}}.letter-grid{{gap:8px 12px}}.receipt-title-row{{align-items:flex-start;flex-direction:column}}.receipt-meta-grid{{grid-template-columns:1fr 1fr}}.receipt-amount-panel{{grid-template-columns:1fr}}}}
