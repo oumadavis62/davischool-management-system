@@ -21661,7 +21661,7 @@ def admission_letter_print(request: Request, application_id: int):
           <div class='letter-meta'><span>OFFICIAL SCHOOL FINANCIAL RECORD</span><span>FEES STATEMENT</span></div>
         </header>
         <h2>FEES STATEMENT</h2>
-        <div class='fees-statement-intro'>A term-based record of fees assessed, payments received and the outstanding balance</div>
+        <div class='fees-statement-intro'>A term-by-term record of current school fees, previous years’ arrears and other school charges</div>
         <section class='fees-student-details'>
           <div><span>LEARNER NAME</span><strong>{escape(learner_name or ' ')}</strong></div>
           <div><span>ADMISSION NUMBER</span><strong>{escape(admission_no or ' ')}</strong></div>
@@ -21708,32 +21708,73 @@ def admission_letter_print(request: Request, application_id: int):
             </tbody>
           </table>
         </section>
-        <section class='fees-summary-section'>
-          <h3>4. THIS TERM’S PAYMENT SUMMARY</h3>
-          <div class='fees-summary'>
-            <div><span>CURRENT TERM FEES</span><strong>&nbsp;</strong></div>
-            <div><span>TERM / YEAR ARREARS</span><strong>&nbsp;</strong></div>
-            <div><span>OTHER CHARGES THIS TERM</span><strong>&nbsp;</strong></div>
-            <div><span>TOTAL DUE THIS TERM</span><strong>&nbsp;</strong></div>
-            <div><span>TOTAL PAID THIS TERM</span><strong>&nbsp;</strong></div>
-            <div class='fees-balance'><span>TERM OUTSTANDING BALANCE</span><strong>&nbsp;</strong></div>
-          </div>
-        </section>
-        <section class='fees-payment-details'>
-          <h3>PAYMENT DETAILS</h3>
-          <div class='fees-payment-grid'>
-            <div><span>PAYMENT METHOD / REFERENCE</span><strong>&nbsp;</strong></div>
-            <div><span>DATE OF PAYMENT</span><strong>&nbsp;</strong></div>
-            <div><span>RECEIPT NUMBER</span><strong>&nbsp;</strong></div>
-            <div><span>PAYMENT NOTES</span><strong>&nbsp;</strong></div>
-          </div>
-        </section>
-        <p class='fees-note'>Please retain this statement for your records. Kindly contact the school accounts office if you need clarification regarding any entry on this statement.</p>
+
+        <p class='fees-note'>This statement records assessed charges and their allocation by term. Payments received are documented separately on an official payment receipt.</p>
         <div class='fees-authorisation'>
           <div><span>Prepared by / Accounts Office</span><i></i></div>
           <div><span>Parent / Guardian acknowledgement</span><i></i></div>
         </div>
         <footer class='letter-footer'><em>Mabale_ICT Software</em></footer>
+      </article>
+      <article class='letter-paper fees-receipt-paper'>
+        <header class='letter-header'>
+          <div class='letter-brand'><div class='letter-logo-left'>{logo_html}</div><div class='letter-school-name'><h1>{escape(school_name)}</h1><p>{escape(school_contacts)}</p></div><div class='letter-logo-right'>{logo_html}</div></div>
+          <div class='letter-rule'></div>
+          <div class='letter-meta'><span>OFFICIAL SCHOOL FINANCIAL RECORD</span><span>ORIGINAL COPY</span></div>
+        </header>
+        <div class='receipt-title-row'>
+          <div><h2>OFFICIAL PAYMENT RECEIPT</h2><p>School fees payment acknowledgement</p></div>
+          <div class='receipt-number-box'><span>RECEIPT NO.</span><strong class='manual-entry'>&nbsp;</strong></div>
+        </div>
+        <section class='receipt-meta-grid'>
+          <div><span>DATE RECEIVED</span><strong class='manual-entry'>&nbsp;</strong></div>
+          <div><span>ACADEMIC YEAR</span><strong class='manual-entry'>&nbsp;</strong></div>
+          <div><span>TERM</span><strong class='manual-entry'>&nbsp;</strong></div>
+        </section>
+        <section class='receipt-section'>
+          <h3>RECEIVED FROM</h3>
+          <div class='receipt-student-grid'>
+            <div><span>PARENT / GUARDIAN NAME</span><strong>&nbsp;</strong></div>
+            <div><span>STUDENT NAME</span><strong>{escape(learner_name or ' ')}</strong></div>
+            <div><span>ADMISSION NUMBER</span><strong>{escape(admission_no or ' ')}</strong></div>
+            <div><span>CLASS / STREAM</span><strong>{escape(class_name or ' ')}{(' - ' + escape(class_stream)) if class_stream else ''}</strong></div>
+          </div>
+        </section>
+        <section class='receipt-amount-panel'>
+          <div><span>AMOUNT RECEIVED</span><strong>KSh&nbsp; __________________</strong></div>
+          <div><span>AMOUNT IN WORDS</span><strong>&nbsp;</strong></div>
+        </section>
+        <section class='receipt-section'>
+          <h3>PAYMENT DETAILS</h3>
+          <div class='receipt-payment-grid'>
+            <div><span>PAYMENT METHOD</span><strong>&nbsp;</strong></div>
+            <div><span>TRANSACTION / REFERENCE NUMBER</span><strong>&nbsp;</strong></div>
+            <div><span>BANK / MPESA / CASH DETAILS</span><strong>&nbsp;</strong></div>
+            <div><span>RECEIVED BY</span><strong>&nbsp;</strong></div>
+          </div>
+        </section>
+        <section class='receipt-section'>
+          <h3>PAYMENT ALLOCATION</h3>
+          <table class='receipt-allocation-table'>
+            <thead><tr><th>ALLOCATION</th><th>TERM</th><th>AMOUNT (KSh)</th></tr></thead>
+            <tbody>
+              <tr><td>Current school fees</td><td></td><td></td></tr>
+              <tr><td>Previous years’ arrears (specify year)</td><td></td><td></td></tr>
+              <tr><td>Other charges (specify)</td><td></td><td></td></tr>
+              <tr class='receipt-total-row'><td colspan='2'>TOTAL AMOUNT ALLOCATED</td><td></td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class='receipt-balance-grid'>
+          <div><span>ACCOUNT BALANCE BEFORE THIS PAYMENT</span><strong>&nbsp;</strong></div>
+          <div><span>ACCOUNT BALANCE AFTER THIS PAYMENT</span><strong>&nbsp;</strong></div>
+        </section>
+        <p class='receipt-note'>This receipt confirms only the amount stated above as received by the school. Please keep it safely for future reference and quote the receipt number when making enquiries.</p>
+        <div class='receipt-signatures'>
+          <div><i></i><span>Cashier / Authorised Officer</span></div>
+          <div><i></i><span>Official School Stamp</span></div>
+        </div>
+        <footer class='letter-footer'><em>Thank you for your payment · Mabale_ICT Software</em></footer>
       </article>
     </div>
     <style>
@@ -21772,6 +21813,41 @@ def admission_letter_print(request: Request, application_id: int):
 
       .letter-footer{{border-top:1px solid #cbdccc;margin-top:7mm;padding-top:3mm;text-align:center;color:#718276;font-size:7.5pt}}
       .fees-statement-paper{{break-before:page;page-break-before:always}}
+       .fees-receipt-paper{{break-before:page;page-break-before:always}}
+       .receipt-title-row{{display:flex;align-items:center;justify-content:space-between;gap:8mm;margin:8mm 0 6mm}}
+       .receipt-title-row h2{{text-align:left;text-decoration:none;margin:0;color:#176b3a;font-size:17pt;letter-spacing:.5px}}
+       .receipt-title-row p{{margin:1mm 0 0;color:#718276;font-size:8.5pt}}
+       .receipt-number-box{{min-width:43mm;border:1.5px solid #176b3a;border-radius:2mm;padding:3mm;background:#f3f8f3;display:flex;flex-direction:column;gap:2mm}}
+       .receipt-number-box span,.receipt-meta-grid span,.receipt-student-grid span,.receipt-amount-panel span,.receipt-payment-grid span,.receipt-balance-grid span{{font-size:7.2pt;font-weight:800;letter-spacing:.35px;color:#687d6d}}
+       .receipt-number-box strong{{min-height:7mm;border-bottom:1px solid #8ca993}}
+       .receipt-meta-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5mm;padding:4mm;background:#f5f9f5;border:1px solid #d8e6da;border-radius:2mm}}
+       .receipt-meta-grid>div,.receipt-student-grid>div,.receipt-payment-grid>div,.receipt-balance-grid>div{{display:flex;flex-direction:column;gap:2mm;min-width:0}}
+       .receipt-meta-grid strong,.receipt-student-grid strong,.receipt-payment-grid strong,.receipt-balance-grid strong{{min-height:7mm;border-bottom:1px solid #b9cbbb;font-size:9pt;color:#263d2b}}
+       .receipt-section{{margin-top:7mm;break-inside:avoid}}
+       .receipt-section h3{{font-size:8.5pt;letter-spacing:.6px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 2mm;margin:0 0 3mm}}
+       .receipt-student-grid,.receipt-payment-grid{{display:grid;grid-template-columns:1fr 1fr;gap:5mm 8mm}}
+       .receipt-amount-panel{{margin-top:6mm;padding:5mm 6mm;border:1.5px solid #9fbea5;border-left:5px solid #176b3a;border-radius:2mm;background:#f1f7f1;display:grid;grid-template-columns:.8fr 1.2fr;gap:7mm}}
+       .receipt-amount-panel>div{{display:flex;flex-direction:column;gap:2mm}}
+       .receipt-amount-panel strong{{font-size:13pt;color:#176b3a;min-height:8mm;border-bottom:1px solid #9fbea5}}
+       .receipt-amount-panel>div+div strong{{font-size:10pt;color:#263d2b}}
+       .receipt-allocation-table{{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt}}
+       .receipt-allocation-table th{{background:#e8f2e9;color:#245b34;text-align:left;font-size:7pt;padding:2.5mm;border:1px solid #cbdccc}}
+       .receipt-allocation-table th:first-child{{width:55%}}
+       .receipt-allocation-table th:nth-child(2){{width:18%}}
+       .receipt-allocation-table th:last-child{{width:27%;text-align:right}}
+       .receipt-allocation-table td{{height:10mm;padding:2mm 2.5mm;border:1px solid #d5e0d6;color:#344b3a}}
+       .receipt-allocation-table td:last-child{{text-align:right}}
+       .receipt-allocation-table .receipt-total-row td{{font-weight:800;background:#f0f6f0;color:#245b34;border-top:1.5px solid #9fbea5}}
+       .receipt-balance-grid{{display:grid;grid-template-columns:1fr 1fr;gap:7mm;margin-top:7mm}}
+       .receipt-balance-grid>div{{padding:4mm;border:1px solid #d5e0d6;border-radius:2mm;background:#fafcf9}}
+       .receipt-balance-grid>div+div{{background:#edf6ee;border-color:#9fbea5}}
+       .receipt-balance-grid strong{{font-size:12pt;min-height:9mm}}
+       .receipt-note{{font-size:8pt;color:#536b59;margin:7mm 0 0!important}}
+       .receipt-signatures{{display:grid;grid-template-columns:1fr 1fr;gap:18mm;margin-top:auto;padding-top:12mm;break-inside:avoid}}
+       .receipt-signatures>div{{display:flex;flex-direction:column;gap:2mm}}
+       .receipt-signatures i{{display:block;height:12mm;border-bottom:1px solid #718276}}
+       .receipt-signatures span{{font-size:8pt;color:#536b59}}
+
       .fees-statement-intro{{text-align:center;color:#65786a;font-size:9pt;margin:-1mm 0 7mm}}
       .fees-student-details{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm 7mm;padding:5mm;background:#f5f9f5;border:1px solid #d8e6da;border-radius:2mm}}
       .fees-student-details>div,.fees-payment-grid>div{{display:flex;flex-direction:column;gap:2mm;min-width:0}}
@@ -21801,7 +21877,7 @@ def admission_letter_print(request: Request, application_id: int):
       .fees-authorisation>div{{display:flex;flex-direction:column;gap:12mm;font-size:8pt;color:#536b59}}
       .fees-authorisation i{{display:block;border-bottom:1px solid #718276}}
       @page{{size:A4 portrait;margin:0}}
-      @media(max-width:760px){{.letter-paper{{width:100%;min-height:0;padding:24px 20px}}.letter-brand{{grid-template-columns:16mm minmax(0,1fr) 16mm;gap:2mm}}.school-logo,.logo-placeholder{{width:16mm;height:16mm}}.letter-brand h1{{font-size:17pt}}.letter-grid{{gap:8px 12px}}}}
+      @media(max-width:760px){{.letter-paper{{width:100%;min-height:0;padding:24px 20px}}.letter-brand{{grid-template-columns:16mm minmax(0,1fr) 16mm;gap:2mm}}.school-logo,.logo-placeholder{{width:16mm;height:16mm}}.letter-brand h1{{font-size:17pt}}.letter-grid{{gap:8px 12px}}.receipt-title-row{{align-items:flex-start;flex-direction:column}}.receipt-meta-grid{{grid-template-columns:1fr 1fr}}.receipt-amount-panel{{grid-template-columns:1fr}}}}
       @media print{{
         html,body{{margin:0!important;padding:0!important;background:#fff!important}}
         .letter-page{{margin:0!important;padding:0!important;max-width:none!important}}
@@ -21809,6 +21885,9 @@ def admission_letter_print(request: Request, application_id: int):
         .letter-paper{{width:210mm!important;min-height:0!important;height:297mm!important;margin:0!important;padding:17mm 18mm 15mm!important;border:1.5px solid #9eb9a4!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;page-break-after:avoid;break-after:avoid}}
         .letter-paper:first-of-type{{page-break-after:always!important;break-after:page!important}}
         .fees-statement-paper{{page-break-before:always!important;break-before:page!important;padding:12mm 16mm 10mm!important}}
+         .fees-receipt-paper{{page-break-before:always!important;break-before:page!important;padding:14mm 17mm 12mm!important}}
+         .receipt-section{{margin-top:6mm!important}}
+         .receipt-allocation-table td{{height:10mm!important}}
         .fees-table td{{height:6.5mm!important;padding:1mm 1.5mm!important}}
         .fees-table th{{padding:1.5mm!important}}
         .fees-student-details{{gap:3mm 5mm!important;padding:3mm!important}}
