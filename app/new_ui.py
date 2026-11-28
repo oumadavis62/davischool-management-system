@@ -22045,10 +22045,9 @@ def admission_letter_print(request: Request, application_id: int):
         .fees-receipt-paper .receipt-allocation-table th:last-child{{text-align:center!important}}
         .fees-receipt-paper .receipt-allocation-table td{{height:5mm!important;padding:.8mm 1.5mm!important}}
         .fees-receipt-paper .fees-arrears-section .fees-table td{{height:3.25mm!important;padding:.4mm 1mm!important}}
-        /* Explicitly shorten the six manual receipt identity/date lines in print. */
-        .fees-receipt-paper .receipt-meta-grid strong{{min-height:1.5mm!important;height:1.5mm!important;padding:0!important;line-height:1!important;box-sizing:content-box!important}}
-        .fees-receipt-paper .receipt-student-grid strong{{min-height:1.5mm!important;height:1.5mm!important;padding:0!important;line-height:1!important;box-sizing:content-box!important}}
-        .fees-receipt-paper .receipt-number-box strong{{min-height:2mm!important;height:2mm!important}}
+        .fees-receipt-paper .receipt-number-box strong,
+        .fees-receipt-paper .receipt-meta-grid strong{{min-height:2mm!important;height:2mm!important}}
+        .fees-receipt-paper .receipt-student-grid strong,
         .fees-receipt-paper .receipt-payment-grid strong{{min-height:2.5mm!important;height:2.5mm!important}}
         .fees-receipt-paper .receipt-amount-panel strong{{min-height:4mm!important;height:4mm!important}}
         .fees-receipt-paper .receipt-balance-grid strong{{min-height:2.5mm!important;height:2.5mm!important}}
