@@ -21691,7 +21691,7 @@ def admission_letter_print(request: Request, application_id: int):
           </table>
         </section>
         <section class='fees-table-section fees-other-section'>
-          <h3>3. OTHER CHARGES THIS TERM FOR THIS TERM (OUTSIDE SCHOOL FEES)</h3>
+          <h3>3. OTHER CHARGES FOR THIS TERM (OUTSIDE SCHOOL FEES)</h3>
           <table class='fees-table fees-other-table'>
             <thead><tr><th>CHARGE / REASON</th><th>DATE</th><th>AMOUNT</th><th>PAID</th><th>BALANCE</th></tr></thead>
             <tbody><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr></tbody>
@@ -21702,7 +21702,7 @@ def admission_letter_print(request: Request, application_id: int):
           <div class='fees-summary'>
             <div><span>CURRENT TERM FEES</span><strong>&nbsp;</strong></div>
             <div><span>TERM / YEAR ARREARS</span><strong>&nbsp;</strong></div>
-            <div><span>OTHER CHARGES</span><strong>&nbsp;</strong></div>
+            <div><span>OTHER CHARGES THIS TERM</span><strong>&nbsp;</strong></div>
             <div><span>TOTAL DUE THIS TERM</span><strong>&nbsp;</strong></div>
             <div><span>TOTAL PAID THIS TERM</span><strong>&nbsp;</strong></div>
             <div class='fees-balance'><span>TERM OUTSTANDING BALANCE</span><strong>&nbsp;</strong></div>
