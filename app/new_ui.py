@@ -21691,7 +21691,7 @@ def admission_letter_print(request: Request, application_id: int):
           </div>
         </section>
         <section class='receipt-section'>
-          <h3>PAYMENT ALLOCATION</h3>
+          <h3>1. PAYMENT ALLOCATION</h3>
           <table class='receipt-allocation-table'>
             <thead><tr><th>ALLOCATION</th><th>TERM</th><th>AMOUNT (KSh)</th></tr></thead>
             <tbody>
@@ -21703,14 +21703,13 @@ def admission_letter_print(request: Request, application_id: int):
           </table>
         </section>
         <section class='fees-table-section fees-arrears-section'>
-          <h3>2. PREVIOUS YEARS’ ARREARS</h3>
           <table class='fees-table fees-term-table'>
             <thead><tr><th>ACADEMIC YEAR / DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
             <tbody>
               <tr><td></td><td></td><td></td><td></td><td></td></tr>
               <tr><td></td><td></td><td></td><td></td><td></td></tr>
               <tr><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr class='fees-term-total-row'><td colspan='4' style='text-align:center'>TOTAL PREVIOUS ARREARS</td><td></td></tr>
+              <tr class='fees-term-total-row'><td colspan='4' style='text-align:center'>TOTAL ARREARS</td><td></td></tr>
             </tbody>
           </table>
         </section>
