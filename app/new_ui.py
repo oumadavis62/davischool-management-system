@@ -21661,52 +21661,51 @@ def admission_letter_print(request: Request, application_id: int):
           <div class='letter-meta'><span>OFFICIAL SCHOOL FINANCIAL RECORD</span><span>FEES STATEMENT</span></div>
         </header>
         <h2>FEES STATEMENT</h2>
-        <div class='fees-statement-intro'>A record of fees assessed, payments received and the outstanding balance</div>
+        <div class='fees-statement-intro'>A term-based record of fees assessed, payments received and the outstanding balance</div>
         <section class='fees-student-details'>
           <div><span>LEARNER NAME</span><strong>{escape(learner_name or ' ')}</strong></div>
           <div><span>ADMISSION NUMBER</span><strong>{escape(admission_no or ' ')}</strong></div>
           <div><span>CLASS / GRADE</span><strong>{escape(class_name or ' ')}{(' - ' + escape(class_stream)) if class_stream else ''}</strong></div>
           <div><span>ACADEMIC YEAR</span><strong class='manual-entry'>&nbsp;</strong></div>
-          <div><span>TERM / PERIOD</span><strong class='manual-entry'>&nbsp;</strong></div>
+          <div><span>TERM</span><strong class='manual-entry'>&nbsp;</strong></div>
           <div><span>STATEMENT DATE</span><strong class='manual-entry'>&nbsp;</strong></div>
         </section>
         <section class='fees-table-section'>
-          <h3>1. CURRENT SCHOOL FEES</h3>
+          <h3>1. CURRENT TERM FEES</h3>
           <table class='fees-table'>
             <thead><tr><th>FEE DESCRIPTION</th><th>AMOUNT CHARGED</th><th>AMOUNT PAID</th><th>BALANCE</th></tr></thead>
             <tbody>
               <tr><td>Tuition fees</td><td></td><td></td><td></td></tr>
-              <tr><td>Admission / Registration</td><td></td><td></td><td></td></tr>
               <tr><td>Learning materials</td><td></td><td></td><td></td></tr>
               <tr><td>Activity / Development</td><td></td><td></td><td></td></tr>
               <tr><td>Boarding / Meals</td><td></td><td></td><td></td></tr>
-              <tr><td>Other school fee (specify)</td><td></td><td></td><td></td></tr>
+              <tr><td>Other term fee (specify)</td><td></td><td></td><td></td></tr>
             </tbody>
           </table>
         </section>
         <section class='fees-table-section fees-arrears-section'>
-          <h3>2. PREVIOUS YEARS’ ARREARS</h3>
+          <h3>2. PREVIOUS TERM / YEAR ARREARS</h3>
           <table class='fees-table fees-arrears-table'>
-            <thead><tr><th>ACADEMIC YEAR</th><th>DESCRIPTION</th><th>B/F BALANCE</th><th>PAID</th><th>REMAINING</th></tr></thead>
-            <tbody><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr></tbody>
+            <thead><tr><th>ACADEMIC YEAR</th><th>TERM</th><th>DESCRIPTION</th><th>B/F BALANCE</th><th>PAID</th><th>REMAINING</th></tr></thead>
+            <tbody><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody>
           </table>
         </section>
         <section class='fees-table-section fees-other-section'>
-          <h3>3. OTHER CHARGES (OUTSIDE SCHOOL FEES)</h3>
+          <h3>3. OTHER CHARGES THIS TERM FOR THIS TERM (OUTSIDE SCHOOL FEES)</h3>
           <table class='fees-table fees-other-table'>
             <thead><tr><th>CHARGE / REASON</th><th>DATE</th><th>AMOUNT</th><th>PAID</th><th>BALANCE</th></tr></thead>
             <tbody><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr></tbody>
           </table>
         </section>
         <section class='fees-summary-section'>
-          <h3>4. OVERALL PAYMENT SUMMARY</h3>
+          <h3>4. THIS TERM’S PAYMENT SUMMARY</h3>
           <div class='fees-summary'>
-            <div><span>CURRENT FEES</span><strong>&nbsp;</strong></div>
-            <div><span>PREVIOUS ARREARS</span><strong>&nbsp;</strong></div>
+            <div><span>CURRENT TERM FEES</span><strong>&nbsp;</strong></div>
+            <div><span>TERM / YEAR ARREARS</span><strong>&nbsp;</strong></div>
             <div><span>OTHER CHARGES</span><strong>&nbsp;</strong></div>
-            <div><span>TOTAL AMOUNT DUE</span><strong>&nbsp;</strong></div>
-            <div><span>TOTAL PAYMENTS RECEIVED</span><strong>&nbsp;</strong></div>
-            <div class='fees-balance'><span>FINAL OUTSTANDING BALANCE</span><strong>&nbsp;</strong></div>
+            <div><span>TOTAL DUE THIS TERM</span><strong>&nbsp;</strong></div>
+            <div><span>TOTAL PAID THIS TERM</span><strong>&nbsp;</strong></div>
+            <div class='fees-balance'><span>TERM OUTSTANDING BALANCE</span><strong>&nbsp;</strong></div>
           </div>
         </section>
         <section class='fees-payment-details'>
@@ -21776,10 +21775,15 @@ def admission_letter_print(request: Request, application_id: int):
       .fees-table th:not(:first-child){{width:20%;text-align:right}}
       .fees-table td{{height:6.5mm;padding:1mm 1.5mm;border:1px solid #d5e0d6;color:#344b3a;overflow-wrap:anywhere}}
       .fees-table td:not(:first-child){{text-align:right}}
-      .fees-arrears-table th:first-child,.fees-other-table th:first-child{{width:25%}}
-      .fees-arrears-table th:nth-child(2),.fees-other-table th:nth-child(2){{width:23%;text-align:left}}
-      .fees-arrears-table th:not(:first-child):not(:nth-child(2)),.fees-other-table th:not(:first-child):not(:nth-child(2)){{width:17.3%;text-align:right}}
-      .fees-arrears-table td:nth-child(2),.fees-other-table td:nth-child(2){{text-align:left}}
+      .fees-arrears-table th:first-child{{width:17%}}
+      .fees-arrears-table th:nth-child(2){{width:12%;text-align:left}}
+      .fees-arrears-table th:nth-child(3){{width:22%;text-align:left}}
+      .fees-arrears-table th:nth-child(n+4){{width:16.3%;text-align:right}}
+      .fees-arrears-table td:nth-child(2),.fees-arrears-table td:nth-child(3){{text-align:left}}
+      .fees-other-table th:first-child{{width:25%}}
+      .fees-other-table th:nth-child(2){{width:23%;text-align:left}}
+      .fees-other-table th:not(:first-child):not(:nth-child(2)){{width:17.3%;text-align:right}}
+      .fees-other-table td:nth-child(2){{text-align:left}}
       .fees-summary-section{{margin-top:3mm;break-inside:avoid}}
       .fees-summary{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5mm;margin-top:2mm}}
       .fees-summary>div{{border:1px solid #cbdccc;background:#f5f9f5;padding:1.5mm;display:flex;flex-direction:column;gap:1mm;min-width:0}}
