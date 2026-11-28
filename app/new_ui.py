@@ -21643,12 +21643,12 @@ def admission_letter_print(request: Request, application_id: int):
         </header>
         <h2>NOTICE OF ADMISSION</h2>
         <p>Dear <strong>{escape(parent_name)}</strong>,</p>
-        <p>We are pleased to confirm that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> has been admitted to <strong>{escape(school_name)}</strong>. We warmly welcome the learner to our school community.</p>
-        <p>We look forward to partnering with your family to support the learner’s education and development.</p>
-        <p>The learner has been placed in <strong class='admitted-class-stream'>{escape(class_name + (' - ' + class_stream if class_stream else ''))}</strong> in our <strong>{escape(school_level)}</strong> programme. Please encourage regular attendance, readiness to learn and participation in school activities.</p>
+        <p>We are delighted to inform you that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> has been formally admitted to <strong>{escape(school_name)}</strong>. Following the successful completion and review of the admission process, we are pleased to extend this official notice and warmly welcome the learner to our school community.</p>
+        <p>At <strong>{escape(school_name)}</strong>, we are committed to providing a supportive and engaging learning environment that nurtures academic achievement, good character, confidence and personal development. We look forward to working together with your family throughout the learner’s educational journey.</p>
+        <p>The learner has been placed in <strong class='admitted-class-stream'>{escape(class_name + (' - ' + class_stream if class_stream else ''))}</strong> within our <strong>{escape(school_level)}</strong> programme. We kindly request your continued cooperation in helping the learner observe school expectations, attend lessons regularly, remain prepared for learning and participate actively in academic and co-curricular activities.</p>
         <section class='letter-section'><h3>LEARNER’S ADMISSION DETAILS</h3><div class='letter-grid'>{''.join(student_fields)}{''.join(application_fields)}</div></section>
-        <p class='letter-retention'>Please keep this notice safely for your records and future school-related enquiries.</p>
-        <p class='letter-retention'>For assistance, please contact the school administration. Thank you for your cooperation and support.</p>
+        <p class='letter-retention'>Please keep this notice of admission safely for your records and future reference. It is an important school document and may be needed when making enquiries or completing admission-related and other school procedures.</p>
+        <p class='letter-retention'>Should you need any clarification or assistance in the future, kindly contact the school administration and refer to the details provided in this notice. We appreciate your cooperation and look forward to a fruitful partnership in supporting the learner.</p>
         
         <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div></div>
         
