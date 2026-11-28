@@ -21698,7 +21698,7 @@ def admission_letter_print(request: Request, application_id: int):
               <tr><td>Current school fees</td><td></td><td></td></tr>
               <tr><td>Previous years’ arrears (specify year)</td><td></td><td></td></tr>
               <tr><td>Other charges (specify)</td><td></td><td></td></tr>
-              <tr class='receipt-total-row'><td colspan='2'>TOTAL AMOUNT ALLOCATED</td><td></td></tr>
+              <tr class='receipt-total-row'><td colspan='2' style='text-align:center'>TOTAL AMOUNT ALLOCATED</td><td></td></tr>
             </tbody>
           </table>
         </section>
@@ -21710,7 +21710,7 @@ def admission_letter_print(request: Request, application_id: int):
               <tr><td></td><td></td><td></td><td></td><td></td></tr>
               <tr><td></td><td></td><td></td><td></td><td></td></tr>
               <tr><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr class='fees-term-total-row'><td>TOTAL PREVIOUS ARREARS</td><td></td><td></td><td></td><td></td></tr>
+              <tr class='fees-term-total-row'><td colspan='4' style='text-align:center'>TOTAL PREVIOUS ARREARS</td><td></td></tr>
             </tbody>
           </table>
         </section>
