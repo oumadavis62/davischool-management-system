@@ -21702,6 +21702,14 @@ def admission_letter_print(request: Request, application_id: int):
             </tbody>
           </table>
         </section>
+        <section class='receipt-total-fees'>
+          <h3>TOTAL FEES SUMMARY</h3>
+          <div class='receipt-total-fees-grid'>
+            <div><span>CURRENT FEES</span><strong>KSh&nbsp; __________________</strong></div>
+            <div><span>OTHER FEES / CHARGES</span><strong>KSh&nbsp; __________________</strong></div>
+            <div class='receipt-total-fees-final'><span>TOTAL FEES (CURRENT + OTHER)</span><strong>KSh&nbsp; __________________</strong></div>
+          </div>
+        </section>
         <section class='fees-table-section fees-arrears-section'>
           <h3>2. PREVIOUS YEARS’ ARREARS</h3>
           <table class='fees-table fees-term-table'>
@@ -21846,6 +21854,13 @@ def admission_letter_print(request: Request, application_id: int):
        .receipt-amount-panel>div{{display:flex;flex-direction:column;gap:2mm}}
        .receipt-amount-panel strong{{font-size:13pt;color:#176b3a;min-height:8mm;border-bottom:1px solid #9fbea5}}
        .receipt-amount-panel>div+div strong{{font-size:10pt;color:#263d2b}}
+       .receipt-total-fees{{margin-top:3mm;padding:2mm 2.5mm;border:1px solid #9fbea5;border-radius:2mm;break-inside:avoid}}
+       .receipt-total-fees h3{{margin:0 0 1.5mm;color:#176b3a;font-size:7.5pt;letter-spacing:.4px}}
+       .receipt-total-fees-grid{{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:3mm;align-items:end}}
+       .receipt-total-fees-grid>div{{display:flex;flex-direction:column;gap:1mm;min-width:0}}
+       .receipt-total-fees-grid span{{font-size:6.5pt;font-weight:800;color:#687d6d}}
+       .receipt-total-fees-grid strong{{font-size:8pt;min-height:4mm;border-bottom:1px solid #b9cbbb;color:#263d2b}}
+       .receipt-total-fees-final strong{{font-size:9pt;font-weight:800;color:#176b3a}}
        .receipt-allocation-table{{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt}}
        .receipt-allocation-table th{{background:#e8f2e9;color:#245b34;text-align:left;font-size:7pt;padding:2.5mm;border:1px solid #cbdccc}}
        .receipt-allocation-table th:first-child{{width:55%}}
@@ -21979,6 +21994,12 @@ def admission_letter_print(request: Request, application_id: int):
           .fees-receipt-paper .receipt-student-grid,.fees-receipt-paper .receipt-payment-grid{{gap:2mm 5mm!important}}
           .fees-receipt-paper .receipt-amount-panel{{margin-top:2mm!important;padding:2mm 3mm!important;gap:4mm!important}}
           .fees-receipt-paper .receipt-amount-panel strong{{min-height:5mm!important;font-size:10pt!important}}
+          .fees-receipt-paper .receipt-total-fees{{margin-top:1.5mm!important;padding:1.2mm 2mm!important}}
+          .fees-receipt-paper .receipt-total-fees h3{{font-size:6.8pt!important;margin-bottom:1mm!important}}
+          .fees-receipt-paper .receipt-total-fees-grid{{gap:2mm!important}}
+          .fees-receipt-paper .receipt-total-fees-grid span{{font-size:6pt!important}}
+          .fees-receipt-paper .receipt-total-fees-grid strong{{font-size:7.5pt!important;min-height:3.5mm!important}}
+          .fees-receipt-paper .fees-arrears-section{{margin-top:1.5mm!important}}
           .fees-receipt-paper .receipt-allocation-table,.fees-receipt-paper .fees-table{{font-size:7pt!important}}
           .fees-receipt-paper .receipt-allocation-table th,.fees-receipt-paper .fees-table th{{font-size:6pt!important;padding:1mm 1.5mm!important}}
           .fees-receipt-paper .receipt-allocation-table td,.fees-receipt-paper .fees-table td{{height:5mm!important;padding:.8mm 1.5mm!important;font-size:7pt!important}}
