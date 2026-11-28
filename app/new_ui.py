@@ -21568,7 +21568,11 @@ def admission_letter_print(request: Request, application_id: int):
     }
     excluded_student_columns = {
         "id", "school_id", "class_id", "created_at", "updated_at",
-        "password", "password_hash", "session_token", "deleted_at"
+        "password", "password_hash", "session_token", "deleted_at",
+        # These are printed once in the dedicated admission/contact sections.
+        "admission_no", "assessment_no", "parent_name", "guardian_name",
+        "parent_phone", "guardian_phone", "parent_email", "guardian_email",
+        "relationship", "parent_relationship"
     }
     ordered_student_keys = [
         "name", "admission_no", "assessment_no", "gender", "date_of_birth", "dob",
