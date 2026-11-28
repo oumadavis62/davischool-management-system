@@ -21694,7 +21694,7 @@ def admission_letter_print(request: Request, application_id: int):
         html,body{{margin:0!important;padding:0!important;background:#fff!important}}
         .letter-page{{margin:0!important;padding:0!important;max-width:none!important}}
         .letter-tools{{display:none!important}}
-        .letter-paper{{width:210mm!important;min-height:297mm!important;height:auto!important;margin:0!important;padding:17mm 18mm 15mm!important;border:1.5px solid #9eb9a4!important;border-radius:0!important;box-shadow:none!important;page-break-after:avoid;break-after:avoid}}
+        .letter-paper{{width:210mm!important;min-height:0!important;height:297mm!important;margin:0!important;padding:17mm 18mm 15mm!important;border:1.5px solid #9eb9a4!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;page-break-after:avoid;break-after:avoid}}
         .letter-section,.letter-signoff{{break-inside:avoid;page-break-inside:avoid}}
         *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
       }}
@@ -21705,7 +21705,7 @@ def admission_letter_print(request: Request, application_id: int):
     auto_print = str(request.query_params.get("print", "")).strip() == "1"
     print_script = (
         "<script>\n"
-        "function openAdmissionPrintPreview(){try{window.focus();window.print();}catch(e){console.error('Unable to open print preview',e);}}\n"
+        "function fitAdmissionLetterToOnePage(){try{var paper=document.querySelector('.letter-paper');if(!paper)return;paper.style.zoom='1';var available=paper.clientHeight;var content=paper.scrollHeight;if(available>0&&content>available)paper.style.zoom=String(Math.max(.65,available/content));}catch(e){console.warn('Admission letter page-fit adjustment skipped',e);}}\nfunction openAdmissionPrintPreview(){try{fitAdmissionLetterToOnePage();window.focus();window.print();}catch(e){console.error('Unable to open print preview',e);}}\n"
         + ("window.addEventListener('load',function(){setTimeout(openAdmissionPrintPreview,700);});" if auto_print else "")
         + "\n</script>"
     )
