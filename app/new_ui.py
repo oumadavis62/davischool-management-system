@@ -21605,9 +21605,15 @@ def admission_letter_print(request: Request, application_id: int):
         else:
             student_fields.append(_letter_cell(label, value))
 
+    # Keep application/admission facts together in one section so each item
+    # appears once rather than being repeated across separate blocks.
     application_fields = []
     application_items = [
-        ("Application date", _letter_get(app_row, "application_date")),
+        ("Date of application", _letter_get(app_row, "application_date")),
+        ("Admission number", admission_no),
+        ("Assessment number", assessment_no),
+        ("Admitted class", class_name),
+        ("Stream", class_stream),
         ("Previous school", _letter_get(app_row, "previous_school")),
         ("Application notes / additional information", _letter_get(app_row, "notes"))
     ]
@@ -21626,19 +21632,9 @@ def admission_letter_print(request: Request, application_id: int):
         </header>
         <h2>NOTICE OF ADMISSION</h2>
         <p>Dear <strong>{escape(parent_name)}</strong>,</p>
-        <p>We are pleased to formally notify you that <strong>{escape(learner_name)}</strong> has been admitted to our <strong>{escape(school_level)}</strong> institution in <strong>{escape((class_name + (' - ' + class_stream if class_stream else '')).upper())}</strong> at <strong>{escape(school_name.upper())}</strong>.</p>
-        <section class='letter-section'><h3>LEARNER DETAILS</h3><div class='letter-grid'>{''.join(student_fields)}</div></section>
-        <section class='letter-section'><h3>GUARDIAN CONTACT</h3><div class='letter-grid'>
-          {_letter_cell("Phone number", parent_phone)}
-          {_letter_cell("Email address", parent_email, True)}
-        </div></section>
-        <section class='letter-section'><h3>ADMISSION DETAILS</h3><div class='letter-grid'>
-          {_letter_cell("Admission number", admission_no)}
-          {_letter_cell("Assessment number", assessment_no)}
-          {_letter_cell("Admitted class", class_name)}
-          {_letter_cell("Stream", class_stream)}
-          {''.join(application_fields)}
-        </div></section>
+        <p>We are delighted to inform you that <strong>{escape(learner_name)}</strong> has been formally admitted to <strong>{escape(school_name)}</strong>. Following the completion and review of the admission process, we are pleased to welcome your child to our school community, where we look forward to supporting their learning, personal growth and development. The learner has been placed in <strong>{escape((class_name + (' - ' + class_stream if class_stream else '')).upper())}</strong> within our <strong>{escape(school_level)}</strong> programme. We kindly ask you to work closely with the school and ensure that the learner observes the school’s expectations, attends lessons regularly and participates fully in academic and co-curricular activities.</p>
+        <section class='letter-section'><h3>LEARNER’S ADMISSION DETAILS</h3><div class='letter-grid'>{''.join(student_fields)}{''.join(application_fields)}</div></section>
+        <p class='letter-retention'>Please keep this admission letter safely for your records and future reference. It may be requested when making enquiries or completing school-related procedures. Should you require clarification or further assistance regarding the admission, kindly contact the school administration.</p>
         
         <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div><div class='stamp-space'>OFFICIAL<br> SCHOOL STAMP</div></div>
         
@@ -21663,7 +21659,7 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-paper h2{{text-align:center;color:#174b2b;font-size:16pt;letter-spacing:1px;margin:8mm 0 2mm}}
       .letter-reference{{text-align:center;color:#647768;font-size:8.5pt;margin:0 0 6mm}}
       .letter-paper>p{{margin:0 0 4mm}}
-      .letter-section{{margin-top:5mm;break-inside:avoid}}
+      .letter-section{{margin-top:5mm;break-inside:avoid}}\n      .letter-retention{{margin:5mm 0 0;font-size:10pt;color:#344b3a}}
       .letter-section h3{{font-size:9pt;letter-spacing:.7px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 2mm;margin:0 0 3mm}}
       .letter-grid{{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm 8mm}}
       .letter-field{{display:flex;flex-direction:column;gap:1px;min-width:0;padding:1mm 0 2mm;border-bottom:1px solid #edf2ed;overflow-wrap:anywhere}}
