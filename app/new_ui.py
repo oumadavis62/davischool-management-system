@@ -21876,6 +21876,20 @@ def admission_letter_print(request: Request, application_id: int):
        .receipt-signatures i{{display:block;height:12mm;border-bottom:1px solid #718276}}
        .receipt-signatures span{{font-size:8pt;color:#536b59}}
 
+      /* Page 2 (payment receipt): match the refined table headings and compact manual-entry lines. */
+      .fees-receipt-paper .receipt-allocation-table th,
+      .fees-receipt-paper .fees-table th{{text-align:center!important;font-weight:800!important}}
+      .fees-receipt-paper .receipt-allocation-table th:last-child{{text-align:center!important}}
+      .fees-receipt-paper .receipt-allocation-table td{{height:5mm!important}}
+      .fees-receipt-paper .fees-table td{{height:3.75mm!important}}
+      .fees-receipt-paper .receipt-number-box strong,
+      .fees-receipt-paper .receipt-meta-grid strong{{min-height:1.75mm!important}}
+      .fees-receipt-paper .receipt-student-grid strong,
+      .fees-receipt-paper .receipt-payment-grid strong{{min-height:2.5mm!important}}
+      .fees-receipt-paper .receipt-amount-panel strong{{min-height:4mm!important}}
+      .fees-receipt-paper .receipt-balance-grid strong{{min-height:4.5mm!important}}
+      .fees-receipt-paper .receipt-signatures i{{height:6mm!important}}
+      .fees-receipt-paper .receipt-signatures{{padding-top:6mm!important}}
       .fees-statement-intro{{text-align:center;color:#65786a;font-size:9pt;margin:-1mm 0 7mm}}
       .fees-student-details{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm 7mm;padding:5mm;background:#f5f9f5;border:1px solid #d8e6da;border-radius:2mm}}
       .fees-student-details>div,.fees-payment-grid>div{{display:flex;flex-direction:column;gap:2mm;min-width:0}}
