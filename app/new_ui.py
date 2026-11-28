@@ -1895,7 +1895,7 @@ def _school_page(request, title, body):
     # flash on reload. Promote the styles into <head> so direct loads and
     # dashboard navigation paint with the correct layout from the start.
     if title in ("Students List", "Alumni List", "Student Clearance List"):
-        page_styles = re.findall(r"<style>.*?</style>", body, flags=re.IGNORECASE | re.DOTALL)
+    page_styles = re.findall(r"<style\b[^>]*>.*?</style>", body, re.IGNORECASE | re.DOTALL)
         if page_styles:
             for page_style in page_styles:
                 body = body.replace(page_style, "", 1)
@@ -21701,9 +21701,9 @@ def admission_letter_print(request: Request, application_id: int):
     # Extract the letter's CSS and place it in the document head. Keeping
     # styles after the letter markup caused the browser to paint an unstyled
     # layout first, then reflow into the A4/mobile letter layout.
-    page_styles = re.findall(r"<style\\b[^>]*>.*?</style>", body, re.IGNORECASE | re.DOTALL)
-    body = re.sub(r"<style\\b[^>]*>.*?</style>", "", body, flags=re.IGNORECASE | re.DOTALL)
-    letter_css = "\\n".join(page_styles)
+    page_styles = re.findall(r"<style\b[^>]*>.*?</style>", body, re.IGNORECASE | re.DOTALL)
+    body = re.sub(r"<style\b[^>]*>.*?</style>", "", body, flags=re.IGNORECASE | re.DOTALL)
+    letter_css = "\n".join(page_styles)
     document = (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
