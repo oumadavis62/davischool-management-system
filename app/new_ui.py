@@ -21616,31 +21616,28 @@ def admission_letter_print(request: Request, application_id: int):
       <div class='letter-tools'><a href='/app/admission-letters'>Back to Admission Letters</a><button type='button' onclick='openAdmissionPrintPreview()'>Open Print Preview / Save PDF</button></div>
       <article class='letter-paper'>
         <header class='letter-header'>
-          <div class='letter-brand'><div class='letter-logo-left'>{logo_html}</div><div class='letter-school-name'><h1>{escape(school_name)}</h1><p>{escape(school_contacts)}</p></div><div class='letter-logo-right'>{logo_html}</div></div>
+          <div class='letter-brand'><div class='letter-logo-left'>{logo_html}</div><div class='letter-school-name'><h1>{escape(school_name)}</h1><p>{escape(school_contacts)}</p></div></div>
           <div class='letter-rule'></div>
           <div class='letter-meta'><span>OFFICIAL SCHOOL COMMUNICATION</span><span>DATE: {escape(letter_date)}</span></div>
         </header>
         <h2>NOTICE OF ADMISSION</h2>
-        <p class='letter-reference'>Admission confirmation · Ref: {escape(admission_no or str(application_id))}</p>
         <p>Dear <strong>{escape(parent_name)}</strong>,</p>
         <p>We are pleased to formally notify you that <strong>{escape(learner_name)}</strong> has been admitted to our <strong>{escape(school_level)}</strong> institution in <strong>{escape((class_name + (' - ' + class_stream if class_stream else '')).upper())}</strong> at <strong>{escape(school_name.upper())}</strong>.</p>
-        <p>This notice confirms the learner's admission and provides the registration particulars for your reference. Kindly review the details below and retain this document for future correspondence with the school.</p>
-        <section class='letter-section'><h3>LEARNER PARTICULARS</h3><div class='letter-grid'>{''.join(student_fields)}</div></section>
-        <section class='letter-section'><h3>PARENT / GUARDIAN CONTACT</h3><div class='letter-grid'>
-          {_letter_cell("Parent / Guardian name", parent_name)}
+        <section class='letter-section'><h3>LEARNER DETAILS</h3><div class='letter-grid'>{''.join(student_fields)}</div></section>
+        <section class='letter-section'><h3>GUARDIAN CONTACT</h3><div class='letter-grid'>
           {_letter_cell("Phone number", parent_phone)}
           {_letter_cell("Email address", parent_email, True)}
         </div></section>
-        <section class='letter-section'><h3>ADMISSION RECORD</h3><div class='letter-grid'>
+        <section class='letter-section'><h3>ADMISSION DETAILS</h3><div class='letter-grid'>
           {_letter_cell("Admission number", admission_no)}
           {_letter_cell("Assessment number", assessment_no)}
           {_letter_cell("Admitted class", class_name)}
           {_letter_cell("Stream", class_stream)}
           {''.join(application_fields)}
         </div></section>
-        <p class='letter-instructions'>The school will communicate any further reporting instructions through the parent / guardian contact details provided above.</p>
-        <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong><span>For and on behalf of {escape(school_name)}</span></div><div class='stamp-space'>OFFICIAL<br> SCHOOL STAMP</div></div>
-        <footer class='letter-footer'>This is an official admission record generated from the learner's saved registration details.</footer>
+        
+        <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div><div class='stamp-space'>OFFICIAL<br> SCHOOL STAMP</div></div>
+        
       </article>
     </div>
     <style>
