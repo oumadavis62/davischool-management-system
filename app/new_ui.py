@@ -21688,7 +21688,7 @@ def admission_letter_print(request: Request, application_id: int):
             <div><span>PAYMENT METHOD</span><strong>&nbsp;</strong></div>
             <div><span>TRANSACTION / REFERENCE NUMBER</span><strong>&nbsp;</strong></div>
             <div><span>BANK / MPESA / CASH DETAILS</span><strong>&nbsp;</strong></div>
-            <div><span>RECEIVED BY</span><strong>&nbsp;</strong></div>
+            
           </div>
         </section>
         <section class='receipt-section'>
@@ -21797,8 +21797,19 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-retention{{margin:5mm 0 0;font-size:10pt;color:#344b3a}}
       .letter-section h3{{font-size:9pt;letter-spacing:.7px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 2mm;margin:0 0 3mm}}
       .letter-grid{{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm 8mm}}
-      .letter-section:not(.letter-guardian-section) .letter-grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}
-      .fees-receipt-paper .receipt-student-grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      .letter-section:not(.letter-guardian-section) .letter-grid{{grid-template-columns:repeat(4,minmax(0,1fr))}}
+      .fees-receipt-paper .receipt-student-grid{{grid-template-columns:repeat(4,minmax(0,1fr))}}
+      .fees-receipt-paper .receipt-title-row{{align-items:center;gap:5mm;margin:4mm 0 3mm}}
+      .fees-receipt-paper .receipt-title-row>div:first-child{{flex:1;text-align:left}}
+      .fees-receipt-paper .receipt-title-row>div:first-child p{{text-align:left}}
+      .fees-receipt-paper .receipt-title-row h2{{text-align:left}}
+      .fees-receipt-paper .receipt-number-box{{margin-left:auto;min-width:38mm;padding:1.5mm 2mm;gap:1mm}}
+      .fees-receipt-paper .receipt-number-box strong{{min-height:3.5mm}}
+      .fees-receipt-paper .receipt-meta-grid{{gap:2mm;padding:2mm 3mm}}
+      .fees-receipt-paper .receipt-meta-grid strong{{min-height:3.5mm!important}}
+      .fees-receipt-paper .receipt-student-grid{{gap:3mm 4mm}}
+      .fees-receipt-paper .receipt-payment-grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      .fees-receipt-paper .receipt-payment-grid strong{{min-height:5mm}}
       .letter-field{{display:flex;flex-direction:column;gap:1px;min-width:0;padding:1mm 0 2mm;border-bottom:1px solid #edf2ed;overflow-wrap:anywhere}}
       .letter-field.wide{{grid-column:1/-1}}
       .letter-field span{{font-size:7.5pt;text-transform:uppercase;letter-spacing:.35px;color:#718276;font-weight:700}}
