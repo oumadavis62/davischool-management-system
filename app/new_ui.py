@@ -22090,8 +22090,8 @@ def admission_letter_print(request: Request, application_id: int):
          .fees-receipt-paper .receipt-allocation-table tbody td{{height:6mm!important;padding:1mm 1.5mm!important;}}
          .fees-receipt-paper .fees-arrears-section .fees-table tbody td{{height:4mm!important;padding:.7mm 1mm!important;}}
          .fees-receipt-paper .fees-arrears-section .fees-term-table{{table-layout:fixed!important;width:100%!important;}}
-         .fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(1),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(1){{width:14%!important;}}
-         .fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(2),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(2){{width:26%!important;}}
+         .fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(1),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(1){{width:9%!important;}}
+         .fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(2),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(2){{width:31%!important;}}
          .fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(3),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(3),.fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(4),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(4),.fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(5),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(5){{width:13%!important;}}
          .fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(6),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(6){{width:21%!important;}}
       }}
