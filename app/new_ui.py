@@ -21876,7 +21876,7 @@ def admission_letter_print(request: Request, application_id: int):
       .fees-authorisation>div{{display:flex;flex-direction:column;gap:12mm;font-size:8pt;color:#536b59}}
       .fees-authorisation i{{display:block;border-bottom:1px solid #718276}}
              /* Wider, landscape fees statement: dedicated two-column financial layout */
-       .fees-statement-paper{{page:feesLandscape;width:297mm;min-height:210mm;height:auto;padding:9mm 11mm 7mm;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;align-content:start;column-gap:7mm;row-gap:2.5mm}}
+       .fees-statement-paper{{page:feesPortrait;width:210mm;min-height:297mm;height:auto;padding:9mm 11mm 7mm;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;align-content:start;column-gap:5mm;row-gap:2.5mm}}
        .fees-statement-paper>.letter-header,.fees-statement-paper>h2,.fees-statement-paper>.fees-statement-intro,.fees-statement-paper>.fees-student-details,.fees-statement-paper>.fees-other-section,.fees-statement-paper>.fees-note,.fees-statement-paper>.fees-authorisation,.fees-statement-paper>.letter-footer{{grid-column:1/-1}}
        .fees-statement-paper>.letter-header{{padding-bottom:3mm;border-bottom:2px solid #176b3a}}
        .fees-statement-paper .letter-brand{{grid-template-columns:16mm minmax(0,1fr) 16mm;gap:4mm}}
@@ -21927,19 +21927,19 @@ def admission_letter_print(request: Request, application_id: int):
       .fees-receipt-paper .receipt-section h3,
       .fees-receipt-paper .fees-table-section h3{{font-weight:800!important}}
       @page{{size:A4 portrait;margin:0}}
-       @page feesLandscape{{size:A4 landscape;margin:0}}
+       @page feesPortrait{{size:A4 portrait;margin:0}}
       @media(max-width:760px){{.fees-statement-paper{{page:auto;width:100%;height:auto;min-height:0;padding:24px 20px;grid-template-columns:minmax(0,1fr);row-gap:12px}}.fees-statement-paper>.letter-header,.fees-statement-paper>h2,.fees-statement-paper>.fees-statement-intro,.fees-statement-paper>.fees-student-details,.fees-statement-paper>.fees-other-section,.fees-statement-paper>.fees-note,.fees-statement-paper>.fees-authorisation,.fees-statement-paper>.letter-footer{{grid-column:1}}.fees-statement-paper .fees-table-section{{overflow-x:auto}}.fees-statement-paper .fees-table{{min-width:620px}}.letter-paper{{width:100%;min-height:0;padding:24px 20px}}.letter-brand{{grid-template-columns:16mm minmax(0,1fr) 16mm;gap:2mm}}.school-logo,.logo-placeholder{{width:16mm;height:16mm}}.letter-brand h1{{font-size:17pt}}.letter-grid{{gap:8px 12px}}.receipt-title-row{{align-items:flex-start;flex-direction:column}}.receipt-meta-grid{{grid-template-columns:1fr 1fr}}.receipt-amount-panel{{grid-template-columns:1fr}}}}
       @media print{{
         html,body{{margin:0!important;padding:0!important;background:#fff!important}}
         .letter-page{{margin:0!important;padding:0!important;max-width:none!important}}
         .letter-tools{{display:none!important}}
-        .letter-paper{{width:210mm!important;min-height:0!important;height:297mm!important;margin:0!important;padding:17mm 18mm 15mm!important;border:1.5px solid #9eb9a4!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;page-break-after:avoid;break-after:avoid}}
+        .letter-paper{{page:feesPortrait!important;width:210mm!important;min-height:0!important;height:297mm!important;margin:0!important;padding:17mm 18mm 15mm!important;border:1.5px solid #9eb9a4!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;page-break-after:avoid;break-after:avoid}}
         .letter-paper:first-of-type{{page-break-after:always!important;break-after:page!important}}
-        .fees-statement-paper{{page:feesLandscape!important;width:297mm!important;height:210mm!important;min-height:210mm!important;padding:8mm 10mm 6mm!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-auto-rows:min-content!important;align-content:start!important;column-gap:7mm!important;row-gap:2mm!important;page-break-before:always!important;break-before:page!important;overflow:hidden!important}}
+        .fees-statement-paper{{page:feesPortrait!important;width:210mm!important;height:297mm!important;min-height:297mm!important;padding:8mm 10mm 6mm!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-auto-rows:min-content!important;align-content:start!important;column-gap:5mm!important;row-gap:2mm!important;page-break-before:always!important;break-before:page!important;overflow:hidden!important}}
          .fees-statement-paper>.letter-header,.fees-statement-paper>h2,.fees-statement-paper>.fees-statement-intro,.fees-statement-paper>.fees-student-details,.fees-statement-paper>.fees-other-section,.fees-statement-paper>.fees-note,.fees-statement-paper>.fees-authorisation,.fees-statement-paper>.letter-footer{{grid-column:1/-1!important}}
          .fees-statement-paper .fees-table td{{height:7mm!important;padding:1.2mm 2mm!important}}
          .fees-statement-paper .fees-table th{{padding:1.7mm 2mm!important}}
-         .fees-receipt-paper{{page-break-before:always!important;break-before:page!important;padding:14mm 17mm 12mm!important}}
+         .fees-receipt-paper{{page:feesPortrait!important;page-break-before:always!important;break-before:page!important;padding:14mm 17mm 12mm!important}}
          .receipt-section{{margin-top:6mm!important}}
          .receipt-allocation-table td{{height:10mm!important}}
           /* Compact third-page receipt layout with the complete arrears schedule. */
