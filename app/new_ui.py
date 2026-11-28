@@ -22071,6 +22071,15 @@ def admission_letter_print(request: Request, application_id: int):
         .fees-statement-paper .fees-table-section:not(.fees-other-section) .fees-table th,.fees-statement-paper .fees-table-section:not(.fees-other-section) .fees-table td{{white-space:normal!important;overflow:visible!important;}}
         .fees-statement-paper .fees-student-details strong{{width:50%!important;max-width:50%!important;}}
         .fees-statement-paper .fees-authorisation i{{width:50%!important;max-width:50%!important;}}
+         /* Slightly taller writing lines and roomier rows; preserve the single-page A4 receipt. */
+         .fees-receipt-paper .receipt-number-box strong,
+         .fees-receipt-paper .receipt-meta-grid strong,
+         .fees-receipt-paper .receipt-student-grid strong,
+         .fees-receipt-paper .receipt-payment-grid strong{{min-height:4.5mm!important;height:4.5mm!important;}}
+         .fees-receipt-paper .receipt-amount-panel strong{{min-height:5mm!important;height:5mm!important;}}
+         .fees-receipt-paper .receipt-balance-grid strong{{min-height:4.5mm!important;height:4.5mm!important;}}
+         .fees-receipt-paper .receipt-allocation-table tbody td{{height:6mm!important;padding:1mm 1.5mm!important;}}
+         .fees-receipt-paper .fees-arrears-section .fees-table tbody td{{height:4mm!important;padding:.7mm 1mm!important;}}
       }}
       </style>"""
     # Return a clean, standalone print document rather than embedding it in the
