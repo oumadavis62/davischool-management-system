@@ -21654,6 +21654,58 @@ def admission_letter_print(request: Request, application_id: int):
         <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div></div>
         <footer class='letter-footer'><em>Mabale_ICT Software</em></footer>
       </article>
+      <article class='letter-paper fees-statement-paper'>
+        <header class='letter-header'>
+          <div class='letter-brand'><div class='letter-logo-left'>{logo_html}</div><div class='letter-school-name'><h1>{escape(school_name)}</h1><p>{escape(school_contacts)}</p></div><div class='letter-logo-right'>{logo_html}</div></div>
+          <div class='letter-rule'></div>
+          <div class='letter-meta'><span>OFFICIAL SCHOOL FINANCIAL RECORD</span><span>FEES STATEMENT</span></div>
+        </header>
+        <h2>FEES STATEMENT</h2>
+        <div class='fees-statement-intro'>A record of fees assessed, payments received and the outstanding balance</div>
+        <section class='fees-student-details'>
+          <div><span>LEARNER NAME</span><strong>{escape(learner_name or ' ')}</strong></div>
+          <div><span>ADMISSION NUMBER</span><strong>{escape(admission_no or ' ')}</strong></div>
+          <div><span>CLASS / GRADE</span><strong>{escape(class_name or ' ')}{(' - ' + escape(class_stream)) if class_stream else ''}</strong></div>
+          <div><span>ACADEMIC YEAR</span><strong class='manual-entry'>&nbsp;</strong></div>
+          <div><span>TERM / PERIOD</span><strong class='manual-entry'>&nbsp;</strong></div>
+          <div><span>STATEMENT DATE</span><strong class='manual-entry'>&nbsp;</strong></div>
+        </section>
+        <section class='fees-table-section'>
+          <h3>FEES AND PAYMENT BREAKDOWN</h3>
+          <table class='fees-table'>
+            <thead><tr><th>DESCRIPTION</th><th>AMOUNT CHARGED</th><th>AMOUNT PAID</th><th>BALANCE</th></tr></thead>
+            <tbody>
+              <tr><td>Tuition fees</td><td></td><td></td><td></td></tr>
+              <tr><td>Admission / Registration</td><td></td><td></td><td></td></tr>
+              <tr><td>Learning materials</td><td></td><td></td><td></td></tr>
+              <tr><td>Activity / Development</td><td></td><td></td><td></td></tr>
+              <tr><td>Boarding / Meals</td><td></td><td></td><td></td></tr>
+              <tr><td>Other (specify)</td><td></td><td></td><td></td></tr>
+              <tr><td>Other (specify)</td><td></td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class='fees-summary'>
+          <div><span>TOTAL FEES</span><strong>&nbsp;</strong></div>
+          <div><span>TOTAL PAID</span><strong>&nbsp;</strong></div>
+          <div class='fees-balance'><span>OUTSTANDING BALANCE</span><strong>&nbsp;</strong></div>
+        </section>
+        <section class='fees-payment-details'>
+          <h3>PAYMENT DETAILS</h3>
+          <div class='fees-payment-grid'>
+            <div><span>PAYMENT METHOD / REFERENCE</span><strong>&nbsp;</strong></div>
+            <div><span>DATE OF PAYMENT</span><strong>&nbsp;</strong></div>
+            <div><span>RECEIPT NUMBER</span><strong>&nbsp;</strong></div>
+            <div><span>PAYMENT NOTES</span><strong>&nbsp;</strong></div>
+          </div>
+        </section>
+        <p class='fees-note'>Please retain this statement for your records. Kindly contact the school accounts office if you need clarification regarding any entry on this statement.</p>
+        <div class='fees-authorisation'>
+          <div><span>Prepared by / Accounts Office</span><i></i></div>
+          <div><span>Parent / Guardian acknowledgement</span><i></i></div>
+        </div>
+        <footer class='letter-footer'><em>Mabale_ICT Software</em></footer>
+      </article>
     </div>
     <style>
       .letter-page{{max-width:100%;padding:0 10px 24px;box-sizing:border-box}}
@@ -21690,6 +21742,32 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-signoff span{{font-size:8pt;color:#687c6d;margin-top:1mm}}
 
       .letter-footer{{border-top:1px solid #cbdccc;margin-top:7mm;padding-top:3mm;text-align:center;color:#718276;font-size:7.5pt}}
+      .fees-statement-paper{{break-before:page;page-break-before:always}}
+      .fees-statement-intro{{text-align:center;color:#65786a;font-size:9pt;margin:-1mm 0 7mm}}
+      .fees-student-details{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm 7mm;padding:5mm;background:#f5f9f5;border:1px solid #d8e6da;border-radius:2mm}}
+      .fees-student-details>div,.fees-payment-grid>div{{display:flex;flex-direction:column;gap:2mm;min-width:0}}
+      .fees-student-details span,.fees-payment-grid span,.fees-summary span{{font-size:7.5pt;font-weight:800;letter-spacing:.35px;color:#687d6d}}
+      .fees-student-details strong{{font-size:9.5pt;min-height:6mm;color:#263d2b;border-bottom:1px solid #b9cbbb;padding-bottom:1mm;overflow-wrap:anywhere}}
+      .fees-student-details .manual-entry{{font-weight:400}}
+      .fees-table-section{{margin-top:8mm}}
+      .fees-table-section h3,.fees-payment-details h3{{font-size:9pt;letter-spacing:.7px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 2mm;margin:0 0 3mm}}
+      .fees-table{{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt}}
+      .fees-table th{{background:#e8f2e9;color:#245b34;text-align:left;font-size:7pt;letter-spacing:.3px;padding:3mm 2mm;border:1px solid #cbdccc}}
+      .fees-table th:first-child{{width:40%}}
+      .fees-table th:not(:first-child){{width:20%;text-align:right}}
+      .fees-table td{{height:12mm;padding:2mm;border:1px solid #d5e0d6;color:#344b3a;overflow-wrap:anywhere}}
+      .fees-table td:not(:first-child){{text-align:right}}
+      .fees-summary{{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:3mm;margin-top:6mm}}
+      .fees-summary>div{{border:1px solid #cbdccc;background:#f5f9f5;padding:3mm;display:flex;flex-direction:column;gap:3mm;min-width:0}}
+      .fees-summary strong{{height:7mm;border-bottom:1px solid #8ca993}}
+      .fees-summary .fees-balance{{background:#e8f2e9;border-color:#9fbea5}}
+      .fees-payment-details{{margin-top:7mm}}
+      .fees-payment-grid{{display:grid;grid-template-columns:1fr 1fr;gap:6mm 8mm;padding:3mm 0}}
+      .fees-payment-grid strong{{height:7mm;border-bottom:1px solid #b9cbbb}}
+      .fees-note{{font-size:8.5pt;color:#536b59;margin:7mm 0 0!important}}
+      .fees-authorisation{{display:grid;grid-template-columns:1fr 1fr;gap:14mm;margin-top:auto;padding-top:12mm;break-inside:avoid}}
+      .fees-authorisation>div{{display:flex;flex-direction:column;gap:12mm;font-size:8pt;color:#536b59}}
+      .fees-authorisation i{{display:block;border-bottom:1px solid #718276}}
       @page{{size:A4 portrait;margin:0}}
       @media(max-width:760px){{.letter-paper{{width:100%;min-height:0;padding:24px 20px}}.letter-brand{{grid-template-columns:16mm minmax(0,1fr) 16mm;gap:2mm}}.school-logo,.logo-placeholder{{width:16mm;height:16mm}}.letter-brand h1{{font-size:17pt}}.letter-grid{{gap:8px 12px}}}}
       @media print{{
@@ -21697,6 +21775,9 @@ def admission_letter_print(request: Request, application_id: int):
         .letter-page{{margin:0!important;padding:0!important;max-width:none!important}}
         .letter-tools{{display:none!important}}
         .letter-paper{{width:210mm!important;min-height:0!important;height:297mm!important;margin:0!important;padding:17mm 18mm 15mm!important;border:1.5px solid #9eb9a4!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;page-break-after:avoid;break-after:avoid}}
+        .letter-paper:first-of-type{{page-break-after:always!important;break-after:page!important}}
+        .fees-statement-paper{{page-break-before:always!important;break-before:page!important}}
+        .fees-authorisation{{margin-top:auto!important}}
         .letter-section,.letter-signoff{{break-inside:avoid;page-break-inside:avoid}}
         *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
       }}
