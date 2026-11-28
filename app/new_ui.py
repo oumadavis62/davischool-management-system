@@ -21715,8 +21715,8 @@ def admission_letter_print(request: Request, application_id: int):
           </table>
         </section>
         <section class='receipt-balance-grid'>
-          <div><span>FEE BALANCE BEFORE THIS PAYMENT</span><strong>&nbsp;</strong></div>
-          <div><span>FEE BALANCE AFTER THIS PAYMENT</span><strong>&nbsp;</strong></div>
+          <div><span>Previous Balance</span><strong>&nbsp;</strong></div>
+          <div><span>New Balance</span><strong>&nbsp;</strong></div>
         </section>
         <p class='receipt-note'>This receipt confirms only the amount stated above as received by the school. Please keep it safely for future reference and quote the receipt number when making enquiries.</p>
         <div class='receipt-signatures'>
