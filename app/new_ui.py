@@ -21767,8 +21767,6 @@ def admission_letter_print(request: Request, application_id: int):
         <section class='fees-total-summary'>
           <h3>TOTAL FEES SUMMARY</h3>
           <div class='fees-total-summary-grid'>
-            <div><span>TOTAL CURRENT FEES</span><strong>KSh&nbsp; __________________</strong></div>
-            <div><span>TOTAL OTHER FEES / CHARGES</span><strong>KSh&nbsp; __________________</strong></div>
             <div class='fees-total-summary-final'><span>TOTAL FEES (CURRENT + OTHER)</span><strong>KSh&nbsp; __________________</strong></div>
           </div>
         </section>
