@@ -21693,12 +21693,12 @@ def admission_letter_print(request: Request, application_id: int):
         <section class='receipt-section'>
           <h3>1. PAYMENT ALLOCATION</h3>
           <table class='receipt-allocation-table'>
-            <thead><tr><th>ALLOCATION</th><th>TERM</th><th>AMOUNT (KSh)</th></tr></thead>
+            <thead><tr><th colspan='2'>ALLOCATION</th><th>TERM</th><th>AMOUNT (KSh)</th></tr></thead>
             <tbody>
-              <tr><td>Current Tuition Fees</td><td></td><td></td></tr>
-              <tr><td>Arrears (specify year)</td><td></td><td></td></tr>
-              <tr><td>Other charges (specify)</td><td></td><td></td></tr>
-              <tr class='receipt-total-row'><td style='border:0!important'></td><td style='text-align:center'>TOTAL</td><td></td></tr>
+              <tr><td colspan='2'>Current Tuition Fees</td><td></td><td></td></tr>
+              <tr><td colspan='2'>Arrears (specify year)</td><td></td><td></td></tr>
+              <tr><td colspan='2'>Other charges (specify)</td><td></td><td></td></tr>
+              <tr class='receipt-total-row'><td style='border:0!important'></td><td colspan='2' style='text-align:center'>TOTAL RECEIVED</td><td></td></tr>
             </tbody>
           </table>
         </section>
