@@ -21695,8 +21695,8 @@ def admission_letter_print(request: Request, application_id: int):
           <table class='receipt-allocation-table'>
             <thead><tr><th>ALLOCATION</th><th>TERM</th><th>AMOUNT (KSh)</th></tr></thead>
             <tbody>
-              <tr><td>Current school fees</td><td></td><td></td></tr>
-              <tr><td>Previous years’ arrears (specify year)</td><td></td><td></td></tr>
+              <tr><td>Current Tuition Fees</td><td></td><td></td></tr>
+              <tr><td>Arrears (specify year)</td><td></td><td></td></tr>
               <tr><td>Other charges (specify)</td><td></td><td></td></tr>
               <tr class='receipt-total-row'><td colspan='2' style='text-align:center'>TOTAL AMOUNT ALLOCATED</td><td></td></tr>
             </tbody>
