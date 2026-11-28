@@ -21797,6 +21797,8 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-retention{{margin:5mm 0 0;font-size:10pt;color:#344b3a}}
       .letter-section h3{{font-size:9pt;letter-spacing:.7px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 2mm;margin:0 0 3mm}}
       .letter-grid{{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm 8mm}}
+      .letter-section:not(.letter-guardian-section) .letter-grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      .fees-receipt-paper .receipt-student-grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}
       .letter-field{{display:flex;flex-direction:column;gap:1px;min-width:0;padding:1mm 0 2mm;border-bottom:1px solid #edf2ed;overflow-wrap:anywhere}}
       .letter-field.wide{{grid-column:1/-1}}
       .letter-field span{{font-size:7.5pt;text-transform:uppercase;letter-spacing:.35px;color:#718276;font-weight:700}}
@@ -21984,41 +21986,6 @@ def admission_letter_print(request: Request, application_id: int):
         .fees-payment-details{{margin-top:4mm!important}}
         .fees-note{{margin-top:4mm!important}}
         .fees-authorisation{{margin-top:auto!important;padding-top:7mm!important;gap:10mm!important}}
-        /* Fit each of the three letter sheets independently in portrait print preview. */
-        .letter-paper{{overflow:visible!important;}}
-        .letter-paper:first-of-type{{padding:9mm 12mm 7mm!important;font-size:9.2pt!important;line-height:1.32!important}}
-        .letter-paper:first-of-type .letter-header{{padding-bottom:4mm!important}}
-        .letter-paper:first-of-type .letter-brand h1{{font-size:17pt!important}}
-        .letter-paper:first-of-type .letter-brand p{{font-size:7.5pt!important}}
-        .letter-paper:first-of-type .letter-logo-left .school-logo,.letter-paper:first-of-type .letter-logo-right .school-logo,.letter-paper:first-of-type .logo-placeholder{{width:17mm!important;height:17mm!important}}
-        .letter-paper:first-of-type h2{{font-size:13pt!important;margin:4mm 0 1.5mm!important}}
-        .letter-paper:first-of-type .letter-reference{{margin-bottom:3mm!important}}
-        .letter-paper:first-of-type>p{{margin-bottom:2.5mm!important}}
-        .letter-paper:first-of-type .letter-section{{margin-top:3mm!important}}
-        .letter-paper:first-of-type .letter-section h3{{padding-bottom:1mm!important;margin-bottom:1.5mm!important}}
-        .letter-paper:first-of-type .letter-grid{{gap:1.5mm 5mm!important}}
-        .letter-paper:first-of-type .letter-field{{padding:0 0 1mm!important}}
-        .letter-paper:first-of-type .letter-field span{{font-size:6.8pt!important}}
-        .letter-paper:first-of-type .letter-field strong{{font-size:8.4pt!important}}
-        .letter-paper:first-of-type .letter-retention{{font-size:8.7pt!important;margin-top:3mm!important}}
-        .letter-paper:first-of-type .letter-signoff{{padding-top:4mm!important}}
-        .letter-paper:first-of-type .letter-footer{{margin-top:3mm!important;padding-top:1.5mm!important}}
-        .fees-statement-paper{{padding:5mm 7mm 4mm!important;row-gap:1.2mm!important;column-gap:3mm!important;overflow:visible!important}}
-        .fees-statement-paper .letter-brand h1{{font-size:15pt!important}}
-        .fees-statement-paper .fees-table-section{{padding:1.5mm!important}}
-        .fees-statement-paper .fees-table-section h3{{font-size:7pt!important;padding-bottom:1mm!important;margin-bottom:1mm!important}}
-        .fees-statement-paper .fees-table th{{font-size:6pt!important;padding:1mm 1.2mm!important}}
-        .fees-statement-paper .fees-table td{{height:5.3mm!important;padding:.7mm 1.2mm!important;font-size:7pt!important}}
-        .fees-statement-paper .fees-student-details{{padding:2mm 3mm!important;gap:2mm 4mm!important}}
-        .fees-statement-paper .fees-student-details strong{{min-height:4mm!important;font-size:8pt!important}}
-        .fees-statement-paper>.fees-note{{font-size:6.8pt!important}}
-        .fees-statement-paper>.fees-authorisation{{padding-top:1mm!important}}
-        .fees-statement-paper>.fees-authorisation>div{{gap:3mm!important;font-size:6.8pt!important}}
-        .fees-statement-paper>.letter-footer{{padding-top:1mm!important}}
-        .fees-receipt-paper{{overflow:visible!important}}
-        .fees-receipt-paper .receipt-allocation-table td,.fees-receipt-paper .fees-table td{{height:4.3mm!important;padding:.5mm 1mm!important}}
-        .fees-receipt-paper .fees-arrears-section{{padding:1mm!important}}
-        .fees-receipt-paper .receipt-signatures{{padding-top:1mm!important}}
         .letter-section,.letter-signoff{{break-inside:avoid;page-break-inside:avoid}}
         *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
       }}
@@ -22029,7 +21996,7 @@ def admission_letter_print(request: Request, application_id: int):
     auto_print = str(request.query_params.get("print", "")).strip() == "1"
     print_script = (
         "<script>\n"
-        "function fitAdmissionLetterToOnePage(){try{document.querySelectorAll('.letter-paper').forEach(function(paper){paper.style.zoom='1';var available=paper.clientHeight;var content=paper.scrollHeight;if(available>0&&content>available)paper.style.zoom=String(Math.max(.55,(available-8)/content));});}catch(e){console.warn('Admission letter page-fit adjustment skipped',e);}}\nfunction openAdmissionPrintPreview(){try{fitAdmissionLetterToOnePage();window.focus();window.print();}catch(e){console.error('Unable to open print preview',e);}}\n"
+        "function fitAdmissionLetterToOnePage(){try{var paper=document.querySelector('.letter-paper');if(!paper)return;paper.style.zoom='1';var available=paper.clientHeight;var content=paper.scrollHeight;if(available>0&&content>available)paper.style.zoom=String(Math.max(.65,available/content));}catch(e){console.warn('Admission letter page-fit adjustment skipped',e);}}\nfunction openAdmissionPrintPreview(){try{fitAdmissionLetterToOnePage();window.focus();window.print();}catch(e){console.error('Unable to open print preview',e);}}\n"
         + ("window.addEventListener('load',function(){setTimeout(openAdmissionPrintPreview,700);});" if auto_print else "")
         + "\n</script>"
     )
