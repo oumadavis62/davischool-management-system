@@ -21852,7 +21852,7 @@ def admission_letter_print(request: Request, application_id: int):
        .receipt-amount-panel>div{{display:flex;flex-direction:column;gap:2mm}}
        .receipt-amount-panel strong{{font-size:13pt;color:#176b3a;min-height:8mm;border-bottom:1px solid #9fbea5}}
        .receipt-amount-panel>div+div strong{{font-size:10pt;color:#263d2b}}
-       .fees-total-summary{{grid-column:1/-1!important;margin-top:1.5mm;padding:1.5mm 2.5mm;border:1px solid #9fbea5;border-radius:2mm;break-inside:avoid}}
+       .fees-total-summary{{grid-column:auto!important;width:30%!important;max-width:30%!important;margin:1.5mm 0 1.5mm auto!important;padding:.45mm .75mm!important;border:1px solid #9fbea5;border-radius:1mm;break-inside:avoid}}
        .fees-total-summary h3{{margin:0 0 1.2mm;color:#176b3a;font-size:7.5pt;letter-spacing:.4px}}
        .fees-total-summary-grid{{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:3mm;align-items:end}}
        .fees-total-summary-grid>div{{display:flex;flex-direction:column;gap:1mm;min-width:0}}
