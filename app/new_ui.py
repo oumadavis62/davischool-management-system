@@ -21674,7 +21674,8 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-paper h2{{text-align:center;color:#174b2b;font-size:16pt;letter-spacing:1px;margin:8mm 0 2mm;text-decoration:underline;text-underline-offset:3px}}
       .letter-reference{{text-align:center;color:#647768;font-size:8.5pt;margin:0 0 6mm}}
       .letter-paper>p{{margin:0 0 4mm}}
-      .letter-section{{margin-top:5mm;break-inside:avoid}}\n      .letter-retention{{margin:5mm 0 0;font-size:10pt;color:#344b3a}}
+      .letter-section{{margin-top:5mm;break-inside:avoid}}\n      .letter-guardian-section + .letter-retention{{margin-top:9mm}}
+      .letter-retention{{margin:5mm 0 0;font-size:10pt;color:#344b3a}}
       .letter-section h3{{font-size:9pt;letter-spacing:.7px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 2mm;margin:0 0 3mm}}
       .letter-grid{{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm 8mm}}
       .letter-field{{display:flex;flex-direction:column;gap:1px;min-width:0;padding:1mm 0 2mm;border-bottom:1px solid #edf2ed;overflow-wrap:anywhere}}
