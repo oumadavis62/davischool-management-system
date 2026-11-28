@@ -21972,6 +21972,7 @@ def admission_letter_print(request: Request, application_id: int):
           .fees-receipt-paper .receipt-number-box{{padding:1.5mm 2mm!important;gap:1mm!important}}
           .fees-receipt-paper .receipt-number-box strong{{min-height:4mm!important}}
           .fees-receipt-paper .receipt-meta-grid{{padding:1.8mm 2.5mm!important;gap:3mm!important}}
+          .fees-receipt-paper .receipt-meta-grid{{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:column!important;align-items:start!important;width:100%!important;min-width:0!important}}
           .fees-receipt-paper .receipt-meta-grid strong,.fees-receipt-paper .receipt-student-grid strong,.fees-receipt-paper .receipt-payment-grid strong{{min-height:4mm!important;font-size:8pt!important}}
           .fees-receipt-paper .receipt-section{{margin-top:2.5mm!important}}
           .fees-receipt-paper .receipt-section h3{{font-size:7.5pt!important;padding-bottom:1mm!important;margin-bottom:1.5mm!important}}
