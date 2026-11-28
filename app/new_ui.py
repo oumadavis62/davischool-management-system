@@ -22037,6 +22037,23 @@ def admission_letter_print(request: Request, application_id: int):
         *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
       }}
     
+      /* Page 2 receipt: print preview overrides must be reduced here,
+         after the earlier fixed-height @media print declarations. */
+      @media print{{
+        .fees-receipt-paper .receipt-allocation-table th,
+        .fees-receipt-paper .fees-table th{{text-align:center!important;font-weight:800!important}}
+        .fees-receipt-paper .receipt-allocation-table th:last-child{{text-align:center!important}}
+        .fees-receipt-paper .receipt-allocation-table td{{height:5mm!important;padding:.8mm 1.5mm!important}}
+        .fees-receipt-paper .fees-arrears-section .fees-table td{{height:3.25mm!important;padding:.4mm 1mm!important}}
+        .fees-receipt-paper .receipt-number-box strong,
+        .fees-receipt-paper .receipt-meta-grid strong{{min-height:2mm!important;height:2mm!important}}
+        .fees-receipt-paper .receipt-student-grid strong,
+        .fees-receipt-paper .receipt-payment-grid strong{{min-height:2.5mm!important;height:2.5mm!important}}
+        .fees-receipt-paper .receipt-amount-panel strong{{min-height:4mm!important;height:4mm!important}}
+        .fees-receipt-paper .receipt-balance-grid strong{{min-height:2.5mm!important;height:2.5mm!important}}
+        .fees-receipt-paper .receipt-signatures i{{height:2.5mm!important}}
+        .fees-receipt-paper .receipt-signatures{{padding-top:2mm!important}}
+      }}
       /* Third-page refinements and print-preview table repair */
       .fees-statement-paper .fees-table th{{text-align:center!important;font-weight:800!important}}
       .fees-statement-paper .fees-student-details strong{{width:50%!important;max-width:50%!important;box-sizing:border-box!important}}
