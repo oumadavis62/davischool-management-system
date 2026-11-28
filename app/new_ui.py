@@ -21891,11 +21891,10 @@ def admission_letter_print(request: Request, application_id: int):
       .fees-receipt-paper .receipt-signatures i{{height:6mm!important}}
       .fees-receipt-paper .receipt-signatures{{padding-top:6mm!important}}
       /* Keep both balance boxes on one line without horizontal overlap. */
-      .fees-receipt-paper .receipt-balance-grid{{display:grid!important;width:100%!important;box-sizing:border-box!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7mm!important;align-items:stretch!important}}
-      .fees-receipt-paper .receipt-balance-grid>div{{width:100%!important;min-width:0!important;max-width:100%!important;padding:2mm!important;box-sizing:border-box!important}}
-      .fees-receipt-paper .receipt-balance-grid>div+div{{justify-self:stretch!important}}
-      .fees-receipt-paper .receipt-balance-grid strong{{width:50%!important;min-height:2.25mm!important;height:2.25mm!important;box-sizing:border-box!important}}
-      .fees-receipt-paper .receipt-balance-grid span{{white-space:nowrap!important}}
+      .fees-receipt-paper .receipt-balance-grid{{display:grid!important;width:max-content!important;max-width:100%!important;box-sizing:border-box!important;grid-template-columns:repeat(2,32mm)!important;gap:7mm!important;align-items:stretch!important}}
+      .fees-receipt-paper .receipt-balance-grid>div{{width:32mm!important;min-width:32mm!important;max-width:32mm!important;padding:2mm!important;box-sizing:border-box!important}}
+      .fees-receipt-paper .receipt-balance-grid span,.fees-receipt-paper .receipt-balance-grid strong{{display:block!important;width:100%!important;box-sizing:border-box!important;white-space:nowrap!important}}
+      .fees-receipt-paper .receipt-balance-grid strong{{min-height:2.25mm!important;height:2.25mm!important}}
       .fees-statement-intro{{text-align:center;color:#65786a;font-size:9pt;margin:-1mm 0 7mm}}
       .fees-student-details{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm 7mm;padding:5mm;background:#f5f9f5;border:1px solid #d8e6da;border-radius:2mm}}
       .fees-student-details>div,.fees-payment-grid>div{{display:flex;flex-direction:column;gap:2mm;min-width:0}}
