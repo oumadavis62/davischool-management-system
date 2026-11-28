@@ -21698,7 +21698,7 @@ def admission_letter_print(request: Request, application_id: int):
               <tr><td>Current Tuition Fees</td><td></td><td></td></tr>
               <tr><td>Arrears (specify year)</td><td></td><td></td></tr>
               <tr><td>Other charges (specify)</td><td></td><td></td></tr>
-              <tr class='receipt-total-row'><td></td><td style='text-align:center'>TOTAL</td><td></td></tr>
+              <tr class='receipt-total-row'><td style='border:0!important'></td><td style='text-align:center'>TOTAL</td><td></td></tr>
             </tbody>
           </table>
         </section>
@@ -21710,7 +21710,7 @@ def admission_letter_print(request: Request, application_id: int):
               <tr><td></td><td></td><td></td><td></td><td></td></tr>
               <tr><td></td><td></td><td></td><td></td><td></td></tr>
               <tr><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr class='fees-term-total-row'><td></td><td colspan='3' style='text-align:center'>TOTAL ARREARS</td><td></td></tr>
+              <tr class='fees-term-total-row'><td style='border:0!important'></td><td colspan='3' style='text-align:center'>TOTAL ARREARS</td><td></td></tr>
             </tbody>
           </table>
         </section>
