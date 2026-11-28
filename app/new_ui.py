@@ -21715,7 +21715,7 @@ def admission_letter_print(request: Request, application_id: int):
           </table>
         </section>
         <section class='receipt-section'>
-          <h3>3. BALANCE SUMMARY</h3>
+          <h3>3. BALANCE SUMMARY $ ARREARS</h3>
         </section>
         <section class='receipt-balance-grid'>
           <div><span>PREVIOUS BALANCE</span><strong>&nbsp;</strong></div>
