@@ -21703,6 +21703,7 @@ def admission_letter_print(request: Request, application_id: int):
           </table>
         </section>
         <section class='fees-table-section fees-arrears-section'>
+          <h3>2. ARREARS</h3>
           <table class='fees-table fees-term-table'>
             <thead><tr><th>ACADEMIC YEAR / DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
             <tbody>
@@ -21712,6 +21713,9 @@ def admission_letter_print(request: Request, application_id: int):
               <tr class='fees-term-total-row'><td colspan='4' style='text-align:center'>TOTAL ARREARS</td><td></td></tr>
             </tbody>
           </table>
+        </section>
+        <section class='receipt-section'>
+          <h3>3. BALANCE SUMMARY</h3>
         </section>
         <section class='receipt-balance-grid'>
           <div><span>PREVIOUS BALANCE</span><strong>&nbsp;</strong></div>
