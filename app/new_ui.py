@@ -21732,7 +21732,6 @@ def admission_letter_print(request: Request, application_id: int):
           <div class='letter-meta'><span>OFFICIAL SCHOOL FINANCIAL RECORD</span><span>FEES STATEMENT</span></div>
         </header>
         <h2>FEES STATEMENT</h2>
-        <div class='fees-statement-intro'>A term-by-term record of current school fees, previous years’ arrears and other school charges</div>
         <section class='fees-student-details'>
           <div><span>ACADEMIC YEAR</span><strong class='manual-entry'>&nbsp;</strong></div>
           <div><span>TERM</span><strong class='manual-entry'>&nbsp;</strong></div>
@@ -21753,7 +21752,7 @@ def admission_letter_print(request: Request, application_id: int):
           </table>
         </section>
         <section class='fees-table-section fees-other-section'>
-          <h3>3. OTHER CHARGES (OUTSIDE SCHOOL FEES)</h3>
+          <h3>3. OTHER CHARGES</h3>
           <table class='fees-table fees-term-table'>
             <thead><tr><th>CHARGE / REASON</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
             <tbody>
@@ -22023,7 +22022,19 @@ def admission_letter_print(request: Request, application_id: int):
         .letter-section,.letter-signoff{{break-inside:avoid;page-break-inside:avoid}}
         *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
       }}
-    </style>"""
+    
+      /* Third-page refinements and print-preview table repair */
+      .fees-statement-paper .fees-table th{{text-align:center!important;font-weight:800!important}}
+      .fees-statement-paper .fees-student-details strong{{width:50%!important;max-width:50%!important;box-sizing:border-box!important}}
+      .fees-statement-paper .fees-authorisation i{{width:50%!important;max-width:50%!important}}
+      @media print{{
+        .fees-statement-paper .fees-table-section:not(.fees-other-section){{grid-column:1/-1!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:visible!important;overflow-x:visible!important;}}
+        .fees-statement-paper .fees-table-section:not(.fees-other-section) .fees-table{{display:table!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;table-layout:fixed!important;}}
+        .fees-statement-paper .fees-table-section:not(.fees-other-section) .fees-table th,.fees-statement-paper .fees-table-section:not(.fees-other-section) .fees-table td{{white-space:normal!important;overflow:visible!important;}}
+        .fees-statement-paper .fees-student-details strong{{width:50%!important;max-width:50%!important;}}
+        .fees-statement-paper .fees-authorisation i{{width:50%!important;max-width:50%!important;}}
+      }}
+      </style>"""
     # Return a clean, standalone print document rather than embedding it in the
     # application shell. This prevents dashboard overlays/layout scripts from
     # interfering with the browser's native print preview.
