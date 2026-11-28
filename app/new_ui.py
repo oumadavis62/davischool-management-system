@@ -21632,9 +21632,12 @@ def admission_letter_print(request: Request, application_id: int):
         </header>
         <h2>NOTICE OF ADMISSION</h2>
         <p>Dear <strong>{escape(parent_name)}</strong>,</p>
-        <p>We are delighted to inform you that <strong>{escape(learner_name)}</strong> has been formally admitted to <strong>{escape(school_name)}</strong>. Following the completion and review of the admission process, we are pleased to welcome your child to our school community, where we look forward to supporting their learning, personal growth and development. The learner has been placed in <strong>{escape((class_name + (' - ' + class_stream if class_stream else '')).upper())}</strong> within our <strong>{escape(school_level)}</strong> programme. We kindly ask you to work closely with the school and ensure that the learner observes the school’s expectations, attends lessons regularly and participates fully in academic and co-curricular activities.</p>
+        <p>We are delighted to inform you that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> has been formally admitted to <strong>{escape(school_name)}</strong>. Following the successful completion and review of the admission process, we are pleased to extend this official notice and warmly welcome the learner to our school community.</p>
+        <p>At <strong>{escape(school_name)}</strong>, we are committed to providing a supportive and engaging learning environment that nurtures academic achievement, good character, confidence and personal development. We look forward to working together with your family throughout the learner’s educational journey.</p>
+        <p>The learner has been placed in <strong class='admitted-class-stream'>{escape(class_name + (' - ' + class_stream if class_stream else ''))}</strong> within our <strong>{escape(school_level)}</strong> programme. We kindly request your continued cooperation in helping the learner observe school expectations, attend lessons regularly, remain prepared for learning and participate actively in academic and co-curricular activities.</p>
         <section class='letter-section'><h3>LEARNER’S ADMISSION DETAILS</h3><div class='letter-grid'>{''.join(student_fields)}{''.join(application_fields)}</div></section>
-        <p class='letter-retention'>Please keep this admission letter safely for your records and future reference. It may be requested when making enquiries or completing school-related procedures. Should you require clarification or further assistance regarding the admission, kindly contact the school administration.</p>
+        <p class='letter-retention'>Please keep this notice of admission safely for your records and future reference. It is an important school document and may be needed when making enquiries or completing admission-related and other school procedures.</p>
+        <p class='letter-retention'>Should you need any clarification or assistance in the future, kindly contact the school administration and refer to the details provided in this notice. We appreciate your cooperation and look forward to a fruitful partnership in supporting the learner.</p>
         
         <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div><div class='stamp-space'>OFFICIAL<br> SCHOOL STAMP</div></div>
         
@@ -21656,7 +21659,7 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-brand p{{font-size:8.5pt;color:#65786a;margin:0;line-height:1.4}}
       .letter-rule{{height:3px;background:#b5d7bc;margin-top:5mm}}
       .letter-meta{{display:flex;justify-content:space-between;gap:10px;margin-top:3mm;font-size:8pt;font-weight:800;color:#54715b;letter-spacing:.5px}}
-      .letter-paper h2{{text-align:center;color:#174b2b;font-size:16pt;letter-spacing:1px;margin:8mm 0 2mm}}
+      .letter-paper h2{{text-align:center;color:#174b2b;font-size:16pt;letter-spacing:1px;margin:8mm 0 2mm;text-decoration:underline;text-underline-offset:3px}}
       .letter-reference{{text-align:center;color:#647768;font-size:8.5pt;margin:0 0 6mm}}
       .letter-paper>p{{margin:0 0 4mm}}
       .letter-section{{margin-top:5mm;break-inside:avoid}}\n      .letter-retention{{margin:5mm 0 0;font-size:10pt;color:#344b3a}}
@@ -21669,7 +21672,7 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-instructions{{margin-top:6mm!important;text-align:justify}}
       .letter-signoff{{display:flex;justify-content:space-between;align-items:flex-end;gap:12mm;margin-top:auto;padding-top:8mm;break-inside:avoid}}
       .letter-signoff p{{margin:0 0 2mm}}
-      .signature-space{{height:13mm;border-bottom:1px solid #718276;width:58mm;margin-bottom:2mm}}
+      .signature-space{{height:13mm;border-bottom:1px solid #718276;width:38mm;margin-bottom:2mm}}
       .letter-signoff strong,.letter-signoff span{{display:block;font-size:9pt}}
       .letter-signoff span{{font-size:8pt;color:#687c6d;margin-top:1mm}}
       .stamp-space{{width:34mm;height:27mm;border:1px dashed #9eb5a2;border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;color:#8a9c8e;font-size:8pt;font-weight:800;letter-spacing:1px}}
