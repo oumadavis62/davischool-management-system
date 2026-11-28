@@ -21651,7 +21651,7 @@ def admission_letter_print(request: Request, application_id: int):
         <p class='letter-retention'>Should you need any clarification or assistance in the future, kindly contact the school administration and refer to the details provided in this notice. We appreciate your cooperation and look forward to a fruitful partnership in supporting the learner.</p>
         
         <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div></div>
-        
+        <footer class='letter-footer'><em>Mabale_ICT Software</em></footer>
       </article>
     </div>
     <style>
