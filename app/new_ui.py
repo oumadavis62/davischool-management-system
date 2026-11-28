@@ -21698,11 +21698,17 @@ def admission_letter_print(request: Request, application_id: int):
         + ("window.addEventListener('load',function(){setTimeout(openAdmissionPrintPreview,700);});" if auto_print else "")
         + "\n</script>"
     )
+    # Extract the letter's CSS and place it in the document head. Keeping
+    # styles after the letter markup caused the browser to paint an unstyled
+    # layout first, then reflow into the A4/mobile letter layout.
+    page_styles = re.findall(r"<style\\b[^>]*>.*?</style>", body, re.IGNORECASE | re.DOTALL)
+    body = re.sub(r"<style\\b[^>]*>.*?</style>", "", body, flags=re.IGNORECASE | re.DOTALL)
+    letter_css = "\\n".join(page_styles)
     document = (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
         "<meta name='color-scheme' content='light'><title>Notice of Admission</title>"
-        "</head><body>" + body + print_script + "</body></html>"
+        + letter_css + "</head><body>" + body + print_script + "</body></html>"
     )
     return HTMLResponse(document)
 
