@@ -21506,6 +21506,17 @@ def admission_letter_print(request: Request, application_id: int):
             value = None
         return str(value).strip() if value is not None and str(value).strip() else fallback
 
+    def _format_admission_date(value):
+        value = str(value or "").strip()
+        if not value:
+            return ""
+        for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%d-%m-%Y", "%d/%m/%Y", "%Y/%m/%d"):
+            try:
+                return datetime.strptime(value[:19], fmt).strftime("%d/%m/%Y")
+            except (ValueError, TypeError):
+                continue
+        return value
+
     def _letter_cell(label, value, wide=False):
         value = str(value or "").strip()
         if not value:
@@ -21583,7 +21594,7 @@ def admission_letter_print(request: Request, application_id: int):
         "category", "student_category", "status"
     ]
     student_keys = list(student.keys())
-    ordered_student_keys = [key for key in ordered_student_keys if key in student_keys]
+    ordered_student_keys = [key for key in ordered_student_keys if key in student_keys and key not in excluded_student_columns]
     extra_student_keys = [
         key for key in student_keys
         if key not in ordered_student_keys and key not in excluded_student_columns
@@ -21615,7 +21626,7 @@ def admission_letter_print(request: Request, application_id: int):
         ("Stream", class_stream),
         ("Previous school", _letter_get(app_row, "previous_school")),
         ("Application notes / additional information", _letter_get(app_row, "notes")),
-        ("Date of Admission", _letter_get(app_row, "application_date"))
+        ("Date of Admission", _format_admission_date(_letter_get(app_row, "application_date")))
     ]
     for label, value in application_items:
         if value:
@@ -21632,12 +21643,12 @@ def admission_letter_print(request: Request, application_id: int):
         </header>
         <h2>NOTICE OF ADMISSION</h2>
         <p>Dear <strong>{escape(parent_name)}</strong>,</p>
-        <p>We are delighted to inform you that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> has been formally admitted to <strong>{escape(school_name)}</strong>. Following the successful completion and review of the admission process, we are pleased to extend this official notice and warmly welcome the learner to our school community.</p>
-        <p>At <strong>{escape(school_name)}</strong>, we are committed to providing a supportive and engaging learning environment that nurtures academic achievement, good character, confidence and personal development. We look forward to working together with your family throughout the learner’s educational journey.</p>
-        <p>The learner has been placed in <strong class='admitted-class-stream'>{escape(class_name + (' - ' + class_stream if class_stream else ''))}</strong> within our <strong>{escape(school_level)}</strong> programme. We kindly request your continued cooperation in helping the learner observe school expectations, attend lessons regularly, remain prepared for learning and participate actively in academic and co-curricular activities.</p>
+        <p>We are pleased to confirm that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> has been admitted to <strong>{escape(school_name)}</strong>. We warmly welcome the learner to our school community.</p>
+        <p>We look forward to partnering with your family to support the learner’s education and development.</p>
+        <p>The learner has been placed in <strong class='admitted-class-stream'>{escape(class_name + (' - ' + class_stream if class_stream else ''))}</strong> in our <strong>{escape(school_level)}</strong> programme. Please encourage regular attendance, readiness to learn and participation in school activities.</p>
         <section class='letter-section'><h3>LEARNER’S ADMISSION DETAILS</h3><div class='letter-grid'>{''.join(student_fields)}{''.join(application_fields)}</div></section>
-        <p class='letter-retention'>Please keep this notice of admission safely for your records and future reference. It is an important school document and may be needed when making enquiries or completing admission-related and other school procedures.</p>
-        <p class='letter-retention'>Should you need any clarification or assistance in the future, kindly contact the school administration and refer to the details provided in this notice. We appreciate your cooperation and look forward to a fruitful partnership in supporting the learner.</p>
+        <p class='letter-retention'>Please keep this notice safely for your records and future school-related enquiries.</p>
+        <p class='letter-retention'>For assistance, please contact the school administration. Thank you for your cooperation and support.</p>
         
         <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div></div>
         
@@ -21648,7 +21659,7 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-tools{{display:flex;justify-content:space-between;gap:10px;margin:0 auto 14px;max-width:210mm}}
       .letter-tools a,.letter-tools button{{border:0;border-radius:8px;padding:10px 14px;background:#e4f3e7;color:#176b3a;text-decoration:none;font-weight:800;cursor:pointer}}
       .letter-tools button{{background:#176b3a;color:#fff}}
-      .letter-paper{{box-sizing:border-box;background:#fff;color:#263d2b;width:210mm;min-height:297mm;margin:0 auto;padding:17mm 18mm 15mm;border:1px solid #dbe7dc;box-shadow:0 5px 24px rgba(20,65,35,.10);font-family:Arial,sans-serif;font-size:10.5pt;line-height:1.48;display:flex;flex-direction:column}}
+      .letter-paper{{box-sizing:border-box;background:#fff;color:#263d2b;width:210mm;min-height:297mm;margin:0 auto;padding:17mm 18mm 15mm;border:1.5px solid #9eb9a4;box-shadow:0 5px 24px rgba(20,65,35,.10);font-family:Arial,sans-serif;font-size:10.5pt;line-height:1.48;display:flex;flex-direction:column}}
       .letter-header{{border-bottom:2px solid #176b3a;padding-bottom:7mm}}
       .letter-brand{{display:grid;grid-template-columns:22mm minmax(0,1fr) 22mm;align-items:center;gap:5mm;text-align:center}}
       .letter-logo-left,.letter-logo-right{{display:flex;align-items:center;justify-content:center;min-width:0}}
@@ -21683,7 +21694,7 @@ def admission_letter_print(request: Request, application_id: int):
         html,body{{margin:0!important;padding:0!important;background:#fff!important}}
         .letter-page{{margin:0!important;padding:0!important;max-width:none!important}}
         .letter-tools{{display:none!important}}
-        .letter-paper{{width:210mm!important;min-height:297mm!important;height:auto!important;margin:0!important;padding:17mm 18mm 15mm!important;border:0!important;border-radius:0!important;box-shadow:none!important;page-break-after:avoid;break-after:avoid}}
+        .letter-paper{{width:210mm!important;min-height:297mm!important;height:auto!important;margin:0!important;padding:17mm 18mm 15mm!important;border:1.5px solid #9eb9a4!important;border-radius:0!important;box-shadow:none!important;page-break-after:avoid;break-after:avoid}}
         .letter-section,.letter-signoff{{break-inside:avoid;page-break-inside:avoid}}
         *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
       }}
