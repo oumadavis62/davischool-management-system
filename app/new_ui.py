@@ -21661,7 +21661,7 @@ def admission_letter_print(request: Request, application_id: int):
           <div class='letter-meta'><span>OFFICIAL SCHOOL FINANCIAL RECORD</span><span>ORIGINAL COPY</span></div>
         </header>
         <div class='receipt-title-row'>
-          <div><h2>FEE RECEIPT ACKNOWLEDGEMENT</h2><p>School fees payment acknowledgement</p></div>
+          <div><h2>PAYMENT RECEIPT</h2><p>School fees payment acknowledgement</p></div>
           <div class='receipt-number-box'><span>RECEIPT NO.</span><strong class='manual-entry'>&nbsp;</strong></div>
         </div>
         <section class='receipt-meta-grid'>
@@ -21813,6 +21813,8 @@ def admission_letter_print(request: Request, application_id: int):
        .fees-receipt-paper{{break-before:page;page-break-before:always}}
        .receipt-title-row{{display:flex;align-items:center;justify-content:space-between;gap:8mm;margin:8mm 0 6mm}}
        .receipt-title-row h2{{text-align:left;text-decoration:none;margin:0;color:#176b3a;font-size:17pt;letter-spacing:.5px}}
+       .receipt-title-row>div:first-child{{flex:1;text-align:center}}
+       .receipt-title-row>div:first-child p{{text-align:center}}
        .receipt-title-row p{{margin:1mm 0 0;color:#718276;font-size:8.5pt}}
        .receipt-number-box{{min-width:43mm;border:1.5px solid #176b3a;border-radius:2mm;padding:3mm;background:#f3f8f3;display:flex;flex-direction:column;gap:2mm}}
        .receipt-number-box span,.receipt-meta-grid span,.receipt-student-grid span,.receipt-amount-panel span,.receipt-payment-grid span,.receipt-balance-grid span{{font-size:7.2pt;font-weight:800;letter-spacing:.35px;color:#687d6d}}
