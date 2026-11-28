@@ -21654,56 +21654,6 @@ def admission_letter_print(request: Request, application_id: int):
         <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div></div>
         <footer class='letter-footer'><em>Mabale_ICT Software</em></footer>
       </article>
-      <article class='letter-paper fees-statement-paper'>
-        <header class='letter-header'>
-          <div class='letter-brand'><div class='letter-logo-left'>{logo_html}</div><div class='letter-school-name'><h1>{escape(school_name)}</h1><p>{escape(school_contacts)}</p></div><div class='letter-logo-right'>{logo_html}</div></div>
-          <div class='letter-rule'></div>
-          <div class='letter-meta'><span>OFFICIAL SCHOOL FINANCIAL RECORD</span><span>FEES STATEMENT</span></div>
-        </header>
-        <h2>FEES STATEMENT</h2>
-        <div class='fees-statement-intro'>A term-by-term record of current school fees, previous years’ arrears and other school charges</div>
-        <section class='fees-student-details'>
-          <div><span>LEARNER NAME</span><strong>{escape(learner_name or ' ')}</strong></div>
-          <div><span>ADMISSION NUMBER</span><strong>{escape(admission_no or ' ')}</strong></div>
-          <div><span>CLASS / GRADE</span><strong>{escape(class_name or ' ')}{(' - ' + escape(class_stream)) if class_stream else ''}</strong></div>
-          <div><span>ACADEMIC YEAR</span><strong class='manual-entry'>&nbsp;</strong></div>
-          <div><span>TERM</span><strong class='manual-entry'>&nbsp;</strong></div>
-          <div><span>STATEMENT DATE</span><strong class='manual-entry'>&nbsp;</strong></div>
-        </section>
-        <section class='fees-table-section'>
-          <h3>1. CURRENT SCHOOL FEES</h3>
-          <table class='fees-table fees-term-table'>
-            <thead><tr><th>FEE DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
-            <tbody>
-              <tr><td>Tuition fees</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Learning materials</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Activity / Development</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Boarding / Meals</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Other school fee (specify)</td><td></td><td></td><td></td><td></td></tr>
-              <tr class='fees-term-total-row'><td>TOTAL CURRENT FEES</td><td></td><td></td><td></td><td></td></tr>
-            </tbody>
-          </table>
-        </section>
-        <section class='fees-table-section fees-other-section'>
-          <h3>3. OTHER CHARGES (OUTSIDE SCHOOL FEES)</h3>
-          <table class='fees-table fees-term-table'>
-            <thead><tr><th>CHARGE / REASON</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
-            <tbody>
-              <tr><td>Specify charge</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Specify charge</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Specify charge</td><td></td><td></td><td></td><td></td></tr>
-              <tr class='fees-term-total-row'><td>TOTAL OTHER CHARGES</td><td></td><td></td><td></td><td></td></tr>
-            </tbody>
-          </table>
-        </section>
-
-        <p class='fees-note'>This statement records assessed charges and their allocation by term. Payments received are documented separately on an official payment receipt.</p>
-        <div class='fees-authorisation'>
-          <div><span>Prepared by / Accounts Office</span><i></i></div>
-          <div><span>Parent / Guardian acknowledgement</span><i></i></div>
-        </div>
-        <footer class='letter-footer'><em>Mabale_ICT Software</em></footer>
-      </article>
       <article class='letter-paper fees-receipt-paper'>
         <header class='letter-header'>
           <div class='letter-brand'><div class='letter-logo-left'>{logo_html}</div><div class='letter-school-name'><h1>{escape(school_name)}</h1><p>{escape(school_contacts)}</p></div><div class='letter-logo-right'>{logo_html}</div></div>
@@ -21775,6 +21725,53 @@ def admission_letter_print(request: Request, application_id: int):
           <div><i></i><span>Official School Stamp</span></div>
         </div>
         <footer class='letter-footer'><em>Thank you for your payment · Mabale_ICT Software</em></footer>
+      </article>
+      <article class='letter-paper fees-statement-paper'>
+        <header class='letter-header'>
+          <div class='letter-brand'><div class='letter-logo-left'>{logo_html}</div><div class='letter-school-name'><h1>{escape(school_name)}</h1><p>{escape(school_contacts)}</p></div><div class='letter-logo-right'>{logo_html}</div></div>
+          <div class='letter-rule'></div>
+          <div class='letter-meta'><span>OFFICIAL SCHOOL FINANCIAL RECORD</span><span>FEES STATEMENT</span></div>
+        </header>
+        <h2>FEES STATEMENT</h2>
+        <div class='fees-statement-intro'>A term-by-term record of current school fees, previous years’ arrears and other school charges</div>
+        <section class='fees-student-details'>
+          <div><span>ACADEMIC YEAR</span><strong class='manual-entry'>&nbsp;</strong></div>
+          <div><span>TERM</span><strong class='manual-entry'>&nbsp;</strong></div>
+          <div><span>STATEMENT DATE</span><strong class='manual-entry'>&nbsp;</strong></div>
+        </section>
+        <section class='fees-table-section'>
+          <h3>1. CURRENT SCHOOL FEES</h3>
+          <table class='fees-table fees-term-table'>
+            <thead><tr><th>FEE DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
+            <tbody>
+              <tr><td>Tuition fees</td><td></td><td></td><td></td><td></td></tr>
+              <tr><td>Learning materials</td><td></td><td></td><td></td><td></td></tr>
+              <tr><td>Activity / Development</td><td></td><td></td><td></td><td></td></tr>
+              <tr><td>Boarding / Meals</td><td></td><td></td><td></td><td></td></tr>
+              <tr><td>Other school fee (specify)</td><td></td><td></td><td></td><td></td></tr>
+              <tr class='fees-term-total-row'><td>TOTAL CURRENT FEES</td><td></td><td></td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class='fees-table-section fees-other-section'>
+          <h3>3. OTHER CHARGES (OUTSIDE SCHOOL FEES)</h3>
+          <table class='fees-table fees-term-table'>
+            <thead><tr><th>CHARGE / REASON</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
+            <tbody>
+              <tr><td>Specify charge</td><td></td><td></td><td></td><td></td></tr>
+              <tr><td>Specify charge</td><td></td><td></td><td></td><td></td></tr>
+              <tr><td>Specify charge</td><td></td><td></td><td></td><td></td></tr>
+              <tr class='fees-term-total-row'><td>TOTAL OTHER CHARGES</td><td></td><td></td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <p class='fees-note'>This statement records assessed charges and their allocation by term. Payments received are documented separately on an official payment receipt.</p>
+        <div class='fees-authorisation'>
+          <div><span>Prepared by / Accounts Office</span><i></i></div>
+          <div><span>Parent / Guardian acknowledgement</span><i></i></div>
+        </div>
+        <footer class='letter-footer'><em>Mabale_ICT Software</em></footer>
       </article>
     </div>
     <style>
