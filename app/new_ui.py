@@ -21703,7 +21703,7 @@ def admission_letter_print(request: Request, application_id: int):
           </table>
         </section>
         <section class='fees-table-section fees-arrears-section'>
-          <h3>2. ARREARS</h3>
+          <h3>2. REMAINING ARREARS</h3>
           <table class='fees-table fees-term-table'>
             <thead><tr><th>ACADEMIC YEAR / DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
             <tbody>
