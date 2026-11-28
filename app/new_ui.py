@@ -21684,18 +21684,6 @@ def admission_letter_print(request: Request, application_id: int):
             </tbody>
           </table>
         </section>
-        <section class='fees-table-section fees-arrears-section'>
-          <h3>2. PREVIOUS YEARS’ ARREARS</h3>
-          <table class='fees-table fees-term-table'>
-            <thead><tr><th>ACADEMIC YEAR / DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
-            <tbody>
-              <tr><td>Previous-year arrears (specify year)</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Previous-year arrears (specify year)</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Previous-year arrears (specify year)</td><td></td><td></td><td></td><td></td></tr>
-              <tr class='fees-term-total-row'><td>TOTAL PREVIOUS ARREARS</td><td></td><td></td><td></td><td></td></tr>
-            </tbody>
-          </table>
-        </section>
         <section class='fees-table-section fees-other-section'>
           <h3>3. OTHER CHARGES (OUTSIDE SCHOOL FEES)</h3>
           <table class='fees-table fees-term-table'>
@@ -21762,6 +21750,18 @@ def admission_letter_print(request: Request, application_id: int):
               <tr><td>Previous years’ arrears (specify year)</td><td></td><td></td></tr>
               <tr><td>Other charges (specify)</td><td></td><td></td></tr>
               <tr class='receipt-total-row'><td colspan='2'>TOTAL AMOUNT ALLOCATED</td><td></td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class='fees-table-section fees-arrears-section'>
+          <h3>2. PREVIOUS YEARS’ ARREARS</h3>
+          <table class='fees-table fees-term-table'>
+            <thead><tr><th>ACADEMIC YEAR / DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
+            <tbody>
+              <tr><td>Previous-year arrears (specify year)</td><td></td><td></td><td></td><td></td></tr>
+              <tr><td>Previous-year arrears (specify year)</td><td></td><td></td><td></td><td></td></tr>
+              <tr><td>Previous-year arrears (specify year)</td><td></td><td></td><td></td><td></td></tr>
+              <tr class='fees-term-total-row'><td>TOTAL PREVIOUS ARREARS</td><td></td><td></td><td></td><td></td></tr>
             </tbody>
           </table>
         </section>
@@ -21920,6 +21920,37 @@ def admission_letter_print(request: Request, application_id: int):
          .fees-receipt-paper{{page-break-before:always!important;break-before:page!important;padding:14mm 17mm 12mm!important}}
          .receipt-section{{margin-top:6mm!important}}
          .receipt-allocation-table td{{height:10mm!important}}
+          /* Compact third-page receipt layout with the complete arrears schedule. */
+          .fees-receipt-paper{{padding:7mm 12mm 6mm!important}}
+          .fees-receipt-paper .letter-header{{padding-bottom:2mm!important}}
+          .fees-receipt-paper .letter-brand{{grid-template-columns:13mm minmax(0,1fr) 13mm!important;gap:3mm!important}}
+          .fees-receipt-paper .school-logo,.fees-receipt-paper .logo-placeholder{{width:13mm!important;height:13mm!important}}
+          .fees-receipt-paper .letter-brand h1{{font-size:15pt!important}}
+          .fees-receipt-paper .letter-rule{{margin-top:2mm!important}}
+          .fees-receipt-paper .letter-meta{{margin-top:1mm!important;font-size:6.5pt!important}}
+          .fees-receipt-paper .receipt-title-row{{margin:2.5mm 0 2mm!important}}
+          .fees-receipt-paper .receipt-title-row h2{{font-size:14pt!important}}
+          .fees-receipt-paper .receipt-number-box{{padding:1.5mm 2mm!important;gap:1mm!important}}
+          .fees-receipt-paper .receipt-number-box strong{{min-height:4mm!important}}
+          .fees-receipt-paper .receipt-meta-grid{{padding:1.8mm 2.5mm!important;gap:3mm!important}}
+          .fees-receipt-paper .receipt-meta-grid strong,.fees-receipt-paper .receipt-student-grid strong,.fees-receipt-paper .receipt-payment-grid strong{{min-height:4mm!important;font-size:8pt!important}}
+          .fees-receipt-paper .receipt-section{{margin-top:2.5mm!important}}
+          .fees-receipt-paper .receipt-section h3{{font-size:7.5pt!important;padding-bottom:1mm!important;margin-bottom:1.5mm!important}}
+          .fees-receipt-paper .receipt-student-grid,.fees-receipt-paper .receipt-payment-grid{{gap:2mm 5mm!important}}
+          .fees-receipt-paper .receipt-amount-panel{{margin-top:2mm!important;padding:2mm 3mm!important;gap:4mm!important}}
+          .fees-receipt-paper .receipt-amount-panel strong{{min-height:5mm!important;font-size:10pt!important}}
+          .fees-receipt-paper .receipt-allocation-table,.fees-receipt-paper .fees-table{{font-size:7pt!important}}
+          .fees-receipt-paper .receipt-allocation-table th,.fees-receipt-paper .fees-table th{{font-size:6pt!important;padding:1mm 1.5mm!important}}
+          .fees-receipt-paper .receipt-allocation-table td,.fees-receipt-paper .fees-table td{{height:5mm!important;padding:.8mm 1.5mm!important;font-size:7pt!important}}
+          .fees-receipt-paper .fees-arrears-section{{margin-top:2mm!important;padding:1.5mm 2mm!important}}
+          .fees-receipt-paper .fees-arrears-section h3{{font-size:7.5pt!important;margin-bottom:1mm!important;padding-bottom:1mm!important}}
+          .fees-receipt-paper .receipt-balance-grid{{gap:3mm!important;margin-top:2mm!important}}
+          .fees-receipt-paper .receipt-balance-grid>div{{padding:1.8mm 2.5mm!important}}
+          .fees-receipt-paper .receipt-balance-grid strong{{font-size:9pt!important;min-height:5mm!important}}
+          .fees-receipt-paper .receipt-note{{font-size:6.5pt!important;margin:2mm 0 0!important}}
+          .fees-receipt-paper .receipt-signatures{{margin-top:2mm!important;padding-top:2mm!important;gap:12mm!important}}
+          .fees-receipt-paper .receipt-signatures i{{height:5mm!important}}
+          .fees-receipt-paper .letter-footer{{margin-top:2mm!important;padding-top:1mm!important;font-size:6.5pt!important}}
         .fees-table td{{height:6.5mm!important;padding:1mm 1.5mm!important}}
         .fees-table th{{padding:1.5mm!important}}
         .fees-student-details{{gap:3mm 5mm!important;padding:3mm!important}}
