@@ -21705,12 +21705,12 @@ def admission_letter_print(request: Request, application_id: int):
         <section class='fees-table-section fees-arrears-section'>
           <h3>2. REMAINING ARREARS</h3>
           <table class='fees-table fees-term-table'>
-            <thead><tr><th>ACADEMIC YEAR / DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
+            <thead><tr><th>ACADEMIC YEAR</th><th>DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
             <tbody>
-              <tr><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr class='fees-term-total-row'><td style='border:0!important'></td><td colspan='3' style='text-align:center'>TOTAL ARREARS</td><td></td></tr>
+              <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr class='fees-term-total-row'><td style='border:0!important'></td><td style='border:0!important'></td><td colspan='3' style='text-align:center'>TOTAL ARREARS</td><td></td></tr>
             </tbody>
           </table>
         </section>
