@@ -66,9 +66,9 @@ class SchoolPermissionRoute(APIRoute):
                 }
                 if (method, path) not in teacher_routes:
                     return HTMLResponse("This page is outside the Teacher Portal permissions.",403)
-            elif role == "parent":
+            elif role in ("parent", "student"):
                 if (method, path) not in {("GET", "/app"), ("GET", "/app/parent"), ("POST", "/app/parent/message"), ("GET", "/app/timetable/my")}:
-                    return HTMLResponse("This page is outside the Parent Portal permissions.",403)
+                    return HTMLResponse("This page is outside the shared Parent & Student Portal permissions.",403)
             elif role == "accountant":
                 if (method, path) not in {("GET", "/app"), ("GET", "/app/accounting"), ("POST", "/app/accounting/expense")}:
                     return HTMLResponse("This page is outside the Accountant Portal permissions.",403)
@@ -7147,6 +7147,40 @@ function toggleOverviewHealth(card){{
 </script>"""
 
 
+@router.get("/app/staff-portal", response_class=HTMLResponse)
+def staff_portal_home(request: Request):
+    role=str(request.session.get("role") or "").lower()
+    if "email" not in request.session or role not in ("ict_officer","support_staff"):
+        return RedirectResponse("/login",303)
+    sid=int(request.session.get("school_id") or 0)
+    permission="ict_portal.view" if role=="ict_officer" else "support_staff_portal.view"
+    if not sid or not _require_permission(request,sid,permission):
+        return HTMLResponse("Staff Portal access has been disabled for this account.",403)
+    con=_db()
+    try:
+        cur=con.cursor()
+        profile=cur.execute("""SELECT u.full_name,t.role designation,t.department FROM users u
+            LEFT JOIN teachers t ON t.id=u.teacher_id AND t.school_id=u.school_id
+            WHERE u.id=? AND u.school_id=?""",(int(request.session.get("user_id") or 0),sid)).fetchone()
+        school=cur.execute("SELECT name FROM schools WHERE id=?",(sid,)).fetchone()
+        notices=cur.execute("""SELECT title,message,created_at FROM announcements
+            WHERE school_id=? AND lower(coalesce(audience,'all')) IN ('all','staff','teachers')
+            ORDER BY id DESC LIMIT 5""",(sid,)).fetchall()
+    finally: con.close()
+    ict=role=="ict_officer"
+    title="ICT / Systems Officer Portal" if ict else "Support Staff Portal"
+    intro="A focused workspace for school technology coordination and digital systems support." if ict else "A shared workspace for support-team information and school notices."
+    name=escape(str((profile["full_name"] if profile else None) or request.session.get("name") or "Staff member"))
+    designation=escape(str((profile["designation"] if profile else None) or ("ICT / Systems Officer" if ict else "Support Staff")))
+    department=escape(str((profile["department"] if profile else None) or "Not assigned"))
+    school_name=escape(str((school["name"] if school else None) or "School"))
+    items=[("Digital systems","Coordinate technology support and refer system issues to the authorised school administrator."),("User access support","Refer account creation and permission changes to the school administrator."),("School notices","Keep up with school-wide operational announcements.")] if ict else [("School operations","Use this shared workspace for general support-team information."),("Daily responsibilities","Follow the duties and instructions assigned by school administration."),("School communication","Refer operational questions to the designated school administrator.")]
+    cards="".join("<article><b>"+escape(a)+"</b><p>"+escape(b)+"</p></article>" for a,b in items)
+    notices_html="".join("<article><b>"+escape(str(x["title"] or "School notice"))+"</b><small>"+escape(str(x["created_at"] or ""))+"</small><p>"+escape(str(x["message"] or ""))+"</p></article>" for x in notices) or "<p>No current notices.</p>"
+    body=f"""<div class='page staff-portal-page'><section class='staff-portal-hero'><div><span>DAVISCHOOL STAFF WORKSPACE</span><h1>{title}</h1><p>{intro}</p></div></section><section class='staff-portal-profile'><div><small>WELCOME</small><h2>{name}</h2><p>{designation} · {department}</p></div><b>{school_name}</b></section><section class='staff-portal-grid'>{cards}</section><section class='staff-portal-notices'><h2>School Notices</h2>{notices_html}</section></div><style>.staff-portal-page{{max-width:1100px;margin:auto}}.staff-portal-hero{{padding:24px;border:1px solid #cfdfd0;border-radius:16px;background:linear-gradient(120deg,#e1efe3,#f8fbf7);color:#214a30}}.staff-portal-hero span,.staff-portal-profile small{{font-size:9px;font-weight:900;letter-spacing:1px;color:#548060}}.staff-portal-hero h1{{font-size:25px;margin:7px 0}}.staff-portal-hero p,.staff-portal-profile p{{font-size:12px;color:#607365;margin:0}}.staff-portal-profile{{display:flex;justify-content:space-between;gap:15px;padding:18px;margin:14px 0;background:#fff;border:1px solid #e0e9df;border-radius:13px}}.staff-portal-profile h2{{font-size:18px;margin:5px 0}}.staff-portal-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}.staff-portal-grid article,.staff-portal-notices{{padding:17px;background:#fff;border:1px solid #e0e9df;border-radius:13px}}.staff-portal-grid b,.staff-portal-notices b{{font-size:12px;color:#28543a}}.staff-portal-grid p,.staff-portal-notices p{{font-size:11px;color:#697a6d;line-height:1.6}}.staff-portal-notices{{margin-top:14px}}.staff-portal-notices h2{{font-size:17px;color:#28543a}}.staff-portal-notices article{{padding:10px 0;border-top:1px solid #edf1ec}}.staff-portal-notices small{{display:block;color:#829086;font-size:10px}}@media(max-width:700px){{.staff-portal-grid{{grid-template-columns:1fr}}.staff-portal-profile{{flex-direction:column}}}}</style>"""
+    return _school_page(request,title,body)
+
+
 @router.get("/app/parent", response_class=HTMLResponse)
 def parent_portal(request: Request):
     """Read-only parent workspace, restricted to the learner linked to this login."""
@@ -7615,10 +7649,12 @@ def app_home(request: Request):
         return RedirectResponse("/app/parent", status_code=303)
     if str(request.session.get("role") or "") == "accountant":
         return RedirectResponse("/app/accounting", status_code=303)
+    if str(request.session.get("role") or "") in ("ict_officer", "support_staff"):
+        return RedirectResponse("/app/staff-portal", status_code=303)
     if str(request.session.get("role") or "") == "student":
-        if not _require_permission(request,int(request.session.get("school_id") or 0),"student_portal.view"):
-            return HTMLResponse("Student Portal access has been disabled for this account.",403)
-        return HTMLResponse("The Student Portal is not yet available. Please contact the school administrator.",501)
+        if not _require_permission(request,int(request.session.get("school_id") or 0),"parent_portal.view"):
+            return HTMLResponse("Shared Parent & Student Portal access has been disabled for this account.",403)
+        return RedirectResponse("/app/parent", status_code=303)
     role=request.session.get("role","")
     name=request.session.get("name","Mabale_ICT")
     con=_db(); cur=con.cursor()
@@ -14994,7 +15030,7 @@ def users_page(request: Request):
    status.textContent='Profile linked';email.value=p.email||'';
  }}
  function updateRole(){{
-   const r=role.value,needsStaff=['teacher','registrar','accountant'].includes(r),needsStudent=['parent','student'].includes(r);
+   const r=role.value,needsStaff=['teacher','registrar','accountant','ict_officer','support_staff'].includes(r),needsStudent=['parent','student'].includes(r);
    staffWrap.style.display=needsStaff?'grid':'none';studentWrap.style.display=needsStudent?'grid':'none';
    teacherExtra.style.display=(r==='teacher'||r==='registrar')?'grid':'none';
    if(!needsStaff){{teacher.value='';designation.value='';email.value='';clearAllocations();updateProfile();}}
@@ -15016,7 +15052,7 @@ def users_page(request: Request):
      cc.value=Array.from(cs.selectedOptions).map(o=>o.value).join(',');sc.value=Array.from(ss.selectedOptions).map(o=>o.value).join(',');renderAssignmentSummary(cs,classSummary,classCount,'classes or streams');renderAssignmentSummary(ss,subjectSummary,subjectCount,'subjects');if(typeDisplay)typeDisplay.textContent=({{subject_teacher:'Subject teacher',class_teacher:'Class teacher',both:'Class teacher + subject teacher'}}[data.teacher_type||type.value]||'Teaching assignment');
    }}catch(err){{console.error('Teacher allocation load failed',err);}}
  }}
- function syncRoleChoice(){{const selected=roleChoice.value||'staff|Teacher';if(selected.startsWith('staff|')){{const job=selected.slice(6);designation.value=job;role.value=(job==='Registrar'?'registrar':(['Accountant','Bursar'].includes(job)?'accountant':'teacher'));}}else{{designation.value='';role.value=selected;}}teacher.value='';filterProfiles();updateRole();}}
+ function syncRoleChoice(){{const selected=roleChoice.value||'staff|Teacher';if(selected.startsWith('staff|')){{const job=selected.slice(6);designation.value=job;const roleByDesignation={{'School Administrator':'school_admin','Teacher':'teacher','Registrar':'registrar','Accountant / Bursar':'accountant','ICT / Systems Officer':'ict_officer','Support Staff':'support_staff'}};role.value=roleByDesignation[job]||'support_staff';}}else{{designation.value='';role.value=selected;}}teacher.value='';filterProfiles();updateRole();}}
  designation.addEventListener('change',()=>{{teacher.value='';filterProfiles();clearAllocations();}});
  teacher.addEventListener('change',()=>{{updateProfile();loadTeacherLinks();}});
  roleChoice.addEventListener('change',syncRoleChoice);
@@ -15078,7 +15114,7 @@ def users_edit(request: Request, uid: int, full_name:str=Form(...), email:str=Fo
     if not sid:return RedirectResponse("/",303)
     if not _require_permission(request, sid, "users.manage"):
         return HTMLResponse("You do not have permission to manage users.",403)
-    allowed={"teacher","parent","student","accountant","registrar"}
+    allowed={"teacher","parent","student","accountant","registrar","ict_officer","support_staff"}
     con=_db();cur=con.cursor()
     user=cur.execute("SELECT * FROM users WHERE id=? AND school_id=?",(uid,sid)).fetchone()
     if not user: con.close(); return HTMLResponse("User account not found. <a href='/app/users'>Back</a>",404)
@@ -15096,9 +15132,9 @@ def users_edit(request: Request, uid: int, full_name:str=Form(...), email:str=Fo
     if designation_value not in STAFF_DESIGNATION_OPTIONS: con.close(); return HTMLResponse("Invalid designation. Please choose one of the six standard staff designations.",400)
     if tid and not cur.execute("SELECT id FROM teachers WHERE id=? AND school_id=?",(tid,sid)).fetchone(): con.close(); return HTMLResponse("Selected teacher does not belong to this school. <a href='/app/users'>Back</a>",400)
     if stid and not cur.execute("SELECT id FROM students WHERE id=? AND school_id=?",(stid,sid)).fetchone(): con.close(); return HTMLResponse("Selected student does not belong to this school. <a href='/app/users'>Back</a>",400)
-    if role=="teacher" and not tid: con.close(); return HTMLResponse("Teacher accounts must be linked to a teacher profile. <a href='/app/users'>Back</a>",400)
+    if role in ("teacher","accountant","ict_officer","support_staff") and not tid: con.close(); return HTMLResponse("Teacher accounts must be linked to a teacher profile. <a href='/app/users'>Back</a>",400)
     if role in ("student","parent") and not stid: con.close(); return HTMLResponse("Student and parent accounts must be linked to a student profile. <a href='/app/users'>Back</a>",400)
-    if role not in ("teacher","student","parent") and (tid or stid): con.close(); return HTMLResponse("This role cannot be linked to a teacher or student profile. <a href='/app/users'>Back</a>",400)
+    if role not in ("teacher","student","parent","accountant","ict_officer","support_staff") and (tid or stid): con.close(); return HTMLResponse("This role cannot be linked to a teacher or student profile. <a href='/app/users'>Back</a>",400)
     from app.main import hash_password
     if password and len(password)<8: con.close(); return HTMLResponse("Password must be at least 8 characters. <a href='/app/users'>Back</a>",400)
     if password and password != password_confirm: con.close(); return HTMLResponse("New password and confirmation do not match. <a href='/app/users'>Back</a>",400)
@@ -15210,7 +15246,7 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
     if not _require_permission(request, sid, "users.manage"):
         return HTMLResponse("You do not have permission to manage users.", 403)
     email=(email or "").strip()
-    allowed={"school_admin","teacher","parent","student","accountant","registrar"}
+    allowed={"school_admin","teacher","parent","student","accountant","registrar","ict_officer","support_staff"}
     if role not in allowed:return HTMLResponse("Invalid role. <a href='/app/users'>Back</a>",400)
     # School Admin accounts are created only by the Super Admin, not from the school-level User Management page.
     if role=="school_admin":
@@ -15231,11 +15267,11 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
             return HTMLResponse("Selected teacher does not belong to this school. <a href='/app/users'>Back</a>",400)
         if stid and not cur.execute("SELECT id FROM students WHERE id=? AND school_id=?",(stid,sid)).fetchone():
             return HTMLResponse("Selected student does not belong to a student record in this school. <a href='/app/users'>Back</a>",400)
-        if role in ("teacher","registrar") and not tid:
+        if role in ("teacher","registrar","accountant","ict_officer","support_staff") and not tid:
             return HTMLResponse("Teacher accounts must be linked to a teacher profile selected from Teachers Records.",400)
         if role in ("student","parent") and not stid:
             return HTMLResponse("Student and parent accounts must be linked to a student profile. <a href='/app/users'>Back</a>",400)
-        if role not in ("teacher","registrar","student","parent","accountant") and (tid or stid):
+        if role not in ("teacher","registrar","student","parent","accountant","ict_officer","support_staff") and (tid or stid):
             return HTMLResponse("This role cannot be linked to a teacher or student profile. <a href='/app/users'>Back</a>",400)
 
         if role == "parent" and stid:
@@ -15246,7 +15282,7 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
             student_profile=cur.execute("SELECT name FROM students WHERE id=? AND school_id=?",(stid,sid)).fetchone()
             if student_profile:
                 full_name=str(student_profile["name"] or "").strip()
-        if role in ("teacher","registrar","accountant") and tid:
+        if role in ("teacher","registrar","accountant","ict_officer","support_staff") and tid:
             designation_value=str(teacher_designation or "").strip()
             if designation_value and designation_value not in STAFF_DESIGNATION_OPTIONS:
                 return HTMLResponse("Invalid staff designation. Please choose a designation from the list.",400)
