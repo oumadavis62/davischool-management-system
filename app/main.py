@@ -2722,31 +2722,67 @@ def _reconcile_linked_portal_accounts(cur, school_id):
                 cur.execute("UPDATE users SET username=? WHERE id=? AND school_id=?", (str(student["admission_no"] or "").strip(), uid, school_id))
             except Exception:
                 pass
+    # Staff-designation accounts must resolve to a current teacher or staff record.
+    staff_rows = []
+    staff_table_available = False
     try:
-        rows = cur.execute("SELECT id,teacher_id FROM users WHERE school_id=? AND teacher_id IS NOT NULL", (school_id,)).fetchall()
-        for row in rows:
-            if not cur.execute("SELECT id FROM teachers WHERE id=? AND school_id=?", (row["teacher_id"], school_id)).fetchone():
-                cur.execute("DELETE FROM users WHERE id=? AND school_id=?", (row["id"], school_id))
+        staff_rows = cur.execute("SELECT id,name,email,phone FROM staff").fetchall()
+        staff_table_available = True
     except Exception:
-        pass
-    try:
-        rows = cur.execute("SELECT id,email,username,teacher_id FROM users WHERE school_id=? AND lower(role)='teacher'", (school_id,)).fetchall()
-        for row in rows:
-            if row["teacher_id"] is not None:
-                continue
-            values = [str(row["email"] or "").strip().lower(), str(row["username"] or "").strip().lower()]
-            match = None
-            for value in values:
-                if value:
-                    match = cur.execute("SELECT id,name FROM teachers WHERE school_id=? AND lower(trim(COALESCE(email,'')))=?", (school_id, value)).fetchone()
-                    if match:
-                        break
-            if match:
-                cur.execute("UPDATE users SET teacher_id=?,full_name=? WHERE id=? AND school_id=?", (match["id"], match["name"], row["id"], school_id))
-            else:
-                cur.execute("DELETE FROM users WHERE id=? AND school_id=?", (row["id"], school_id))
-    except Exception:
-        pass
+        staff_rows = []
+    staff_accounts = cur.execute(
+        """SELECT id,email,username,teacher_id,role FROM users
+           WHERE school_id=? AND lower(role) IN
+           ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','bursar')""",
+        (school_id,)
+    ).fetchall()
+    for row in staff_accounts:
+        uid = int(row["id"])
+        email = str(row["email"] or "").strip().lower()
+        username = str(row["username"] or "").strip().lower()
+        teacher_match = None
+        if row["teacher_id"] is not None:
+            teacher_match = cur.execute(
+                "SELECT id,name,email FROM teachers WHERE id=? AND school_id=?",
+                (row["teacher_id"], school_id)
+            ).fetchone()
+        if teacher_match is None:
+            for value in (email, username):
+                if not value:
+                    continue
+                teacher_match = cur.execute(
+                    "SELECT id,name,email FROM teachers WHERE school_id=? AND lower(trim(COALESCE(email,'')))=?",
+                    (school_id, value)
+                ).fetchone()
+                if teacher_match:
+                    break
+        if teacher_match:
+            cur.execute(
+                "UPDATE users SET teacher_id=?,full_name=? WHERE id=? AND school_id=?",
+                (teacher_match["id"], teacher_match["name"], uid, school_id)
+            )
+            continue
+        staff_match = None
+        if staff_table_available:
+            for staff_row in staff_rows:
+                staff_email = str(staff_row["email"] or "").strip().lower()
+                staff_phone = str(staff_row["phone"] or "").strip().lower()
+                if (email and staff_email == email) or (username and staff_phone == username):
+                    staff_match = staff_row
+                    break
+        if staff_match:
+            cur.execute(
+                "UPDATE users SET full_name=?,email=? WHERE id=? AND school_id=?",
+                (str(staff_match["name"] or "").strip(), str(staff_match["email"] or "").strip(), uid, school_id)
+            )
+        elif staff_table_available or str(row["role"] or "").lower() == "teacher":
+            # No current staff/teacher record means this login is stale.
+            for table in ("parent_access_credentials", "parent_student_links", "user_permissions"):
+                try:
+                    cur.execute("DELETE FROM %s WHERE user_id=?" % table, (uid,))
+                except Exception:
+                    pass
+            cur.execute("DELETE FROM users WHERE id=? AND school_id=?", (uid, school_id))
 
 def _sync_staff_portal_accounts(cur, school_id, teacher_id, name, email):
     rows = cur.execute("SELECT id FROM users WHERE school_id=? AND teacher_id=?", (school_id, teacher_id)).fetchall()
