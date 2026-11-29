@@ -30,7 +30,7 @@ from app.timetable.views_routes import register_timetable_view_routes
 from app.timetable.export_routes import register_timetable_export_routes
 from app.timetable.publishing_routes import register_timetable_publishing_routes
 from app.timetable.portal_routes import register_timetable_portal_routes
-from app.db import RequestDatabaseConnectionMiddleware, acquire_schema_migration_lock
+from app.db import RequestDatabaseConnectionMiddleware, acquire_schema_migration_lock, release_database_connections
 from zoneinfo import ZoneInfo
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -203,7 +203,7 @@ def _initialize_database_background():
     # Hosting DNS and managed-pooler connections can fail briefly during
     # replica startup. Retry transient connection failures so a short DNS
     # outage does not permanently leave this process with DB_INIT_READY=False.
-    retry_delays = (5, 10, 20, 30, 30)
+    # Allow a managed-host DNS/pooler incident to recover without forcing a\n    # failed replica restart after only two minutes. The pool itself is reused\n    # across attempts, so retries do not create additional pools or sessions.\n    retry_delays = (5, 10, 20, 30, 30, 30, 30, 30, 30, 30, 30, 30)
     for attempt in range(len(retry_delays) + 1):
         try:
             init_db()
@@ -592,6 +592,7 @@ def get_db():
         pass
     return con
 
+@release_database_connections
 def init_db():
     con = get_db(); cur = con.cursor()
     acquire_schema_migration_lock(con)
@@ -684,6 +685,7 @@ def init_db():
     # Legacy/duplicate accounts must be handled explicitly from an authenticated
     # management action, never as a side effect of a code deployment.
     con.commit(); con.close()
+@release_database_connections
 def init_extended_db():
     con = get_db(); cur = con.cursor()
     acquire_schema_migration_lock(con)
