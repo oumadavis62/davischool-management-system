@@ -21250,7 +21250,7 @@ def _admission_ui_enhancements():
       function updateSelectionUI(){
         const boxes=[...table.querySelectorAll('.admission-letter-select')];
         boxes.forEach(box=>{box.checked=selection.ids.has(box.value);if(box.checked)selection.urls[box.value]=box.dataset.letterUrl;});
-        const button=page.querySelector('.adm-export-trigger');if(button)button.textContent='Export ('+selection.ids.size+' selected';
+        const button=page.querySelector('.adm-export-trigger');if(button)button.textContent='Export ('+selection.ids.size+' selected)';
         const selectAll=table.querySelector('.adm-select-all-letters');
         if(selectAll){const eligible=boxes.filter(b=>!b.disabled);selectAll.checked=eligible.length>0&&eligible.every(b=>b.checked);selectAll.indeterminate=eligible.some(b=>b.checked)&&!selectAll.checked;}
         saveSelection();
