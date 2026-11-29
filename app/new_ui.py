@@ -959,7 +959,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
             + _nav_sub("/app/library/members", "Library Members")
             + _nav_sub("/app/library/reports", "Library Reports")
             + "</div></details>"
-        ) if role in ("school_admin", "registrar") else ""
+        ) if role in ("school_admin", "registrar", "librarian") else ""
         transport_group = (
             "<details class='nav-group' id='transportManagerNav' "
             + ("open" if request_path.startswith("/app/transport") else "") + ">"
@@ -1086,6 +1086,11 @@ def _shell(title, name, role, body, school_id=None, request=None):
             nav_markup = [
                 "<div class='nav-section-label'>FINANCE &amp; RESOURCES</div>",
                 finance_accounts_group,
+            ]
+        elif role == "librarian":
+            nav_markup = [
+                "<div class='nav-section-label'>SCHOOL SERVICES</div>",
+                library_group,
             ]
         links = "".join(nav_markup)
     initials="".join(x[0] for x in (name or "Mabale_ICT").split()[:2]).upper()
