@@ -1874,7 +1874,7 @@ def _require_permission(request, school_id, permission):
         portal_feature = True
     if role in ("teacher","class_teacher") and permission in ("marks.view","class_teacher.view"):
         portal_feature=True
-    if role == "hr_officer" and permission in ("staff.view","staff.create"):
+    if role == "hr_officer" and permission in ("staff.view","staff.create","staff.edit"):
         portal_feature=True
     if role == "librarian" and str(permission).startswith("library."):
         portal_feature=True
@@ -16725,6 +16725,7 @@ def roles_page(request: Request):
             ("Human Resources","Entire HR Portal","hr_portal.view","Enable or block the dedicated HR Officer portal"),
             ("Human Resources","HR Operations","staff.view","Access staff records, leave, attendance, payroll, appraisals and HR reports"),
             ("Human Resources","Add Staff Members","staff.create","Create new staff records in the shared school staff register"),
+            ("Human Resources","Edit & Manage Staff","staff.edit","Update staff records and manage staff attendance and related staff operations"),
         ],
         "student":[
             ("Shared learner workspace","Academics","parent_portal.academics","View examination results, marks and grades"),
