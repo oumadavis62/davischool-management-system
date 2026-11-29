@@ -21194,8 +21194,12 @@ def _admission_ui_enhancements():
     .adm-popup-backdrop.is-open{display:flex}
     .adm-popup{width:min(480px,100%);max-height:85vh;overflow:auto;background:#f1f7f0;border:1px solid #bfd3c0;border-radius:18px;padding:20px;box-shadow:0 24px 70px rgba(21,54,30,.28);color:#24432d}
     .adm-popup h3{margin:0 0 7px;color:#1d512f;font-size:18px}.adm-popup p{margin:0 0 16px;color:#637866;font-size:13px;line-height:1.55}
-    .adm-popup label{display:grid;gap:6px;margin:12px 0;color:#46634b;font-size:12px;font-weight:850}
-    .adm-popup select{width:100%;padding:11px;border:1px solid #c7d9c8;border-radius:9px;background:#fff;color:#24432d}
+    .adm-popup label{display:grid;gap:7px;margin:0;color:#46634b;font-size:12px;font-weight:850}
+    .adm-popup select{width:100%;min-height:44px;padding:11px 12px;border:1px solid #c7d9c8;border-radius:10px;background:#fff;color:#24432d;font:inherit}
+    .adm-advanced-filter-grid{display:grid;grid-template-columns:1fr;gap:13px;padding:15px;background:#e8f1e7;border:1px solid #d5e4d4;border-radius:13px}
+    .adm-advanced-filter-grid label{padding:11px;background:#fff;border:1px solid #dce9dc;border-radius:10px}
+    .adm-filterbar .adm-source-filter{min-height:40px;max-width:220px;padding:9px 12px;border:1px solid #cbdccb;border-radius:9px;background:#fff;color:#24432d;font-weight:750}
+    @media(min-width:620px){.adm-advanced-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     .adm-popup-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
     .adm-popup-actions button{border:0;border-radius:9px;padding:10px 15px;font-weight:850;cursor:pointer}
     .adm-popup-cancel{background:#e1eae1;color:#49634d}.adm-popup-apply{background:#28643c;color:#fff}
@@ -21212,23 +21216,26 @@ def _admission_ui_enhancements():
       backdrop.innerHTML="<section class='adm-popup' role='dialog' aria-modal='true'><h3></h3><p></p><div class='adm-popup-fields'></div><div class='adm-popup-actions'><button type='button' class='adm-popup-cancel'>Cancel</button><button type='button' class='adm-popup-apply'>Apply</button></div></section>";
       document.body.appendChild(backdrop);
       const title=backdrop.querySelector('h3'), desc=backdrop.querySelector('p'), fields=backdrop.querySelector('.adm-popup-fields'), cancel=backdrop.querySelector('.adm-popup-cancel'), apply=backdrop.querySelector('.adm-popup-apply');
-      let mode='filter', activeForm=null, activeSubmitter=null, filterState={status:'',klass:''}, applyFilter=()=>{};
+      let mode='filter', activeForm=null, activeSubmitter=null, filterState={status:'',klass:'',stream:''}, applyFilter=()=>{};
       function close(){backdrop.classList.remove('is-open');activeForm=null;}
       cancel.addEventListener('click',close);
       backdrop.addEventListener('click',e=>{if(e.target===backdrop)close();});
       function openFilter(){
-        mode='filter';activeForm=null;title.textContent='Filter admissions';desc.textContent='Narrow this list by application status or class. Use the search field for names, phone numbers and admission numbers.';
-        fields.innerHTML="<label>Application status<select id='adm-popup-status'><option value=''>All statuses</option></select></label><label>Class / Stream<select id='adm-popup-class'><option value=''>All classes</option></select></label>";
+        mode='filter';activeForm=null;title.textContent='Advanced admission filters';desc.textContent='Refine the admission letters list using status, class and stream. You can combine all three filters.';
+        fields.innerHTML="<div class='adm-advanced-filter-grid'><label>Application status<select id='adm-popup-status'><option value=''>All statuses</option></select></label><label>Class<select id='adm-popup-class'><option value=''>All classes</option></select></label><label>Stream<select id='adm-popup-stream'><option value=''>All streams</option></select></label></div>";
         const table=page.querySelector('.adm-table');
         if(table){
           const rows=[...table.querySelectorAll('tbody tr')];
           const statuses=[...new Set(rows.map(r=>(r.cells[6]?.innerText||'').trim()).filter(Boolean))].sort();
           const classes=[...new Set(rows.map(r=>(r.cells[4]?.innerText||'').trim()).filter(Boolean))].sort();
+          const streams=[...new Set(rows.map(r=>(r.cells[5]?.innerText||'').trim()).filter(Boolean))].sort();
           statuses.forEach(v=>fields.querySelector('#adm-popup-status').add(new Option(v,v)));
           classes.forEach(v=>fields.querySelector('#adm-popup-class').add(new Option(v,v)));
+          streams.forEach(v=>fields.querySelector('#adm-popup-stream').add(new Option(v,v)));
         }
         fields.querySelector('#adm-popup-status').value=filterState.status;
         fields.querySelector('#adm-popup-class').value=filterState.klass;
+        fields.querySelector('#adm-popup-stream').value=filterState.stream;
         apply.textContent='Apply filters';backdrop.classList.add('is-open');
       }
       apply.addEventListener('click',()=>{
@@ -21239,6 +21246,7 @@ def _admission_ui_enhancements():
         if(mode==='export'){close();return;}
         filterState.status=fields.querySelector('#adm-popup-status')?.value||'';
         filterState.klass=fields.querySelector('#adm-popup-class')?.value||'';
+        filterState.stream=fields.querySelector('#adm-popup-stream')?.value||'';
         applyFilter();close();
       });
       const reportTrigger=page.querySelector('.adm-report-filter-trigger');
@@ -21257,14 +21265,14 @@ def _admission_ui_enhancements():
       const table=page.querySelector('.adm-table');
       if(table){
         const bar=document.createElement('div');bar.className='adm-filterbar';
-        bar.innerHTML="<input type='search' aria-label='Search admissions' placeholder='Search student, parent, phone or admission number'><button type='button'>Advanced filters</button><span class='adm-filter-count'></span>";
+        bar.innerHTML="<input type='search' aria-label='Search admissions' placeholder='Search student, parent, phone or admission number'><button type='button' class='adm-advanced-trigger'>Advanced filters</button><span class='adm-filter-count'></span>";
         const isLettersPage=(page.querySelector('.adm-heading h1')?.innerText||'').trim()==='Admission Letters';
         if(isLettersPage){
           const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='adm-export-trigger';exportButton.textContent='Export (0 selected)';
           exportButton.style.cssText='background:#176b3a;color:#fff;border:0;border-radius:9px;padding:10px 14px;font-weight:850;cursor:pointer';
           bar.insertBefore(exportButton,bar.querySelector('button'));
-          const source=document.createElement('select');source.setAttribute('aria-label','Filter by student source');
-          source.innerHTML="<option value=''>All student sources</option><option value='admissions'>Admissions</option><option value='students_list'>Students List</option>";
+          const source=document.createElement('select');source.className='adm-source-filter';source.setAttribute('aria-label','Filter by student source');
+          source.innerHTML="<option value=''>All student sources</option><option value='admissions'>Admission records</option><option value='students_list'>Students List records</option>";
           source.style.cssText='padding:10px 12px;border:1px solid #cbdccb;border-radius:9px;background:#fff;color:#24432d;font-weight:700';
           bar.insertBefore(source,bar.querySelector('button'));
         }
@@ -21286,9 +21294,23 @@ def _admission_ui_enhancements():
             apply.textContent='Close';backdrop.classList.add('is-open');
             const urls=[...selected].map(id=>urlMap[id]).filter(Boolean);
             const openCombined=()=>{
-              const win=window.open('about:blank','_blank');if(!win){alert('Please allow pop-ups to export the selected letters.');return;}
-              win.document.write("<!doctype html><html><head><title>Mabale_ICT Admission Letters</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0}iframe{display:block;width:210mm;height:297mm;border:0;page-break-after:always}iframe:last-child{page-break-after:auto}</style></head><body>"+urls.map(u=>"<iframe src='"+u+"?bulk=1'></iframe>").join('')+"</body></html>");win.document.close();
-              const frames=[...win.document.querySelectorAll('iframe')];let loaded=0;frames.forEach(f=>f.addEventListener('load',()=>{loaded++;if(loaded===frames.length){setTimeout(()=>{frames.forEach(f=>{try{f.contentWindow.document.querySelector('.letter-tools')?.remove();}catch(_e){}});win.focus();win.print();},900);}}));
+              if(!urls.length){alert('No selected admission letters are available to export.');return;}
+              const win=window.open('about:blank','_blank');
+              if(!win){alert('Please allow pop-ups to export the selected letters.');return;}
+              win.document.open();
+              win.document.write("<!doctype html><html><head><title>Mabale_ICT Admission Letters</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0}iframe{display:block;width:210mm;height:297mm;border:0;page-break-after:always}iframe:last-child{page-break-after:auto}</style></head><body></body></html>");
+              win.document.close();
+              let loaded=0,printed=false;
+              const frames=urls.map(url=>{
+                const frame=win.document.createElement('iframe');
+                frame.addEventListener('load',()=>{
+                  loaded++;
+                  if(loaded===frames.length&&!printed){printed=true;setTimeout(()=>{win.focus();win.print();},1200);}
+                });
+                win.document.body.appendChild(frame);
+                frame.src=url+(url.includes('?')?'&':'?')+'bulk=1';
+                return frame;
+              });
             };
             fields.querySelector('#adm-bulk-print').addEventListener('click',()=>{close();openCombined();});
             fields.querySelector('#adm-bulk-pdf').addEventListener('click',()=>{close();openCombined();});
@@ -21299,14 +21321,19 @@ def _admission_ui_enhancements():
           table.querySelectorAll('tbody tr').forEach(row=>{
             const text=row.innerText.toLowerCase(), status=(row.cells[6]?.innerText||'').trim(), klass=(row.cells[4]?.innerText||'').trim();
             const sourceText=row.querySelector('.admission-letter-select')?.value||'';
-            const isDirect=sourceText.startsWith('-');
+            const isDirect=sourceText.startsWith('-')||(row.cells[0]?.innerText||'').trim()==='Not ready';
             const sourceMatch=!source||(source==='students_list'?isDirect:!isDirect);
-            const show=(!q||text.includes(q))&&sourceMatch&&(!filterState.status||status===filterState.status)&&(!filterState.klass||klass===filterState.klass);
+            const stream=(row.cells[5]?.innerText||'').trim();
+            const show=(!q||text.includes(q))&&sourceMatch&&(!filterState.status||status===filterState.status)&&(!filterState.klass||klass===filterState.klass)&&(!filterState.stream||stream===filterState.stream);
             row.style.display=show?'':'none';if(show)visible++;
           });
           count.textContent=visible+' record(s)';
         };
-        search.addEventListener('input',applyFilter);if(sourceFilter)sourceFilter.addEventListener('change',applyFilter);const advancedFilterButton=bar.querySelector('button:not(.adm-export-trigger)');if(advancedFilterButton)advancedFilterButton.addEventListener('click',openFilter);applyFilter();
+        search.addEventListener('input',applyFilter);
+        if(sourceFilter)sourceFilter.addEventListener('change',applyFilter);
+        const advancedFilterButton=bar.querySelector('.adm-advanced-trigger');
+        if(advancedFilterButton)advancedFilterButton.addEventListener('click',e=>{e.preventDefault();openFilter();});
+        applyFilter();
       }
       page.querySelectorAll("form[method='post']:not([data-skip-submit-confirm])").forEach(form=>{
         form.addEventListener('submit',e=>{
@@ -21410,6 +21437,7 @@ def _admission_workspace(request, title, description, rows, show_action=True, al
       .admission-pager>div{{display:flex;gap:8px;align-items:center}}
       .adm-table .admission-letter-select{{width:17px;height:17px;accent-color:#176b3a;cursor:pointer}}
       .adm-export-trigger{{white-space:nowrap}}
+      .adm-filterbar .adm-advanced-trigger{{background:#e3eee3;border:1px solid #c6d9c8;color:#285638}}
       .adm-page:has(.admission-letter-select) .adm-table{{min-width:980px}}.admission-pager .action{{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #d7e5d9;border-radius:8px;background:#f7fbf7;color:#176b3a;font-weight:800;text-decoration:none}}
       .adm-table-wrap{{overflow:auto}}.adm-table{{width:100%;border-collapse:collapse;min-width:900px}}
       .adm-table th,.adm-table td{{padding:12px 10px;text-align:left;border-bottom:1px solid #e7eee7;font-size:12px}}
