@@ -2922,31 +2922,49 @@ def sys_del_class(request: Request, cid: int):
     if not school_obj or request.session.get("role") not in ["school_admin","registrar","super_admin"]: return RedirectResponse("/",303)
     con=get_db(); con.execute("DELETE FROM classes WHERE id=? AND school_id=?",(cid,school_obj["id"])); con.commit(); con.close(); return RedirectResponse("/school/system-settings/classes",303)
 @app.post("/school/system-settings/add-user")
-def sys_add_user(request: Request, full_name: str = Form(...), email: str = Form(...), password: str = Form(...), role: str = Form(...), teacher_id: str = Form(""), student_id: str = Form("")):
+def sys_add_user(request: Request, full_name: str = Form(...), email: str = Form(...), password: str = Form(""), role: str = Form(...), teacher_id: str = Form(""), student_id: str = Form("")):
     school_obj = get_school_obj(request)
     if not school_obj or request.session.get("role") not in ["school_admin","registrar","super_admin"] or not _role_permission(request,"users.manage"):
         return RedirectResponse("/",303)
     role_v=role.strip().lower()
-    allowed={"teacher","parent","student","school_admin","accountant","registrar"}
+    allowed={"teacher","parent","student","school_admin","accountant","registrar","ict_officer","support_staff","hr_officer","bursar"}
     current_role=str(request.session.get("role") or "")
     if role_v=="school_admin" and current_role!="super_admin":
         return HTMLResponse("Only the Super Admin can create School Admin accounts.",403)
     if role_v=="registrar" and current_role not in ("school_admin","registrar","super_admin"):
         return HTMLResponse("Only the School Admin or Super Admin can create Registrar accounts.",403)
-    if role_v not in allowed or not full_name.strip() or not email.strip() or not password.strip():
+    full_name_clean=str(full_name or "").strip()
+    email_clean=str(email or "").strip()
+    if role_v not in allowed or not full_name_clean or not email_clean or "@" not in email_clean:
         return HTMLResponse("Invalid user details.",400)
     con=get_db(); cur=con.cursor()
-    if cur.execute("SELECT id FROM users WHERE lower(email)=lower(?)",(email.strip(),)).fetchone():
+    if cur.execute("SELECT id FROM users WHERE lower(trim(COALESCE(email,'')))=lower(trim(?)) OR lower(trim(COALESCE(username,'')))=lower(trim(?))",(email_clean,email_clean)).fetchone():
         con.close()
-        return HTMLResponse("That email is already registered.",409)
+        return HTMLResponse("That email/username is already registered.",409)
     tid=int(teacher_id) if teacher_id.strip() else None
     stid=int(student_id) if student_id.strip() else None
-    if tid is not None and not cur.execute("SELECT id FROM teachers WHERE id=? AND school_id=? AND lower(trim(COALESCE(role, ''))) = 'teacher'",(tid,school_obj["id"])).fetchone():
-        con.close(); return HTMLResponse("Invalid teacher for this school.",403)
+    if tid is not None and not cur.execute("SELECT id FROM teachers WHERE id=? AND school_id=?",(tid,school_obj["id"])).fetchone():
+        con.close(); return HTMLResponse("Invalid staff record for this school.",403)
     if stid is not None and not cur.execute("SELECT id FROM students WHERE id=? AND school_id=?",(stid,school_obj["id"])).fetchone():
         con.close(); return HTMLResponse("Invalid student for this school.",403)
     if role_v=="teacher" and tid is None:
-        con.close(); return HTMLResponse("A teacher account must be linked to a teacher.",400)
+        tid_row=cur.execute("SELECT id FROM teachers WHERE school_id=? AND lower(trim(COALESCE(email,'')))=lower(trim(?)) AND lower(trim(COALESCE(role,'')))='teacher' ORDER BY id DESC LIMIT 1",(school_obj["id"],email_clean)).fetchone()
+        tid=int(tid_row["id"]) if tid_row else None
+        if tid is None:
+            con.close(); return HTMLResponse("A teacher account must be linked to a teacher record with the same email.",400)
+    staff_link_roles={"teacher","registrar","accountant","ict_officer","support_staff","hr_officer","bursar"}
+    if role_v in staff_link_roles and tid is None:
+        matched_teacher=cur.execute("SELECT id FROM teachers WHERE school_id=? AND lower(trim(COALESCE(email,'')))=lower(trim(?)) ORDER BY id DESC LIMIT 1",(school_obj["id"],email_clean)).fetchone()
+        if matched_teacher:
+            tid=int(matched_teacher["id"])
+        else:
+            staff_match=None
+            try:
+                staff_match=cur.execute("SELECT id FROM staff WHERE lower(trim(COALESCE(email,'')))=lower(trim(?)) ORDER BY id DESC LIMIT 1",(email_clean,)).fetchone()
+            except Exception:
+                staff_match=None
+            if not staff_match:
+                con.close(); return HTMLResponse("This role must be linked to a matching person in the Staff List before an account can be created.",400)
     if role_v in ("student","parent") and stid is None:
         con.close(); return HTMLResponse("A student/parent account must be linked to a student.",400)
     if role_v in ("student","parent"):
@@ -2955,7 +2973,36 @@ def sys_add_user(request: Request, full_name: str = Form(...), email: str = Form
         guardian_phone = str((student["parent_phone"] or "") if student else "").strip()
         if not student or not guardian or not guardian_phone:
             con.close(); return HTMLResponse("Student and parent accounts require a complete student record with guardian name and phone number.",400)
-    cur.execute("INSERT INTO users (email,password,role,full_name,school_id,teacher_id,student_id,created_by_role,created_by_email) VALUES (?,?,?,?,?,?,?,?,?)",(email.strip(),hash_password(password.strip()),role_v,full_name.strip(),school_obj["id"],tid,stid,current_role,request.session.get("email","")))
+
+    # Staff and administrative accounts use one consistent first-login pattern.
+    # Parent/student access retains its linked phone/admission-based credentials.
+    if role_v in ("parent","student"):
+        initial_password=str(password or "").strip()
+        if not initial_password:
+            con.close(); return HTMLResponse("A password is required for this linked parent/student account.",400)
+    else:
+        first_name=full_name_clean.split()[0].strip().lower()
+        current_year=datetime.now(ZoneInfo("Africa/Nairobi")).year
+        initial_password=first_name+"@"+str(current_year)
+
+    # Keep schema compatibility for older school databases before persisting
+    # the generated username and first-login credential.
+    cur.execute("SELECT * FROM users LIMIT 0")
+    user_columns={str(col.name if hasattr(col,"name") else col[0]).lower() for col in (cur.description or [])}
+    for column,definition in (("username","TEXT"),("temporary_password","TEXT"),("credential_secret","TEXT"),("must_change_password","INTEGER DEFAULT 0")):
+        if column not in user_columns:
+            cur.execute("ALTER TABLE users ADD COLUMN %s %s" % (column,definition))
+    cur.execute(
+        """INSERT INTO users
+           (email,username,password,role,full_name,school_id,teacher_id,student_id,
+            created_by_role,created_by_email,temporary_password,credential_secret,must_change_password)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (email_clean,email_clean,hash_password(initial_password),role_v,full_name_clean,
+         school_obj["id"],tid,stid,current_role,request.session.get("email",""),
+         initial_password if role_v not in ("parent","student") else None,
+         encrypt_credential(initial_password) if role_v not in ("parent","student") else None,
+         1 if role_v not in ("parent","student") else 0)
+    )
     con.commit(); con.close()
     return RedirectResponse("/school/system-settings/user-management",303)
 @app.get("/school/system-settings/delete-user/{uid}")
