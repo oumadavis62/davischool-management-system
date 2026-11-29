@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import re
 from typing import Any
 
 from app.timetable.setup import TimetableSetupError
@@ -959,3 +960,17 @@ def compare_timetable_versions(connection: Any, school_id: int, first_version_id
         "advanced_removed":advanced_removed,
         "advanced_unchanged":len(first_advanced.keys() & second_advanced.keys()),
     }
+
+
+def profile_display_name(value: Any, status: Any = "") -> str:
+    """Return the timetable's base name without an internal revision suffix."""
+    name = str(value or "")
+    # Revision metadata belongs in version control, not in the timetable name.
+    name = re.sub(r"(?:\\s*[·|–—-]\\s*)?Revision(?:\\s+\\d+)?\\s*$", "", name, flags=re.IGNORECASE)
+    return name.strip()
+
+
+def revision_display_label(value: Any) -> str:
+    """Hide internal revision numbers and use Revised for published version labels."""
+    label = re.sub(r"^Revision\\s+\\d+", "Revised", str(value or ""))
+    return re.sub(r"^Revision\\b", "Revised", label)
