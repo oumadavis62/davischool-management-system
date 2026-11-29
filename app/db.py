@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import os
 import threading
+import socket
 import atexit
 import psycopg
 from psycopg_pool import ConnectionPool
@@ -355,6 +356,33 @@ def _supabase_transaction_pooler_conninfo(database_url: str) -> str:
     return database_url
 
 
+def check_database_dns() -> None:
+    """Check Supabase pooler DNS before queueing a connection-pool request.
+
+    During transient host DNS failures, psycopg_pool can keep background
+    connection attempts queued while each startup retry adds another waiter.
+    Resolve the configured pooler hostname first so startup retries pause
+    outside the pool until the hosting resolver can resolve it again.
+    """
+    database_url = os.environ.get("DATABASE_URL", "").strip()
+    if not database_url:
+        return
+    try:
+        parsed = urlsplit(database_url)
+        hostname = parsed.hostname
+        if not hostname or not hostname.lower().endswith(".pooler.supabase.com"):
+            return
+        port = parsed.port or 5432
+        socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        print(
+            "DAVISCHOOL_DATABASE_DNS_UNAVAILABLE: %s (%s)"
+            % (hostname if "hostname" in locals() else "configured database host", type(exc).__name__),
+            flush=True,
+        )
+        raise
+
+
 def _get_pool(database_url: str, connect_timeout: int = 10) -> ConnectionPool:
     """Return one process-local PostgreSQL connection pool.
 
@@ -421,7 +449,7 @@ class CompatConnection:
         object.__setattr__(self, "_pool", pool)
 
         try:
-            conn = pool.getconn(timeout=connect_timeout)
+            conn = pool.getconn(timeout=max(connect_timeout, 30))
         except Exception as exc:
             # Expose pool pressure without logging credentials or SQL values.
             try:
