@@ -8235,28 +8235,13 @@ def app_home(request: Request):
                             ).fetchone()["c"] or 0)
                 except Exception:
                     application_count=pending_application_count=0
-                recent_admissions=[]
-                try:
-                    recent_admissions=cur.execute(
-                        "SELECT name,admission_no FROM students WHERE school_id=? ORDER BY id DESC LIMIT 4",
-                        (school_id,)
-                    ).fetchall()
-                except Exception:
-                    recent_admissions=[]
-                recent_admissions_html="".join(
-                    f"<div class='registrar-admission-row'><b>{escape(str(r['name'] or 'Student'))}</b><span>{escape(str(r['admission_no'] or ''))}</span></div>"
-                    for r in recent_admissions
-                ) or "<div class='dashboard-empty'>Recent admissions will appear here.</div>"
                 registrar_admissions_widget=f"""
                 <section class='dashboard-widget registrar-admissions-widget'>
                   <div class='dashboard-widget-heading'><div><h2>Admissions &amp; Enrolment</h2><p>Student admission activity and registration</p></div><span class='dashboard-widget-mark'>▣</span></div>
                   <div class='registrar-admissions-kpis'>
                     <div><small>Applications</small><strong>{application_count:,}</strong></div>
                     <div><small>Pending</small><strong>{pending_application_count:,}</strong></div>
-                    <div><small>Enrolled Students</small><strong>{int(s):,}</strong></div>
                   </div>
-                  <div class='registrar-admissions-recent'><b>Recent Admissions</b>{recent_admissions_html}</div>
-                  <a class='registrar-admissions-link' href='/app/admissions'>Open Admissions &amp; Enrolment</a>
                 </section>"""
             else:
                 finance_months=[]
