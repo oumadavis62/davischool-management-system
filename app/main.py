@@ -2892,7 +2892,7 @@ def school_system_settings(sub: str, request: Request):
         for u in users[:100]:
             user_role = str(u["role"] or "")
             creator_role = str(u["created_by_role"] or "")
-            owner_label = "Super Admin" if user_role == "school_admin" else ("School Admin" if user_role == "registrar" else "â")
+            owner_label = "Managed by Super Admin" if user_role == "school_admin" else "Managed by School Admin"
             safe_name = escape(str(u["full_name"] or ""))
             safe_email = escape(str(u["email"] or ""))
             edit_url = f"{base_path}/edit-user/{u['id']}"
