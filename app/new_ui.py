@@ -7235,7 +7235,7 @@ def school_settings_change_password(request: Request, current_password: str = Fo
         return RedirectResponse("/app/school-settings?password=mismatch",303)
     if len(new_password)<8 or not any(ch.isalpha() for ch in new_password) or not any(ch.isdigit() for ch in new_password):
         return RedirectResponse("/app/school-settings?password=weak",303)
-    from app.main import hash_password, verify_password
+    from app.main import hash_password, verify_password, encrypt_credential
     con=_db()
     try:
         cur=con.cursor()
@@ -7249,7 +7249,7 @@ def school_settings_change_password(request: Request, current_password: str = Fo
         if same:
             return RedirectResponse("/app/school-settings?password=same",303)
         new_hash=hash_password(new_password)
-        cur.execute("UPDATE users SET password=?,must_change_password=0,temporary_password=NULL WHERE id=? AND school_id=? AND role='school_admin'",(new_hash,int(user_id),int(sid)))
+        cur.execute("UPDATE users SET password=?,credential_secret=?,must_change_password=0,temporary_password=NULL WHERE id=? AND school_id=? AND role='school_admin'",(new_hash,encrypt_credential(new_password),int(user_id),int(sid)))
         updated=cur.execute("SELECT password FROM users WHERE id=? AND school_id=? AND role='school_admin' LIMIT 1",(int(user_id),int(sid))).fetchone()
         if not updated or not verify_password(new_password,str(updated["password"] or ""))[0]:
             con.rollback()
