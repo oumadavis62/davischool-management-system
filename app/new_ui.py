@@ -15189,9 +15189,25 @@ def users_delete(request: Request, uid: int):
         con.close(); return HTMLResponse("This Registrar account is managed by the Super Admin and cannot be removed from the School Admin side. <a href='/app/users'>Back</a>",403)
     if int(uid)==int(request.session.get("user_id") or 0):
         con.close(); return HTMLResponse("You cannot delete your own active account. <a href='/app/users'>Back</a>",400)
-    cur.execute("DELETE FROM users WHERE id=? AND school_id=?",(uid,sid))
-    _audit(cur,sid,request,"USER_DELETE",f"Deleted {user['role']} account {user['email']}")
-    con.commit();con.close();return RedirectResponse("/app/users",303)
+    try:
+        if str(user["role"] or "").lower()=="parent":
+            # Remove all parent-to-learner links and credentials before deleting
+            # the parent login, leaving each learner record intact.
+            for table in ("parent_student_links","parent_access_credentials"):
+                try:
+                    cols={str(r["name"]).lower() for r in cur.execute("PRAGMA table_info(%s)" % table).fetchall()}
+                    if {"school_id","user_id"}.issubset(cols):
+                        cur.execute("DELETE FROM %s WHERE school_id=? AND user_id=?" % table,(sid,uid))
+                except Exception:
+                    pass
+        cur.execute("DELETE FROM users WHERE id=? AND school_id=?",(uid,sid))
+        _audit(cur,sid,request,"USER_DELETE",f"Deleted {user['role']} account {user['email']}")
+        con.commit()
+    except Exception as exc:
+        con.rollback()
+        con.close()
+        return HTMLResponse("The account could not be deleted because linked records could not be safely removed: %s" % escape(str(exc)[:250]),409)
+    con.close();return RedirectResponse("/app/users",303)
 
 @router.get("/app/users/teacher-links")
 def users_teacher_links(request: Request, teacher_id: int = 0):
