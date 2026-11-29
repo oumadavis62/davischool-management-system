@@ -1853,6 +1853,8 @@ def _require_permission(request, school_id, permission):
                            "parent":"parent_portal.","student":"parent_portal.",
                            "accountant":"accountant_portal.","hr_officer":"hr_portal."}.get(role,"")
     portal_feature=(str(permission).startswith(portal_feature_prefix) if portal_feature_prefix else False)
+    if role == "ict_officer":
+        portal_feature = True
     if role in ("teacher","class_teacher") and permission in ("marks.view","class_teacher.view"):
         portal_feature=True
     if role == "hr_officer" and permission == "staff.view":
@@ -16604,6 +16606,7 @@ def roles_page(request: Request):
             ("ICT administration","Users","users.manage","Manage school user accounts and linked portal access"),
             ("ICT administration","Roles & Permissions","settings.manage","Manage role permissions and account access"),
             ("ICT administration","School Settings","settings.view","View school configuration and identity settings"),
+            ("ICT administration","School Settings","settings.edit","Update school configuration and identity settings"),
             ("ICT administration","Audit Trail","audit.view","Review school system activity and audit history"),
         ],
         "support_staff":[
