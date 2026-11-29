@@ -17351,14 +17351,11 @@ def _msa_load_rows(cur, school_id, exam_ids):
                 ORDER BY cfg.id DESC LIMIT 1) AS configured_out_of
         FROM marks m
         JOIN students st ON st.id=m.student_id AND st.school_id=m.school_id
-        JOIN classes c ON c.id=m.class_id AND c.school_id=m.school_id
+        JOIN classes c ON c.id=COALESCE(m.class_id,st.class_id) AND c.school_id=m.school_id
         JOIN subjects sub ON sub.id=m.subject_id AND sub.school_id=m.school_id
         JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id
         WHERE m.school_id=? AND m.exam_id IN (""" + placeholders + """)
           AND m.marks IS NOT NULL
-          AND EXISTS (SELECT 1 FROM student_subject_allocations a
-              WHERE a.school_id=m.school_id AND a.academic_year=CAST(e.year AS TEXT)
-                AND a.class_id=m.class_id AND a.subject_id=m.subject_id AND a.student_id=m.student_id)
         ORDER BY c.name, c.stream, st.name, sub.name, e.id
     """
     _ensure_student_subject_allocations_table(cur)
