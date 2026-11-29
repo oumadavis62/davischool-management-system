@@ -21255,19 +21255,28 @@ def _admission_ui_enhancements():
       const table=page.querySelector('.adm-table');
       if(table){
         const bar=document.createElement('div');bar.className='adm-filterbar';
-        bar.innerHTML="<input type='search' aria-label='Search admissions' placeholder='Search applicant, parent, phone or admission number'><button type='button'>Advanced filters</button><span class='adm-filter-count'></span>";
+        bar.innerHTML="<input type='search' aria-label='Search admissions' placeholder='Search student, parent, phone or admission number'><button type='button'>Advanced filters</button><span class='adm-filter-count'></span>";
+        const isLettersPage=(page.querySelector('.adm-heading h1')?.innerText||'').trim()==='Admission Letters';
+        if(isLettersPage){
+          const source=document.createElement('select');source.setAttribute('aria-label','Filter by student source');
+          source.innerHTML="<option value=''>All student sources</option><option value='admissions'>Admissions</option><option value='students_list'>Students List</option>";
+          source.style.cssText='padding:10px 12px;border:1px solid #cbdccb;border-radius:9px;background:#fff;color:#24432d;font-weight:700';
+          bar.insertBefore(source,bar.querySelector('button'));
+        }
         table.parentElement.parentElement.insertBefore(bar,table.parentElement);
-        const search=bar.querySelector('input'), count=bar.querySelector('.adm-filter-count');
+        const search=bar.querySelector('input'), count=bar.querySelector('.adm-filter-count'), sourceFilter=bar.querySelector('select');
         applyFilter=()=>{
-          const q=search.value.trim().toLowerCase();let visible=0;
+          const q=search.value.trim().toLowerCase(), source=sourceFilter?.value||'';let visible=0;
           table.querySelectorAll('tbody tr').forEach(row=>{
             const text=row.innerText.toLowerCase(), status=(row.cells[6]?.innerText||'').trim(), klass=(row.cells[4]?.innerText||'').trim();
-            const show=(!q||text.includes(q))&&(!filterState.status||status===filterState.status)&&(!filterState.klass||klass===filterState.klass);
+            const sourceText=(row.cells[0]?.innerText||'').trim();
+            const sourceMatch=!source||(source==='students_list'?sourceText==='Students List':sourceText!=='Students List');
+            const show=(!q||text.includes(q))&&sourceMatch&&(!filterState.status||status===filterState.status)&&(!filterState.klass||klass===filterState.klass);
             row.style.display=show?'':'none';if(show)visible++;
           });
           count.textContent=visible+' record(s)';
         };
-        search.addEventListener('input',applyFilter);bar.querySelector('button').addEventListener('click',openFilter);applyFilter();
+        search.addEventListener('input',applyFilter);if(sourceFilter)sourceFilter.addEventListener('change',applyFilter);bar.querySelector('button').addEventListener('click',openFilter);applyFilter();
       }
       page.querySelectorAll("form[method='post']:not([data-skip-submit-confirm])").forEach(form=>{
         form.addEventListener('submit',e=>{
