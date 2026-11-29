@@ -22053,13 +22053,17 @@ def admission_letters_page(request: Request):
               )
             ORDER BY s.id DESC""",(sid,)).fetchall()
         rows = list(application_rows) + list(direct_rows)
-        # Admission Letters uses a compact 30-learner page for bulk selection.
-        rows.sort(key=lambda row: (
-            str(row["applicant_name"] or "").strip().lower(),
-            str(row["admission_no"] or "").strip().lower()
-        ))
+        # Keep the newest enrolled learners visible first. Sorting alphabetically
+        # pushed recently admitted learners deep into later pages, making them
+        # appear to be missing from Admission Letters. Use the linked student ID
+        # for both admission-workflow and direct Students List records.
+        rows.sort(
+            key=lambda row: int(row["enrolled_student_id"] or abs(int(row["id"] or 0))),
+            reverse=True
+        )
         total_rows = len(rows)
-        page_size = 30
+        # Match the Students List page size for consistent browsing.
+        page_size = 50
         try:
             page_num = max(1, int(request.query_params.get("page") or "1"))
         except (TypeError, ValueError):
