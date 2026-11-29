@@ -61,6 +61,25 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             if not section:
                 section = str(request.query_params.get("section", "") or
                               next(iter(referer_query.get("section", [])), ""))
+            # Last-resort server-side mapping for save endpoints. This makes
+            # section restoration independent of browser Referer behaviour or
+            # a stale tab URL, especially for calendar and period edits.
+            endpoint_sections = {
+                "/app/timetable/setup/day": "school-calendar",
+                "/app/timetable/setup/period": "period-structure",
+                "/app/timetable/setup/break": "breaks",
+                "/app/timetable/setup/break-gap": "breaks",
+                "/app/timetable/setup/calendar-event": "special-dates",
+                "/app/timetable/setup/room": "rooms-facilities",
+                "/app/timetable/setup/availability": "teacher-availability",
+                "/app/timetable/setup/availability-matrix": "teacher-availability",
+                "/app/timetable/setup/subject-availability-matrix": "teacher-availability",
+                "/app/timetable/setup/class-limits": "allocation-limits",
+            }
+            endpoint_section = endpoint_sections.get(str(request.url.path or ""))
+            if endpoint_section:
+                section = endpoint_section
+                tab = "setup"
         parts = []
         if profile_id:
             parts.append("profile_id=" + str(int(profile_id)))
