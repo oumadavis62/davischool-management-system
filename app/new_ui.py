@@ -21304,7 +21304,6 @@ def _admission_ui_enhancements():
           source.innerHTML="<option value=''>All records</option><option value='admissions'>Admission records</option><option value='students_list'>Students List records</option>";
           bar.insertBefore(source,bar.querySelector('.adm-advanced-trigger'));
           exportButton.addEventListener('click',e=>{e.preventDefault();openExport();});
-          source.addEventListener('change',applyFilter);
           table.querySelectorAll('.admission-letter-select').forEach(box=>{
             box.addEventListener('change',()=>{if(box.checked){selection.ids.add(box.value);selection.urls[box.value]=box.dataset.letterUrl;}else{selection.ids.delete(box.value);delete selection.urls[box.value];}updateSelectionUI();});
           });
@@ -21342,7 +21341,6 @@ def _admission_ui_enhancements():
       });
       page.querySelectorAll('.letter-tools button').forEach(btn=>btn.addEventListener('click',()=>{
         show('print','Print admission letter','The letter will open in your device print dialog, where you can print or save it as a PDF.',"<div style='padding:13px;border-radius:10px;background:#e3eee3;color:#355c3d;font-size:13px'>Check that the learner name and admission number are correct before printing.</div>",'Open print dialog');
-        mode='print';apply.onclick=()=>{close();window.print();apply.onclick=null;};
       }));
       page.querySelectorAll("form[method='post']:not([data-skip-submit-confirm])").forEach(form=>form.addEventListener('submit',e=>{
         if(form.dataset.popupConfirmed==='1')return;
