@@ -32,8 +32,8 @@ def _central_route_permission(path, method, role):
         return "users.manage"
     if path == "/app/accounting/expense":
         return "accountant_portal.view"
-    if path.startswith("/app/accounting"):
-        return "accountant_portal.view"
+    if path.startswith("/app/accounting") or path.startswith("/app/finance"):
+        return "accountant_portal.view" if role == "accountant" else None
     return None
 
 class SchoolPermissionRoute(APIRoute):
@@ -80,7 +80,11 @@ class SchoolPermissionRoute(APIRoute):
                 if (method, path) not in {("GET", "/app"), ("GET", "/app/parent"), ("POST", "/app/parent/message"), ("GET", "/app/timetable/my")}:
                     return HTMLResponse("This page is outside the shared Parent & Student Portal permissions.",403)
             elif role == "accountant":
-                if (method, path) not in {("GET", "/app"), ("GET", "/app/accounting"), ("POST", "/app/accounting/expense")}:
+                legacy_accounting = path.startswith("/app/accounting") and (method, path) in {
+                    ("GET", "/app/accounting"), ("POST", "/app/accounting/expense")
+                }
+                shared_finance = path == "/app/finance" or path.startswith("/app/finance/")
+                if not ((method, path) == ("GET", "/app") or legacy_accounting or shared_finance):
                     return HTMLResponse("This page is outside the Accountant Portal permissions.",403)
             elif role == "student":
                 if (method, path) not in {("GET", "/app"), ("GET", "/app/timetable/my")}:
@@ -735,7 +739,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
             ("/app/students",_modern_icon("students"),"Students","students.view"),
             ("/app/staff",_modern_icon("staff"),"Staff Manager","staff.view"),
             ("/app/academics",_modern_icon("academics"),"Academic Manager","marks.view"),
-            ("/app/finance",_modern_icon("finance"),"Finance & Accounts","fees.view"),
+            ("/app/finance",_modern_icon("finance"),"Finance & Accounts","accountant_portal.view" if role == "accountant" else "fees.view"),
             ("/app/announcements",_modern_icon("announcement"),"Announcements","communications.view"),
             ("/app/users",_modern_icon("users"),"Users","users.manage"),
             ("/app/roles",_modern_icon("shield"),"Roles & Permissions","settings.manage"),
@@ -1017,7 +1021,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
             + _nav_sub("/app/finance/budgets", "Budgets & Planning")
             + _nav_sub("/app/finance/reports", "Financial Reports")
             + "</div></details>"
-        ) if role in ("school_admin", "registrar") else ""
+        ) if role in ("school_admin", "registrar", "accountant") else ""
         parent_student_services_group = (
             "<details class='nav-group' id='parentStudentServicesNav' "
             + ("open" if request_path.startswith("/app/parent-services") else "") + ">"
@@ -1059,7 +1063,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
                 else students_group if u == "/app/students" and role in ("school_admin", "registrar")
                 else staff_group if u == "/app/staff"
                 else academic_group if u == "/app/academics" and role in ("school_admin", "registrar")
-                else finance_accounts_group if u == "/app/finance" and role in ("school_admin", "registrar")
+                else finance_accounts_group if u == "/app/finance" and role in ("school_admin", "registrar", "accountant")
                 else "" if u in ("/app/announcements", "/app/users", "/app/roles", "/app/school-settings", "/app/audit")
                 else f"<a href='{u}' class='nav'><span>{i}</span>{escape(l)}</a>"
             )
@@ -7003,6 +7007,7 @@ def finance_page(request: Request):
     expected=float(fee["expected"] or 0);collected=float(fee["paid"] or 0);outstanding=max(0,expected-collected)
     rows="".join("<tr><td>%s</td><td>KES %.2f</td><td>%s</td><td>%s</td><td>%s</td></tr>"%(escape(str(p["student_name"] or "")),float(p["amount"] or 0),escape(str(p["date"] or "")),escape(str(p["reference"] or "")),escape(str(p["method"] or ""))) for p in payments)
     body=f"""<div class='page finance-hub'><section class='fin-hero'><div><div class='fin-eyebrow'>SCHOOL FINANCE · KENYA SHILLING</div><h1>Finance &amp; Accounts</h1><p>A connected command centre for learner billing, collections, expenditure, accounting controls and school financial reporting.</p><div class='fin-actions'><a href='/app/finance/collections'>Record collection</a><a href='/app/finance/payables'>Add supplier bill</a><a href='/app/finance/ledger'>Open general ledger</a></div></div><div class='fin-mark'><b>KES</b><span>Financial control</span><small>School-scoped records · Audit history</small></div></section>
+    {_finance_tabs("overview")}
     <section class='fin-kpis'><article><small>Fees billed</small><b>KES {expected:,.2f}</b><span>Recorded learner charges</span></article><article><small>Fees collected</small><b>KES {collected:,.2f}</b><span>{(collected/expected*100 if expected else 0):.1f}% collection rate</span></article><article><small>Outstanding fees</small><b>KES {outstanding:,.2f}</b><span>Uncollected fee balance</span></article><article><small>Recorded expenditure</small><b>KES {float(exp or 0):,.2f}</b><span>Expense register total</span></article></section>
     <section class='fin-panel fin-activity'><div class='fin-panel-head'><div><h2>Accounting activity</h2><p>Live totals from the school's financial registers and posted ledger.</p></div><a href='/app/finance/reports'>View financial statements →</a></div><div class='fin-activity-grid'><div class='fin-row'><span>Payment vouchers</span><b>{int(voucher_count)}</b></div><div class='fin-row'><span>Purchase orders / LPOs</span><b>{int(lpo_count)}</b></div><div class='fin-row'><span>Posted ledger journals</span><b>{int(journal_count)}</b></div><div class='fin-row'><span>Cashbook debits</span><b>KES {float(cash['debit'] or 0):,.2f}</b></div><div class='fin-row'><span>Cashbook credits</span><b>KES {float(cash['credit'] or 0):,.2f}</b></div></div></section>
      <section class='fin-panel fin-recent'><div class='fin-panel-head'><div><h2>Recent collections</h2><p>Latest fee receipts recorded by the school.</p></div><a href='/app/finance/collections'>View all receipts →</a></div><div class='fin-table-scroll'><table><thead><tr><th>Learner</th><th>Amount</th><th>Date</th><th>Reference</th><th>Method</th></tr></thead><tbody>{rows or "<tr><td colspan='5'>No fee payments recorded.</td></tr>"}</tbody></table></div></section>
@@ -7754,7 +7759,7 @@ def app_home(request: Request):
     if str(request.session.get("role") or "") == "parent":
         return RedirectResponse("/app/parent", status_code=303)
     if str(request.session.get("role") or "") == "accountant":
-        return RedirectResponse("/app/accounting", status_code=303)
+        return RedirectResponse("/app/finance", status_code=303)
     if str(request.session.get("role") or "") in ("ict_officer", "support_staff"):
         return RedirectResponse("/app/staff-portal", status_code=303)
     if str(request.session.get("role") or "") == "librarian":
@@ -22463,6 +22468,8 @@ def _finance_access(request):
     if not sid:
         return None
     role = str(request.session.get("role") or "")
+    if role == "accountant":
+        return sid if _require_permission(request,sid,"accountant_portal.view") else None
     if role not in ("school_admin","registrar"):
         return None
     if not (_require_permission(request,sid,"finance.view") or _require_permission(request,sid,"fees.view")):
