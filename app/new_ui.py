@@ -15379,6 +15379,9 @@ def users_page(request: Request):
 <script>
 (function(){
  const host=document.getElementById('userEditHost'); if(!host||host.dataset.bound)return;host.dataset.bound='1';
+ const editCache=new Map();
+ function editUrl(link){const url=new URL(link.href,location.href);url.searchParams.set('partial','1');const tab=new URL(location.href).searchParams.get('ds_tab');if(tab)url.searchParams.set('ds_tab',tab);return url.toString();}
+ function loadEdit(url){if(!editCache.has(url)){editCache.set(url,fetch(url,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(async r=>{if(!r.ok)throw new Error('Unable to load the edit form.');return r.text();}));}return editCache.get(url);}
  function close(){host.innerHTML='';document.body.style.overflow='';}
  function toast(message){const t=document.createElement('div');t.className='user-edit-toast';t.textContent=message;document.body.appendChild(t);setTimeout(()=>t.remove(),2400);}
  function bindRoleForm(){
@@ -15388,13 +15391,12 @@ def users_page(request: Request):
    function sync(){const r=role.value,isLearner=r==='parent'||r==='student',isStaff=['teacher','accountant','ict_officer','support_staff','hr_officer','librarian'].includes(r);if(staff)staff.hidden=!isStaff;if(student)student.hidden=!isLearner;if(teacher)teacher.disabled=!isStaff;if(learner)learner.disabled=!isLearner;if(cls)cls.hidden=r!=='teacher';}
    role.addEventListener('change',sync);sync();
  }
+ document.addEventListener('pointerover',function(e){const link=e.target.closest&&e.target.closest('a[href^="/app/users/edit/"]');if(link){loadEdit(editUrl(link)).catch(()=>editCache.delete(editUrl(link)));}});
  document.addEventListener('click',async function(e){
    const link=e.target.closest('a[href^="/app/users/edit/"]');
-   if(link){e.preventDefault();const url=new URL(link.href,location.href);url.searchParams.set('partial','1');const tab=new URL(location.href).searchParams.get('ds_tab');if(tab)url.searchParams.set('ds_tab',tab);
-     try{const r=await fetch(url.toString(),{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}});
-       if(!r.ok)throw new Error(r.status===401||r.status===403?'You do not have permission to edit this account.':'Unable to load the edit form.');
-       host.innerHTML=await r.text();document.body.style.overflow='hidden';bindRoleForm();
-     }catch(err){toast(err.message||'Unable to open edit form.');}return;
+   if(link){e.preventDefault();const url=editUrl(link);
+     try{host.innerHTML=await loadEdit(url);document.body.style.overflow='hidden';bindRoleForm();}
+     catch(err){editCache.delete(url);toast(err.message||'Unable to open edit form.');}return;
    }
    if(host.contains(e.target)&&e.target.closest('.edit-modal-close,.edit-cancel')){e.preventDefault();close();return;}
    if(host.contains(e.target)&&e.target.classList.contains('edit-modal-backdrop')&&e.target===host.querySelector('.edit-modal-backdrop'))close();
