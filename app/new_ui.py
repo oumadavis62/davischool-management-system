@@ -21986,6 +21986,11 @@ def admission_letter_print(request: Request, application_id: int):
             app_row["enrolled_student_id"] = student_id
             app_row["applicant_name"] = student["name"]
             app_row["admission_no"] = student["admission_no"] if "admission_no" in student.keys() else ""
+            app_row["direct_student_entry"] = True
+            for date_key in ("date_of_admission", "admission_date", "created_at"):
+                if app_row.get(date_key):
+                    app_row["application_date"] = app_row[date_key]
+                    break
         else:
             app_row = con.execute(
                 "SELECT * FROM admission_applications WHERE id=? AND school_id=?",
@@ -22143,6 +22148,19 @@ def admission_letter_print(request: Request, application_id: int):
             application_fields.append(_letter_cell(label, value, label.endswith("information")))
 
     letter_date = datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%d %B %Y")
+    if app_row.get("direct_student_entry"):
+        admission_intro = (
+            f"We are pleased to confirm that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> "
+            f"is registered as a learner at <strong>{escape(school_name)}</strong>. We warmly welcome the learner "
+            "to our school community and look forward to supporting their educational journey."
+        )
+    else:
+        admission_intro = (
+            f"We are delighted to inform you that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> "
+            f"has been formally admitted to <strong>{escape(school_name)}</strong>. Following the successful "
+            "completion and review of the admission process, we are pleased to extend this official notice "
+            "and warmly welcome the learner to our school community."
+        )
     body = f"""<div class='page letter-page'>
       <div class='letter-tools'><a href='/app/admission-letters'>Back to Admission Letters</a><button type='button' onclick='openAdmissionPrintPreview()'>Open Print Preview / Save PDF</button></div>
       <article class='letter-paper'>
@@ -22153,7 +22171,7 @@ def admission_letter_print(request: Request, application_id: int):
         </header>
         <h2>NOTICE OF ADMISSION</h2>
         <p>Dear <strong>{escape(parent_name)}</strong>,</p>
-        <p>We are delighted to inform you that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> has been formally admitted to <strong>{escape(school_name)}</strong>. Following the successful completion and review of the admission process, we are pleased to extend this official notice and warmly welcome the learner to our school community.</p>
+        <p>{admission_intro}</p>
         <p>At <strong>{escape(school_name)}</strong>, we are committed to providing a supportive and engaging learning environment that nurtures academic achievement, good character, confidence and personal development. We look forward to working together with your family throughout the learner’s educational journey.</p>
         <p>As part of our <strong>{escape(school_level)}</strong> programme, we kindly request your continued cooperation in helping the learner observe school expectations, attend lessons regularly, remain prepared for learning and participate actively in academic and co-curricular activities.</p>
         <section class='letter-section'><h3>LEARNER’S ADMISSION DETAILS</h3><div class='letter-grid'>{''.join(student_fields)}{''.join(application_fields)}</div></section>
