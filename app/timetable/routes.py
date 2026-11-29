@@ -2353,7 +2353,21 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             con.commit()
             if kind == "requirement":
                 return redirect_setup(profile_id, "Subject requirement deleted.", request=request, tab="requirements", section="subject")
-            return redirect_setup(profile_id, "Setup row deleted.", request=request)
+            delete_sections = {
+                "day": "school-calendar",
+                "period": "period-structure",
+                "break": "breaks",
+                "calendar": "special-dates",
+                "room": "rooms-facilities",
+                "availability": "teacher-availability",
+                "subject_availability": "teacher-availability",
+                "subject_availability_subject": "teacher-availability",
+                "class_limit": "allocation-limits",
+            }
+            return redirect_setup(
+                profile_id, "Setup row deleted.", request=request,
+                tab="setup", section=delete_sections.get(kind, ""),
+            )
         except (TimetableSetupError, ValueError) as exc:
             con.rollback()
             if kind == "requirement":
