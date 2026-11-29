@@ -7497,7 +7497,7 @@ main{{width:min(1100px,92%);margin:28px auto 50px}}.welcome{{margin-bottom:20px}
 @media(max-width:720px){{.parent-overview-grid{{grid-template-columns:1fr}}.parent-learner-banner{{padding:18px}}.parent-learner-main{{align-items:flex-start}}.parent-attendance-breakdown{{grid-template-columns:repeat(2,minmax(0,1fr))}}.parent-tab{{padding:10px 12px}}}}
 @media(max-width:720px){{.stats{{grid-template-columns:1fr 1fr}}.columns{{grid-template-columns:1fr}}main{{margin-top:20px}}.stat:last-child{{grid-column:1/-1}}}}
 </style></head><body><header><div class='brand'>{logo_html}<span class='brand-copy'><span class='brand-name'>{school_name}</span></span></div><div class='parent-top-right'><div class='parent-top-welcome'><strong>{escape(str(request.session.get("name") or "Parent"))}</strong><div class='parent-top-role'>{'Student' if str(request.session.get("role") or "") == "student" else 'Parent'}</div></div><details class='parent-account-menu'><summary class='parent-top-avatar' aria-label='Open parent account menu'>{escape((str(request.session.get("name") or "P").strip()[:1] or "P").upper())}</summary><a class='parent-logout' href='/logout'>Log out ↗</a></details></div></header>
-<main><section class='welcome'><h1>Welcome, {escape(str(request.session.get("name") or "Parent"))}</h1><div class='muted'>Follow your child's school progress and recent activity.</div>{("<form method='get' action='/app/parent' class='parent-header-switch'><label for='parent-child-select'><span aria-hidden='true'>♙</span> Viewing learner</label><select id='parent-child-select' name='student_id' onchange='this.form.submit()' class='child-select'>"+child_options+"</select></form>") if len(linked_children)>1 else ""}</section>
+<main><section class='welcome'><h1>Welcome, {escape(str(request.session.get("name") or "Parent"))}</h1><div class='muted'>{'Follow your learning progress and recent activity.' if str(request.session.get("role") or "") == "student" else "Follow your child's school progress and recent activity."}</div>{("<form method='get' action='/app/parent' class='parent-header-switch'><label for='parent-child-select'><span aria-hidden='true'>♙</span> Viewing learner</label><select id='parent-child-select' name='student_id' onchange='this.form.submit()' class='child-select'>"+child_options+"</select></form>") if len(linked_children)>1 else ""}</section>
 <nav class='parent-nav' aria-label='Parent portal sections'>
 {parent_overview_html}
 {parent_academics_html}
@@ -7506,6 +7506,7 @@ main{{width:min(1100px,92%);margin:28px auto 50px}}.welcome{{margin-bottom:20px}
 {parent_notices_html}
 {parent_messages_html}
 {parent_contact_html}
+<a class='parent-tab' href='/app/timetable/my'>My Timetable</a>
 </nav>
 {parent_section_overview_html}
 {parent_section_academics_html}
@@ -16422,6 +16423,7 @@ def roles_page(request: Request):
             ("Shared learner workspace","Notices","parent_portal.notices","Read school announcements"),
             ("Shared learner workspace","Messages","parent_portal.message","Send messages to the school and read replies"),
             ("Shared learner workspace","School Contact","parent_portal.contact","View school contact information"),
+            ("Shared learner workspace","Timetable","parent_portal.timetable","View the learner's personal timetable"),
         ],
     }
     permission_groups={}
