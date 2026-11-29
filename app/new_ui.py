@@ -15299,6 +15299,8 @@ def users_edit_page(request: Request, uid: int):
     con.close()
     if not user:return HTMLResponse("User account not found. <a href='/app/users'>Back</a>",404)
     current_role=str(request.session.get("role") or "")
+    if str(user["role"] or "")=="registrar" and current_role!="school_admin":
+        return HTMLResponse("Registrar accounts can only be managed by the School Admin.",403)
     if str(user["role"] or "")=="school_admin":
         return HTMLResponse("School Admin accounts can only be edited by the Super Admin. <a href='/app/users'>Back</a>",403)
     topts="".join(f"<option value='{t['id']}' {'selected' if user['teacher_id'] and int(user['teacher_id'])==int(t['id']) else ''}>{escape(str(t['name']))}</option>" for t in teachers)
@@ -15330,6 +15332,8 @@ def users_edit(request: Request, uid: int, full_name:str=Form(...), email:str=Fo
     user=cur.execute("SELECT * FROM users WHERE id=? AND school_id=?",(uid,sid)).fetchone()
     if not user: con.close(); return HTMLResponse("User account not found. <a href='/app/users'>Back</a>",404)
     current_role=str(request.session.get("role") or "")
+    if str(user["role"] or "")=="registrar" and current_role!="school_admin":
+        con.close(); return HTMLResponse("Registrar accounts can only be managed by the School Admin. <a href='/app/users'>Back</a>",403)
     if str(user["role"] or "")=="school_admin": con.close(); return HTMLResponse("School Admin accounts can only be edited by the Super Admin. <a href='/app/users'>Back</a>",403)
     if role not in allowed: con.close(); return HTMLResponse("Invalid role. <a href='/app/users'>Back</a>",400)
     email_v=email.strip().lower()
@@ -15385,6 +15389,9 @@ def users_reset_password(request: Request, uid: int):
     if not user:
         con.close()
         return HTMLResponse("User account not found.", 404)
+    if str(user["role"] or "")=="registrar" and str(request.session.get("role") or "")!="school_admin":
+        con.close()
+        return HTMLResponse("Registrar passwords can only be reset by the School Admin.",403)
     from app.main import hash_password
     temporary = "Reset@" + secrets.token_urlsafe(9)
     cur.execute("UPDATE users SET password=?,must_change_password=1,temporary_password=NULL WHERE id=? AND school_id=?", (hash_password(temporary), uid, sid))
@@ -15405,6 +15412,8 @@ def users_delete(request: Request, uid: int):
     user=cur.execute("SELECT id,role,email,full_name FROM users WHERE id=? AND school_id=?",(uid,sid)).fetchone()
     if not user: con.close(); return HTMLResponse("User account not found. <a href='/app/users'>Back</a>",404)
     current_role=str(request.session.get("role") or "")
+    if str(user["role"] or "")=="registrar" and current_role!="school_admin":
+        con.close(); return HTMLResponse("Registrar accounts can only be managed by the School Admin. <a href='/app/users'>Back</a>",403)
     if str(user["role"] or "")=="school_admin":
         con.close(); return HTMLResponse("School Admin accounts can only be deleted by the Super Admin. <a href='/app/users'>Back</a>",403)
     if int(uid)==int(request.session.get("user_id") or 0):
