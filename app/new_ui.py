@@ -15422,13 +15422,13 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
         staff_portal_roles=("teacher","accountant","ict_officer","support_staff","hr_officer","librarian")
         if role in staff_portal_roles or role == "registrar":
             if not email_v:
-                return HTMLResponse("The selected teacher must have an email address before a teacher account can be created. Please add the email in Teachers Records and try again. <a href='/app/users'>Back</a>",400)
+                return HTMLResponse("The selected staff member must have an email address before an account can be created. Please add the email in Teachers Records and try again. <a href='/app/users'>Back</a>",400)
             existing_email_account=cur.execute(
                 "SELECT id FROM users WHERE lower(username)=? OR (school_id=? AND lower(email)=?) LIMIT 1",
                 (email_v,sid,email_v)
             ).fetchone()
             if existing_email_account:
-                return HTMLResponse("A user account already exists for this teacher email. Please edit the existing account instead of creating another one. <a href='/app/users'>Back</a>",400)
+                return HTMLResponse("A user account already exists for this staff email. Please edit the existing account instead of creating another one. <a href='/app/users'>Back</a>",400)
 
         class_ids=[int(x) for x in str(class_ids_csv or "").split(",") if x.strip().isdigit()]
         subject_ids=[int(x) for x in str(subject_ids_csv or "").split(",") if x.strip().isdigit()]
