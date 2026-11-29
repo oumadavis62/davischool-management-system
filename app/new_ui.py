@@ -2998,6 +2998,44 @@ def student_edit_page(request: Request,student_id:int,modal:int=0):
     return HTMLResponse(body) if modal else _school_page(request,"Edit Student",body)
 
 @router.post("/app/students/edit/{student_id}")
+def _delete_linked_student_portal_accounts(cur, school_id, student_id, include_student=True, include_parent=True):
+    """Remove learner/guardian login accounts in the caller's database transaction."""
+    _ensure_user_account_columns(cur)
+    user_ids = set()
+    roles = (["student"] if include_student else []) + (["parent"] if include_parent else [])
+    if roles:
+        placeholders = ",".join("?" for _ in roles)
+        rows = cur.execute("SELECT id FROM users WHERE school_id=? AND student_id=? AND lower(role) IN (%s)" % placeholders, [school_id, student_id] + roles).fetchall()
+        user_ids.update(int(row["id"]) for row in rows)
+    if include_parent:
+        try:
+            rows = cur.execute("SELECT l.user_id FROM parent_student_links l JOIN users u ON u.id=l.user_id AND u.school_id=l.school_id WHERE l.school_id=? AND l.student_id=? AND lower(u.role)='parent'", (school_id, student_id)).fetchall()
+            user_ids.update(int(row["user_id"]) for row in rows if row["user_id"] is not None)
+        except Exception:
+            pass
+    for linked_uid in user_ids:
+        for table in ("parent_messages", "parent_access_credentials"):
+            try:
+                cur.execute("DELETE FROM %s WHERE school_id=? AND user_id=?" % table, (school_id, linked_uid))
+            except Exception:
+                pass
+        cur.execute("DELETE FROM users WHERE id=? AND school_id=?", (linked_uid, school_id))
+    return len(user_ids)
+
+
+def _delete_linked_staff_portal_accounts(cur, school_id, teacher_id, teacher_email=""):
+    """Remove all school logins attached to a staff profile, including legacy email links."""
+    _ensure_user_account_columns(cur)
+    rows = cur.execute("SELECT id FROM users WHERE school_id=? AND teacher_id=?", (school_id, teacher_id)).fetchall()
+    user_ids = {int(row["id"]) for row in rows}
+    if teacher_email:
+        rows = cur.execute("SELECT id FROM users WHERE school_id=? AND lower(role) IN ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer') AND (lower(email)=lower(?) OR lower(username)=lower(?))", (school_id, teacher_email, teacher_email)).fetchall()
+        user_ids.update(int(row["id"]) for row in rows)
+    for linked_uid in user_ids:
+        cur.execute("DELETE FROM users WHERE id=? AND school_id=?", (linked_uid, school_id))
+    return len(user_ids)
+
+
 def student_edit(request: Request,student_id:int,admission_no:str=Form(...),name:str=Form(...),assessment_no:str=Form(""),class_id:str=Form(""),gender:str=Form(""),parent_name:str=Form(""),parent_phone:str=Form(""),status:str=Form("active"),modal:int=0):
     sid=_school_session(request)
     if not sid:return RedirectResponse("/",303)
@@ -3044,6 +3082,9 @@ def student_edit(request: Request,student_id:int,admission_no:str=Form(...),name
                     pass
             cur.execute("DELETE FROM users WHERE id=? AND school_id=? AND lower(role)='parent'",(parent_uid,sid))
     cur.execute("UPDATE students SET admission_no=?,assessment_no=?,name=?,class_id=?,gender=?,parent_name=?,parent_phone=?,stream=?,status=? WHERE id=? AND school_id=?",(admission,assessment_no.strip(),name.strip(),cid,gender.strip(),parent_name.strip(),parent_phone.strip(),class_stream,new_status,student_id,sid))
+    # Clearing both guardian fields removes the guardian login while preserving the learner.
+    if not str(parent_name or "").strip() and not str(parent_phone or "").strip():
+        _delete_linked_student_portal_accounts(cur, sid, student_id, include_student=False, include_parent=True)
     if (old_class or None)!=(cid or None):
         now=datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%Y-%m-%d %H:%M:%S")
         entry_year_row = cur.execute(
@@ -3153,6 +3194,8 @@ def student_delete(request: Request, student_id: int):
                     409
                 )
 
+        # Remove the learner's own portal login; the existing cleanup below revokes linked parent logins.
+        _delete_linked_student_portal_accounts(cur, sid, student_id, include_student=True, include_parent=False)
         # Remove learner-linked data and revoke the associated parent portal account.
         cleanup_tables = (
             "parent_student_links", "parent_access_credentials", "parent_messages",
@@ -3783,16 +3826,8 @@ def staff_delete(request: Request, teacher_id: int, modal: int = Form(0)):
         return HTMLResponse("Staff member not found.", 404)
     staff_name = str(staff["name"] or "Unnamed staff member")
     try:
-        # Revoke the linked teacher login before deleting the staff record.
-        teacher_email=str(staff["email"] or "").strip().lower()
-        user_cols={str(r["name"]).lower() for r in cur.execute("PRAGMA table_info(users)").fetchall()}
-        if {"id","school_id","role","teacher_id"}.issubset(user_cols):
-            if teacher_email and "email" in user_cols:
-                cur.execute("DELETE FROM users WHERE school_id=? AND lower(role)='teacher' AND (teacher_id=? OR lower(email)=?)",(sid,teacher_id,teacher_email))
-            else:
-                cur.execute("DELETE FROM users WHERE school_id=? AND lower(role)='teacher' AND teacher_id=?",(sid,teacher_id))
-        elif teacher_email and {"id","school_id","role","email"}.issubset(user_cols):
-            cur.execute("DELETE FROM users WHERE school_id=? AND lower(role)='teacher' AND lower(email)=?",(sid,teacher_email))
+        # Revoke every login attached to this staff profile before deleting the record.
+        _delete_linked_staff_portal_accounts(cur, sid, teacher_id, str(staff["email"] or "").strip())
         cur.execute("DELETE FROM teachers WHERE id=? AND school_id=?", (teacher_id, sid))
         _audit(cur, sid, request, "STAFF_DELETE", f"Deleted staff member {staff_name} ({teacher_id}) and revoked linked account")
         con.commit()
