@@ -13,6 +13,7 @@ import psycopg
 from psycopg_pool import ConnectionPool
 from urllib.parse import urlsplit, urlunsplit
 from contextvars import ContextVar
+from functools import wraps
 
 
 class CompatRow(dict):
@@ -232,6 +233,41 @@ def _track_request_connection(connection):
         active.append(connection)
     return connection
 
+
+# Startup schema initializers run outside HTTP request middleware. Track their
+# leases separately so an exception halfway through DDL always returns the
+# connection to the pool (and rolls back the incomplete transaction).
+_initialization_connections: ContextVar[list | None] = ContextVar(
+    "davischool_initialization_database_connections", default=None
+)
+
+
+def release_database_connections(function):
+    """Release every pooled connection acquired by a schema initializer."""
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        connections = []
+        token = _initialization_connections.set(connections)
+        try:
+            return function(*args, **kwargs)
+        finally:
+            _initialization_connections.reset(token)
+            seen = set()
+            for connection in reversed(connections):
+                identity = id(connection)
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                try:
+                    connection.close()
+                except Exception as exc:
+                    print(
+                        "DAVISCHOOL_INIT_DB_CLEANUP_WARNING:",
+                        type(exc).__name__,
+                        flush=True,
+                    )
+    return wrapped
+
 _database_guard_checked = set()
 
 
@@ -416,6 +452,9 @@ class CompatConnection:
                     pass
             raise
         _track_request_connection(self)
+        initialization_connections = _initialization_connections.get()
+        if initialization_connections is not None:
+            initialization_connections.append(self)
 
     @property
     def row_factory(self):
