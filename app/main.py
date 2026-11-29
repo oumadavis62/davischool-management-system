@@ -1577,7 +1577,7 @@ def dashboard(request: Request):
 def manage_schools(request: Request, success: str = "", pending_id: str = "", new_pass: str = "", school_email: str = "", school_name: str = "", message: str = ""):
     if request.session.get("role")!= "super_admin": return RedirectResponse("/school/dashboard")
     name = request.session.get("name","Davis Ouma"); email = request.session.get("email","oumadavis62@gmail.com"); initials = "".join([p[0] for p in name.split()][:2]).upper()
-    con = get_db(); cur = con.cursor(); cur.execute("SELECT * FROM schools WHERE lower(COALESCE(email,''))<>? ORDER BY id DESC", ("portal-demo@davischool.invalid",)); schools = cur.fetchall(); cur.execute("SELECT * FROM users WHERE role IN ('school_admin','registrar') ORDER BY id"); users = cur.fetchall(); cur.execute("""SELECT u.id,u.full_name,u.email,u.username,u.school_id,u.teacher_id,s.name AS school_name,t.name AS teacher_name,t.phone AS teacher_phone,t.role AS teacher_role FROM users u LEFT JOIN schools s ON s.id=u.school_id LEFT JOIN teachers t ON t.id=u.teacher_id WHERE lower(COALESCE(u.role,''))='registrar' ORDER BY u.id DESC"""); registrars = cur.fetchall(); cur.execute("""SELECT p.* FROM pending_schools p
+    con = get_db(); cur = con.cursor(); cur.execute("SELECT * FROM schools WHERE lower(COALESCE(email,''))<>? ORDER BY id DESC", ("portal-demo@davischool.invalid",)); schools = cur.fetchall(); cur.execute("SELECT * FROM users WHERE role='school_admin' ORDER BY id"); users = cur.fetchall(); cur.execute("""SELECT p.* FROM pending_schools p
                    WHERE NOT EXISTS (SELECT 1 FROM system_audit a
                      WHERE a.action='SCHOOL_DELETE'
                        AND lower(trim(COALESCE(p.name,''))) =
@@ -1619,10 +1619,6 @@ def manage_schools(request: Request, success: str = "", pending_id: str = "", ne
         school_name_js=str(s["name"] or "this school").replace("\\","\\\\").replace("'","\\'")
         rows.append(f"""<tr style='border-bottom:1px solid #f1f5f9'><td style='padding:12px 10px'><div style='font-weight:700'>ð« {s['name']}</div><div style='font-size:10px;color:#64748b'>{s['school_type'] or 'School'} Â· ð {s['code']}</div></td><td style='padding:12px 10px;font-size:12px'>{s['phone'] or ''}</td><td style='padding:12px 10px;font-size:11px'>{s['email']}</td><td style='padding:12px 10px;font-size:12px'>{s['location']}</td><td style='padding:12px 10px;font-size:11px'>{admin_email}<div style='font-size:10px;color:#647b68'>{('Active' if str(admin['status'] or 'active').lower() in ('active','enabled') else 'Inactive') if admin and 'status' in admin.keys() else ('Account linked' if admin else 'No account')}</div></td><td style='padding:12px 10px;font-size:11px;color:#647b68'>{last_activity_by_school.get(sid) or 'No audit activity'}</td><td style='padding:12px 10px;font-size:12px'><button type='button' onclick='viewSchoolPassword({sid})' title='View password' style='border:0;background:#eff6ff;color:#1d4ed8;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:15px'>ðï¸</button></td><td style='padding:12px 10px'><form method='post' action='/schools/status/{sid}' style='display:inline' onsubmit="return confirm('Change the account status for {school_name_js}?')"><button type='submit' style='border:0;background:{status_bg};color:{status_fg};border-radius:7px;padding:6px 9px;cursor:pointer;font-size:11px;font-weight:800'>{status_text}</button></form></td><td style='padding:12px 10px;white-space:nowrap'><a href='/schools/profile/{sid}' style='background:#dcf0dc;color:#14532d;padding:6px 9px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700'>Profile</a> <a href='/schools/edit/{sid}' onclick="return confirm('Open edit screen for {school_name_js}?')" style='background:#e0f2fe;color:#075985;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700'>âï¸ Edit</a><form method='post' action='/schools/delete/{sid}' style='display:inline' onsubmit="return confirm('Delete {school_name_js} and its school administrator account? This cannot be undone.')"><button type='submit' style='border:0;background:#fee2e2;color:#991b1b;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700;cursor:pointer'>ðï¸</button></form></td></tr>""")
     rows="".join(rows) or "<tr><td colspan='9' style='padding:40px;text-align:center'>No schools</td></tr>"
-    registrar_rows=[]
-    for rr in registrars:
-        registrar_rows.append(f"""<tr style='border-bottom:1px solid #f1f5f9'><td style='padding:11px 10px;font-weight:700'>{str(rr['teacher_name'] or rr['full_name'] or 'Registrar')}</td><td style='padding:11px 10px'>{str(rr['email'] or '')}<div style='font-size:10px;color:#64748b'>{str(rr['username'] or '')}</div></td><td style='padding:11px 10px'>{str(rr['school_name'] or 'â')}</td><td style='padding:11px 10px'>{str(rr['teacher_phone'] or 'â')}</td><td style='padding:11px 10px'>{str(rr['teacher_role'] or 'Registrar')}</td><td style='padding:11px 10px;white-space:nowrap'><a href='/registrars/edit/{int(rr["id"])}' style='background:#e0f2fe;color:#075985;padding:6px 9px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700'>âï¸ Edit</a> <form method='post' action='/registrars/delete/{int(rr["id"])}' style='display:inline' onsubmit="return confirm('Delete this Registrar account from the school? This cannot be undone.')"><button type='submit' style='border:0;background:#fee2e2;color:#991b1b;padding:6px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer'>ðï¸ Delete</button></form></td></tr>""")
-    registrar_rows="".join(registrar_rows) or "<tr><td colspan='6' style='padding:30px;text-align:center;color:#94a3b8'>No registrar accounts yet.</td></tr>"
     pending_rows = "".join([f"""<tr style='border-bottom:1px solid #f1f5f9'><td style='padding:10px;font-weight:700'>{ps["name"]}</td><td>{ps["email"]}</td><td>{ps["school_type"]}</td><td>{ps["timestamp"]}</td><td><a href='/schools/manage?success=code_sent&pending_id={ps["id"]}' style='background:#dcf0dc;color:#14532d;padding:6px 9px;border-radius:7px;text-decoration:none;font-size:11px;font-weight:700'>Continue verification</a></td></tr>""" for ps in pending_schools]) or "<tr><td colspan='5' style='padding:24px;text-align:center;color:#94a3b8'>No pending school registrations.</td></tr>"
     
     return HTMLResponse(f"""<html><head><meta name='viewport' content='width=device-width, initial-scale=1'><style>body{{margin:0;font-family:Arial;background:#f1f8f1;color:#203126}}.card{{background:white;border:1px solid #dce9dc;border-radius:16px;padding:18px}}input,select{{width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;margin:6px 0;font-size:13px}}</style><style>
@@ -1651,12 +1647,12 @@ async function viewSchoolPassword(id){{
 <button type='button' class='manage-school-tab active' data-tab='register'>Register School</button>
 <button type='button' class='manage-school-tab' data-tab='schools'>Registered Schools</button>
 <button type='button' class='manage-school-tab' data-tab='pending'>Pending Registrations</button>
-<button type='button' class='manage-school-tab' data-tab='registrars'>Registrars</button>
+
 </div>
-<div class='card manage-school-panel' id='manage-panel-register' style='height:fit-content'><div style='font-weight:800;font-size:15px'>â Register New School</div><div style='font-size:12px;color:#64748b;margin:6px 0 10px'>Create the school and its administrator account immediately. Email verification is deferred.</div><form method='post' action='/register-school' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px'><input name='school_name' required placeholder='ð« School Name *'><input name='school_email' required type='email' placeholder='ð§ Admin Email *'><input name='location' required placeholder='ð Location *'><input name='phone' required placeholder='ð± Phone *'><input name='principal' required placeholder='ð¤ Principal *'><select name='role' required><option value='school_admin'>School Admin</option><option value='registrar'>Registrar</option></select><select name='school_type' required><option>Primary</option><option>Junior School</option><option>Primary & Junior School</option><option>Senior School</option><option>Tertiary/College</option><option>University</option></select><button style='grid-column:1/-1;width:100%;background:#0b3d91;color:white;padding:12px;border:none;border-radius:10px;margin-top:4px'>ï¼ Register School</button></form></div><div><div class='card manage-school-panel' id='manage-panel-schools'>{popup}<div style='font-weight:800'>ð Registered Schools ({len(schools)})</div><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0'><input id='schoolSearch' type='search' placeholder='Search school, code, location, email...' oninput='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><select id='schoolStatusFilter' onchange='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><option value='all'>All account statuses</option><option value='active'>Active</option><option value='suspended'>Suspended</option></select><select id='schoolTypeFilter' onchange='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><option value='all'>All school levels</option><option>Primary</option><option>Junior School</option><option>Primary & Junior School</option><option>Senior School</option><option>Tertiary/College</option><option>University</option></select></div><div id='schoolFilterCount' style='font-size:11px;color:#647b68;margin-bottom:8px'>Showing all registered schools</div><div style='overflow:auto;max-height:65vh;border:1px solid #f1f5f9;border-radius:10px;margin-top:10px'><table style='width:100%;border-collapse:collapse;font-size:13px'><thead style='position:sticky;top:0;background:#f8fafc'><tr style='text-align:left;font-size:11px'><th style='padding:10px'>School</th><th>Contact</th><th>Email</th><th>Location</th><th>Admin Account</th><th>Last Activity</th><th>Password</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows}</tbody></table></div><a href='/dashboard' style='margin-top:14px;display:inline-block;padding:10px 16px;background:white;border:1px solid #e2e8f0;border-radius:10px;text-decoration:none;color:#0b3d91;font-weight:700;font-size:12px'>â¬ï¸ Back</a></div><div class='card manage-school-panel' id='manage-panel-pending' style='margin-top:16px'><div id='pending-schools'><div style='font-weight:800;font-size:15px'>â³ Pending School Registrations ({len(pending_schools)})</div><div style='font-size:12px;color:#64748b;margin-top:4px'>Registrations awaiting verification before a school account is created.</div><div style='overflow:auto;margin-top:10px;border:1px solid #f1f5f9;border-radius:10px'><table style='width:100%;border-collapse:collapse;font-size:13px'><thead style='background:#f8fafc;text-align:left;font-size:11px'><tr><th style='padding:10px'>School</th><th>Email</th><th>School Level</th><th>Submitted</th><th>Action</th></tr></thead><tbody>{pending_rows}</tbody></table></div></div></div><div class='card manage-school-panel' id='manage-panel-registrars' style='margin-top:16px'><div style='font-weight:800;font-size:15px'>ð©âð¼ Registrars</div><div style='font-size:12px;color:#64748b;margin-top:4px'>Registrar accounts across all schools. Registrar details are linked to the teacher record whenever the account was created from a teacher profile.</div><div style='overflow:auto;margin-top:10px;border:1px solid #f1f5f9;border-radius:10px'><table style='width:100%;border-collapse:collapse;font-size:13px'><thead style='background:#f8fafc;text-align:left;font-size:11px'><tr><th style='padding:10px'>Registrar</th><th>Email / Username</th><th>School</th><th>Phone</th><th>Teacher Role</th><th>Action</th></tr></thead><tbody>{registrar_rows}</tbody></table></div></div></div></div><script>
+<div class='card manage-school-panel' id='manage-panel-register' style='height:fit-content'><div style='font-weight:800;font-size:15px'>â Register New School</div><div style='font-size:12px;color:#64748b;margin:6px 0 10px'>Create the school and its administrator account immediately. Email verification is deferred.</div><form method='post' action='/register-school' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px'><input name='school_name' required placeholder='ð« School Name *'><input name='school_email' required type='email' placeholder='ð§ Admin Email *'><input name='location' required placeholder='ð Location *'><input name='phone' required placeholder='ð± Phone *'><input name='principal' required placeholder='ð¤ Principal *'><select name='school_type' required><option>Primary</option><option>Junior School</option><option>Primary & Junior School</option><option>Senior School</option><option>Tertiary/College</option><option>University</option></select><button style='grid-column:1/-1;width:100%;background:#0b3d91;color:white;padding:12px;border:none;border-radius:10px;margin-top:4px'>ï¼ Register School</button></form></div><div><div class='card manage-school-panel' id='manage-panel-schools'>{popup}<div style='font-weight:800'>ð Registered Schools ({len(schools)})</div><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0'><input id='schoolSearch' type='search' placeholder='Search school, code, location, email...' oninput='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><select id='schoolStatusFilter' onchange='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><option value='all'>All account statuses</option><option value='active'>Active</option><option value='suspended'>Suspended</option></select><select id='schoolTypeFilter' onchange='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><option value='all'>All school levels</option><option>Primary</option><option>Junior School</option><option>Primary & Junior School</option><option>Senior School</option><option>Tertiary/College</option><option>University</option></select></div><div id='schoolFilterCount' style='font-size:11px;color:#647b68;margin-bottom:8px'>Showing all registered schools</div><div style='overflow:auto;max-height:65vh;border:1px solid #f1f5f9;border-radius:10px;margin-top:10px'><table style='width:100%;border-collapse:collapse;font-size:13px'><thead style='position:sticky;top:0;background:#f8fafc'><tr style='text-align:left;font-size:11px'><th style='padding:10px'>School</th><th>Contact</th><th>Email</th><th>Location</th><th>Admin Account</th><th>Last Activity</th><th>Password</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows}</tbody></table></div><a href='/dashboard' style='margin-top:14px;display:inline-block;padding:10px 16px;background:white;border:1px solid #e2e8f0;border-radius:10px;text-decoration:none;color:#0b3d91;font-weight:700;font-size:12px'>â¬ï¸ Back</a></div><div class='card manage-school-panel' id='manage-panel-pending' style='margin-top:16px'><div id='pending-schools'><div style='font-weight:800;font-size:15px'>â³ Pending School Registrations ({len(pending_schools)})</div><div style='font-size:12px;color:#64748b;margin-top:4px'>Registrations awaiting verification before a school account is created.</div><div style='overflow:auto;margin-top:10px;border:1px solid #f1f5f9;border-radius:10px'><table style='width:100%;border-collapse:collapse;font-size:13px'><thead style='background:#f8fafc;text-align:left;font-size:11px'><tr><th style='padding:10px'>School</th><th>Email</th><th>School Level</th><th>Submitted</th><th>Action</th></tr></thead><tbody>{pending_rows}</tbody></table></div></div></div></div></div><script>
 (function(){{
  const tabs=Array.from(document.querySelectorAll('.manage-school-tab'));
- const panels={{register:document.getElementById('manage-panel-register'),schools:document.getElementById('manage-panel-schools'),pending:document.getElementById('manage-panel-pending'),registrars:document.getElementById('manage-panel-registrars')}};
+ const panels={{register:document.getElementById('manage-panel-register'),schools:document.getElementById('manage-panel-schools'),pending:document.getElementById('manage-panel-pending')}};
  function activate(name){{
    tabs.forEach(t=>{{const on=t.dataset.tab===name;t.classList.toggle('active',on);t.setAttribute('aria-selected',on?'true':'false');}});
    Object.entries(panels).forEach(([key,p])=>{{if(p)p.style.display=key===name?'':'none';}});
@@ -1678,12 +1674,12 @@ def register_school(request: Request, school_name: str = Form(...), school_email
     location_clean = str(location or "").strip()
     phone_clean = str(phone or "").strip()
     principal_clean = str(principal or "").strip()
-    role_clean = str(role or "school_admin").strip().lower()
+    role_clean = "school_admin"
     school_type_clean = str(school_type or "Primary").strip()
 
     if not all((school_name_clean, email_clean, location_clean, phone_clean, principal_clean)):
         return RedirectResponse("/schools/manage?success=register_error&message=Please%20complete%20all%20required%20fields", status_code=303)
-    if role_clean not in {"school_admin", "registrar"}:
+    if role_clean != "school_admin":
         return RedirectResponse("/schools/manage?success=register_error&message=Invalid%20account%20role", status_code=303)
 
     con = get_db()
@@ -1794,9 +1790,7 @@ def verify_school_code(request: Request, pending_id: str = Form(...), auth_code:
         )
         school_id = cur.lastrowid
 
-        account_role = str(pending["role"] or "school_admin").strip().lower() if "role" in pending.keys() else "school_admin"
-        if account_role not in {"school_admin", "registrar"}:
-            account_role = "school_admin"
+        account_role = "school_admin"
         cur.execute(
             "INSERT INTO users (email,password,role,full_name,school_id,credential_secret) VALUES (?,?,?,?,?,?)",
             (
@@ -1869,7 +1863,7 @@ def school_profile(sid: int, request: Request):
     if not school:
         con.close()
         return RedirectResponse("/schools/manage", status_code=303)
-    users = cur.execute("SELECT full_name,email,username,role FROM users WHERE school_id=? AND lower(COALESCE(role,'')) IN ('school_admin','registrar') ORDER BY id", (sid,)).fetchall()
+    users = cur.execute("SELECT full_name,email,username,role FROM users WHERE school_id=? AND lower(COALESCE(role,''))='school_admin' ORDER BY id", (sid,)).fetchall()
     counts = {}
     for table in ("students", "teachers", "classes", "subjects", "exams"):
         try:
@@ -1890,7 +1884,7 @@ def school_profile(sid: int, request: Request):
     con.close()
     safe = lambda v: str(v or "â").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace('"',"&quot;").replace("'","&#39;")
     active = str(school["status"] or "active").lower() in ("active", "enabled")
-    user_rows = "".join("<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(safe(u["full_name"]), safe(u["email"]), safe(u["username"]), safe(u["role"])) for u in users) or "<tr><td colspan='4'>No School Admin or Registrar accounts found.</td></tr>"
+    user_rows = "".join("<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(safe(u["full_name"]), safe(u["email"]), safe(u["username"]), safe(u["role"])) for u in users) or "<tr><td colspan='4'>No School Admin account found.</td></tr>"
     stats = "".join("<div class='stat'><span>{}</span><b>{:,}</b></div>".format(label, counts[key]) for key, label in (("students","Learners"),("teachers","Staff"),("classes","Classes"),("subjects","Subjects"),("exams","Exams")))
     name = request.session.get("name", "Super Administrator")
     initials = "".join(p[0] for p in name.split()[:2]).upper()
@@ -2024,50 +2018,15 @@ def update_school(sid: int, request: Request, school_name: str = Form(...), scho
 
 @app.get("/registrars/edit/{uid}", response_class=HTMLResponse)
 def edit_registrar(uid: int, request: Request):
-    if request.session.get("role") != "super_admin":
-        return RedirectResponse("/",303)
-    con=get_db(); cur=con.cursor()
-    user=cur.execute("""SELECT u.*,s.name school_name,t.name teacher_name,t.email teacher_email,t.phone teacher_phone,t.role teacher_role
-                        FROM users u
-                        LEFT JOIN schools s ON s.id=u.school_id
-                        LEFT JOIN teachers t ON t.id=u.teacher_id AND t.school_id=u.school_id
-                        WHERE u.id=? AND lower(COALESCE(u.role,''))='registrar'""",(uid,)).fetchone()
-    con.close()
-    if not user: return RedirectResponse("/schools/manage",303)
-    def esc(v): return str(v or "").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace('"',"&quot;").replace("'","&#39;")
-    page=f"""<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Edit Registrar Â· Mabale_ICT</title><style>body{{margin:0;font-family:Arial;background:#f8fafc;color:#172033}}.wrap{{max-width:760px;margin:30px auto;padding:16px}}.card{{background:white;border:1px solid #e2e8f0;border-radius:18px;padding:24px}}label{{display:block;font-size:12px;font-weight:800;margin:12px 0 5px;color:#475569}}input,select{{width:100%;box-sizing:border-box;padding:12px;border:1px solid #dbe2e8;border-radius:10px}}.grid{{display:grid;grid-template-columns:1fr 1fr;gap:12px}}button,a{{display:inline-block;padding:12px 18px;border-radius:10px;font-weight:800;text-decoration:none}}button{{border:0;background:#0b3d91;color:white;cursor:pointer}}a{{border:1px solid #e2e8f0;color:#0b3d91;background:white}}.muted{{color:#64748b;font-size:13px}}@media(max-width:650px){{.grid{{grid-template-columns:1fr}}}}</style></head><body><div class='wrap'><div class='card'><h1 style='margin-top:0'>âï¸ Edit Registrar</h1><div class='muted'>Super Admin only. Changes made here are immediately reflected on the Registrar account in the linked school.</div><div style='margin-top:10px;padding:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px'><b>School:</b> {esc(user["school_name"] or "â")}</div><form method='post' action='/registrars/edit/{uid}' onsubmit="return confirm('Save these Registrar changes?')"><div class='grid'><div><label>Registrar Name</label><input name='full_name' required value='{esc(user["full_name"])}'></div><div><label>Email / Username</label><input name='email' type='email' required value='{esc(user["email"] or user["username"] or "")}'></div><div><label>Teacher Name</label><input name='teacher_name' value='{esc(user["teacher_name"])}'></div><div><label>Teacher Email</label><input name='teacher_email' type='email' value='{esc(user["teacher_email"])}'></div><div><label>Phone</label><input name='teacher_phone' value='{esc(user["teacher_phone"])}'></div><div><label>Teacher Role</label><input name='teacher_role' value='{esc(user["teacher_role"] or "Registrar")}'></div></div><label>New Password (optional)</label><input name='new_password' type='password' minlength='8' placeholder='Leave blank to keep current password'><div style='display:flex;gap:10px;justify-content:flex-end;margin-top:20px'><a href='/schools/manage'>Cancel</a><button type='submit'>ð¾ Save Changes</button></div></form></div></div></body></html>"""
-    return HTMLResponse(page)
+    return HTMLResponse("Registrar accounts are managed by the School Admin from User Management.", 403)
 
 @app.post("/registrars/edit/{uid}")
-def update_registrar(uid: int, request: Request, full_name: str=Form(...), email: str=Form(...), teacher_name: str=Form(""), teacher_email: str=Form(""), teacher_phone: str=Form(""), teacher_role: str=Form("Registrar"), new_password: str=Form("")):
-    if request.session.get("role") != "super_admin": return RedirectResponse("/",303)
-    email_v=email.strip().lower()
-    if not email_v: return HTMLResponse("Registrar email is required. <a href='/schools/manage'>Back</a>",400)
-    if new_password.strip() and len(new_password.strip())<8: return HTMLResponse("Password must be at least 8 characters. <a href='/schools/manage'>Back</a>",400)
-    con=get_db(); cur=con.cursor()
-    user=cur.execute("SELECT * FROM users WHERE id=? AND lower(COALESCE(role,''))='registrar'",(uid,)).fetchone()
-    if not user: con.close(); return HTMLResponse("Registrar account not found. <a href='/schools/manage'>Back</a>",404)
-    duplicate=cur.execute("SELECT id FROM users WHERE lower(email)=lower(?) AND id<>?",(email_v,uid)).fetchone()
-    if duplicate: con.close(); return HTMLResponse("That email is already in use. <a href='/schools/manage'>Back</a>",409)
-    cur.execute("UPDATE users SET full_name=?,email=? WHERE id=?",(full_name.strip(),email_v,uid))
-    if new_password.strip(): cur.execute("UPDATE users SET password=?,credential_secret=? WHERE id=?",(hash_password(new_password.strip()),encrypt_credential(new_password.strip()),uid))
-    if user["teacher_id"]:
-        teacher=cur.execute("SELECT id FROM teachers WHERE id=? AND school_id=?",(int(user["teacher_id"]),int(user["school_id"]))).fetchone()
-        if teacher: cur.execute("UPDATE teachers SET name=?,email=?,phone=?,role=? WHERE id=? AND school_id=?",(teacher_name.strip() or full_name.strip(),teacher_email.strip(),teacher_phone.strip(),teacher_role.strip() or "Registrar",int(user["teacher_id"]),int(user["school_id"])))
-    ts=datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%Y-%m-%d %H:%M:%S")
-    cur.execute("INSERT INTO system_audit (school_id,user_email,action,details,timestamp) VALUES (?,?,?,?,?)",(int(user["school_id"]),request.session.get("email",""),"REGISTRAR_UPDATE",f"Updated Registrar account {email_v}",ts))
-    con.commit(); con.close(); return RedirectResponse("/schools/manage?success=registrar_updated",303)
+def update_registrar(uid: int, request: Request, full_name: str=Form(""), email: str=Form(""), teacher_name: str=Form(""), teacher_email: str=Form(""), teacher_phone: str=Form(""), teacher_role: str=Form("Registrar"), new_password: str=Form("")):
+    return HTMLResponse("Registrar accounts are managed by the School Admin from User Management.", 403)
 
 @app.post("/registrars/delete/{uid}")
 def delete_registrar(uid: int, request: Request):
-    if request.session.get("role") != "super_admin": return RedirectResponse("/",303)
-    con=get_db(); cur=con.cursor()
-    user=cur.execute("SELECT id,school_id,teacher_id,email,full_name FROM users WHERE id=? AND lower(COALESCE(role,''))='registrar'",(uid,)).fetchone()
-    if not user: con.close(); return RedirectResponse("/schools/manage",303)
-    ts=datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%Y-%m-%d %H:%M:%S")
-    cur.execute("INSERT INTO system_audit (school_id,user_email,action,details,timestamp) VALUES (?,?,?,?,?)",(int(user["school_id"]),request.session.get("email",""),"REGISTRAR_DELETE",f"Deleted Registrar account {user['email']}",ts))
-    cur.execute("DELETE FROM users WHERE id=? AND lower(COALESCE(role,''))='registrar'",(uid,))
-    con.commit(); con.close(); return RedirectResponse("/schools/manage?success=registrar_deleted",303)
+    return HTMLResponse("Registrar accounts are managed by the School Admin from User Management.", 403)
 
 @app.post("/schools/delete/{sid}")
 def delete_school(sid: int, request: Request):
@@ -2933,7 +2892,7 @@ def school_system_settings(sub: str, request: Request):
         for u in users[:100]:
             user_role = str(u["role"] or "")
             creator_role = str(u["created_by_role"] or "")
-            owner_label = "Super Admin" if user_role == "school_admin" or (user_role == "registrar" and creator_role == "super_admin") else ("School Admin" if user_role == "registrar" else "â")
+            owner_label = "Super Admin" if user_role == "school_admin" else ("School Admin" if user_role == "registrar" else "â")
             safe_name = escape(str(u["full_name"] or ""))
             safe_email = escape(str(u["email"] or ""))
             edit_url = f"{base_path}/edit-user/{u['id']}"
@@ -2987,8 +2946,8 @@ def sys_add_user(request: Request, full_name: str = Form(...), email: str = Form
     current_role=str(request.session.get("role") or "")
     if role_v=="school_admin" and current_role!="super_admin":
         return HTMLResponse("Only the Super Admin can create School Admin accounts.",403)
-    if role_v=="registrar" and current_role not in ("school_admin","registrar","super_admin"):
-        return HTMLResponse("Only the School Admin or Super Admin can create Registrar accounts.",403)
+    if role_v=="registrar" and current_role!="school_admin":
+        return HTMLResponse("Only the School Admin can create Registrar accounts.",403)
     full_name_clean=str(full_name or "").strip()
     email_clean=str(email or "").strip()
     if role_v not in allowed or not full_name_clean or not email_clean or "@" not in email_clean:
@@ -3080,12 +3039,9 @@ def sys_del_user(request: Request, uid: int):
     if str(user["role"] or "")=="school_admin" and current_role!="super_admin":
         con.close()
         return HTMLResponse("School Admin accounts can only be managed by the Super Admin. <a href='/school/system-settings/user-management'>Back</a>",403)
-    if str(user["role"] or "")=="registrar" and not (
-        (current_role=="school_admin" and str(user["created_by_role"] or "")=="school_admin") or
-        (current_role=="super_admin" and str(user["created_by_role"] or "")=="super_admin")
-    ):
+    if str(user["role"] or "")=="registrar" and current_role!="school_admin":
         con.close()
-        return HTMLResponse("This Registrar account is managed by its creator and cannot be removed here.",403)
+        return HTMLResponse("Registrar accounts are managed by the School Admin from User Management.",403)
     cur.execute("DELETE FROM users WHERE id=? AND school_id=?",(uid,school_obj["id"]))
     con.commit(); con.close(); return RedirectResponse("/school/system-settings/user-management",303)
 @app.get("/school/system-settings/backup/download")
