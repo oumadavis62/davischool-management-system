@@ -9,6 +9,8 @@ import re
 import os
 import threading
 import atexit
+import functools
+import socket
 import psycopg
 from psycopg_pool import ConnectionPool
 from urllib.parse import urlsplit, urlunsplit
@@ -556,3 +558,53 @@ def acquire_schema_migration_lock(connection) -> None:
 
 def connect(database_url: str, **kwargs) -> CompatConnection:
     return CompatConnection(database_url, **kwargs)
+
+
+def release_database_connections(function):
+    """Ensure connections acquired by a startup/database task are returned.
+
+    Request handlers are cleaned by RequestDatabaseConnectionMiddleware.
+    Startup schema initializers run outside HTTP requests, so give each wrapped
+    task its own connection scope and close every connection on all exits.
+    """
+    @functools.wraps(function)
+    def wrapped(*args, **kwargs):
+        token = _request_connections.set([])
+        try:
+            return function(*args, **kwargs)
+        finally:
+            connections = _request_connections.get() or []
+            _request_connections.reset(token)
+            seen = set()
+            for connection in reversed(connections):
+                if id(connection) in seen:
+                    continue
+                seen.add(id(connection))
+                try:
+                    connection.close()
+                except Exception as exc:
+                    print(
+                        "DAVISCHOOL_STARTUP_DB_CLEANUP_WARNING:",
+                        type(exc).__name__,
+                        flush=True,
+                    )
+    return wrapped
+
+
+def check_database_dns() -> None:
+    """Resolve the configured database host before opening a pool connection."""
+    database_url = os.environ.get("DATABASE_URL", "").strip()
+    if not database_url:
+        return
+    try:
+        parsed = urlsplit(database_url)
+        host = parsed.hostname
+        if not host:
+            return
+        port = parsed.port or (5432 if parsed.scheme in {"postgres", "postgresql"} else None)
+        socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(
+            "Database host DNS lookup failed; refusing to start database "
+            "initialization until the configured host can be resolved."
+        ) from exc
