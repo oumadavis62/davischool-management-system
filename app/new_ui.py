@@ -1546,6 +1546,7 @@ document.addEventListener('submit',function(event){{
   if(window.__daviDashboardAjaxNav)return;
   window.__daviDashboardAjaxNav=true;
   var busy=false;
+  var queuedNavigation=null;
   var pageCache=new Map();
   var pagePending=new Map();
   var maxCachedPages=22;
@@ -1656,7 +1657,7 @@ document.addEventListener('submit',function(event){{
     }}
   }}
   async function loadPage(destination,addHistory){{
-    if(busy)return;
+    if(busy){{queuedNavigation={{destination:destination,addHistory:!!addHistory}};return;}}
     busy=true;
     document.body.setAttribute('aria-busy','true');
     try{{
@@ -1725,10 +1726,12 @@ document.addEventListener('submit',function(event){{
       restoreDashboardSidebarState();
       scheduleWarm();
     }}catch(error){{
+      queuedNavigation=null;
       location.assign(destination);
     }}finally{{
       busy=false;
       document.body.removeAttribute('aria-busy');
+      if(queuedNavigation){{var next=queuedNavigation;queuedNavigation=null;loadPage(next.destination,next.addHistory);}}
     }}
   }}
   document.addEventListener('click',function(event){{
