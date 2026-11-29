@@ -492,9 +492,17 @@ class DaviSchoolTabSessionMiddleware:
           }
         } catch (_) {}
       }, true);
+      // A browser back/forward traversal may restore the previous portal
+      // document from the back-forward cache. Keep that restored document
+      // visible immediately instead of forcing a second network/database
+      // round-trip. Same-document history changes still use the renderer or
+      // the normal fallback below.
+      window.__daviRestoredFromBFCache = false;
       window.addEventListener("popstate", function () {
-        // Delegate to the dashboard renderer when present; otherwise request
-        // the restored portal page as a normal document.
+        if (window.__daviRestoredFromBFCache) {
+          window.__daviRestoredFromBFCache = false;
+          return;
+        }
         if (typeof window.__daviAjaxPopstateHandler === "function") {
           window.__daviAjaxPopstateHandler();
         } else {
@@ -502,7 +510,9 @@ class DaviSchoolTabSessionMiddleware:
         }
       });
       window.addEventListener("pageshow", function (event) {
-        if (event.persisted && isManagedPage(location.pathname)) location.reload();
+        if (event.persisted && isManagedPage(location.pathname)) {
+          window.__daviRestoredFromBFCache = true;
+        }
       });
       initialize();
     })();
