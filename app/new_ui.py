@@ -3035,8 +3035,13 @@ def student_edit(request: Request,student_id:int,admission_no:str=Form(...),name
         for parent_uid in parent_user_ids:
             try: cur.execute("DELETE FROM parent_student_links WHERE school_id=? AND user_id=?",(sid,parent_uid))
             except Exception: pass
-            try: cur.execute("DELETE FROM parent_access_credentials WHERE school_id=? AND user_id=?",(sid,parent_uid))
-            except Exception: pass
+            for table in ("parent_access_credentials","parent_messages"):
+                try:
+                    cols={str(r["name"]).lower() for r in cur.execute("PRAGMA table_info(%s)" % table).fetchall()}
+                    if {"school_id","user_id"}.issubset(cols):
+                        cur.execute("DELETE FROM %s WHERE school_id=? AND user_id=?" % table,(sid,parent_uid))
+                except Exception:
+                    pass
             cur.execute("DELETE FROM users WHERE id=? AND school_id=? AND lower(role)='parent'",(parent_uid,sid))
     cur.execute("UPDATE students SET admission_no=?,assessment_no=?,name=?,class_id=?,gender=?,parent_name=?,parent_phone=?,stream=?,status=? WHERE id=? AND school_id=?",(admission,assessment_no.strip(),name.strip(),cid,gender.strip(),parent_name.strip(),parent_phone.strip(),class_stream,new_status,student_id,sid))
     if (old_class or None)!=(cid or None):
@@ -3203,10 +3208,13 @@ def student_delete(request: Request, student_id: int):
                         ).fetchone()
                     # Revoke the parent login as part of deleting the learner.
                     cur.execute("DELETE FROM parent_student_links WHERE school_id=? AND user_id=?",(sid,parent_user_id))
-                    try:
-                        cur.execute("DELETE FROM parent_access_credentials WHERE school_id=? AND user_id=?",(sid,parent_user_id))
-                    except Exception:
-                        pass
+                    for table in ("parent_access_credentials","parent_messages"):
+                        try:
+                            cols={str(r["name"]).lower() for r in cur.execute("PRAGMA table_info(%s)" % table).fetchall()}
+                            if {"school_id","user_id"}.issubset(cols):
+                                cur.execute("DELETE FROM %s WHERE school_id=? AND user_id=?" % table,(sid,parent_user_id))
+                        except Exception:
+                            pass
                     cur.execute("DELETE FROM users WHERE id=? AND school_id=? AND lower(role) IN ('parent','student')",(parent_user_id,sid))
 
         # Remove only admission records explicitly linked to this student.
@@ -15226,7 +15234,7 @@ def users_delete(request: Request, uid: int):
         if str(user["role"] or "").lower()=="parent":
             # Remove all parent-to-learner links and credentials before deleting
             # the parent login, leaving each learner record intact.
-            for table in ("parent_student_links","parent_access_credentials"):
+            for table in ("parent_student_links","parent_access_credentials","parent_messages"):
                 try:
                     cols={str(r["name"]).lower() for r in cur.execute("PRAGMA table_info(%s)" % table).fetchall()}
                     if {"school_id","user_id"}.issubset(cols):
