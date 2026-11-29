@@ -966,11 +966,11 @@ def profile_display_name(value: Any, status: Any = "") -> str:
     """Return the timetable's base name without an internal revision suffix."""
     name = str(value or "")
     # Revision metadata belongs in version control, not in the timetable name.
-    name = re.sub(r"(?:\\s*[·|–—-]\\s*)?Revision(?:\\s+\\d+)?\\s*$", "", name, flags=re.IGNORECASE)
+    name = re.sub(r"(?:\s*[·|–—-]\s*)?Revision(?:\s+\d+)?\s*$", "", name, flags=re.IGNORECASE)
     return name.strip()
 
 
 def revision_display_label(value: Any) -> str:
     """Hide internal revision numbers and use Revised for published version labels."""
-    label = re.sub(r"^Revision\\s+\\d+", "Revised", str(value or ""))
-    return re.sub(r"^Revision\\b", "Revised", label)
+    label = re.sub(r"^Revision\s+\d+", "Revised", str(value or ""))
+    return re.sub(r"^Revision\b", "Revised", label)
