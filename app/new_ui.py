@@ -21235,6 +21235,8 @@ def _admission_ui_enhancements():
         if(mode==='confirm'&&activeForm){const f=activeForm,submitter=activeSubmitter;close();f.dataset.popupConfirmed='1';delete f.dataset.daviSubmitting;f.removeAttribute('aria-busy');f.querySelectorAll('button[aria-busy],button.ds-processing').forEach(button=>{button.removeAttribute('aria-busy');button.classList.remove('ds-processing');});if(submitter&&f.requestSubmit)f.requestSubmit(submitter);else f.submit();return;}
         if(mode==='report'){const f=fields.querySelector('form');if(f)f.submit();return;}
         if(mode==='print'){close();window.print();return;}
+        if(mode==='notice'){close();return;}
+        if(mode==='export'){close();return;}
         filterState.status=fields.querySelector('#adm-popup-status')?.value||'';
         filterState.klass=fields.querySelector('#adm-popup-class')?.value||'';
         applyFilter();close();
@@ -21258,6 +21260,9 @@ def _admission_ui_enhancements():
         bar.innerHTML="<input type='search' aria-label='Search admissions' placeholder='Search student, parent, phone or admission number'><button type='button'>Advanced filters</button><span class='adm-filter-count'></span>";
         const isLettersPage=(page.querySelector('.adm-heading h1')?.innerText||'').trim()==='Admission Letters';
         if(isLettersPage){
+          const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='adm-export-trigger';exportButton.textContent='Export (0 selected)';
+          exportButton.style.cssText='background:#176b3a;color:#fff;border:0;border-radius:9px;padding:10px 14px;font-weight:850;cursor:pointer';
+          bar.insertBefore(exportButton,bar.querySelector('button'));
           const source=document.createElement('select');source.setAttribute('aria-label','Filter by student source');
           source.innerHTML="<option value=''>All student sources</option><option value='admissions'>Admissions</option><option value='students_list'>Students List</option>";
           source.style.cssText='padding:10px 12px;border:1px solid #cbdccb;border-radius:9px;background:#fff;color:#24432d;font-weight:700';
@@ -21265,6 +21270,30 @@ def _admission_ui_enhancements():
         }
         table.parentElement.parentElement.insertBefore(bar,table.parentElement);
         const search=bar.querySelector('input'), count=bar.querySelector('.adm-filter-count'), sourceFilter=bar.querySelector('select');
+        if(isLettersPage){
+          const storageKey='mabale_admission_letter_selection';
+          let selected=new Set();try{selected=new Set(JSON.parse(sessionStorage.getItem(storageKey)||'[]').map(String));}catch(_e){}
+          const boxes=[...table.querySelectorAll('.admission-letter-select')];
+          const updateExport=()=>{exportButton.textContent='Export ('+selected.size+' selected)';sessionStorage.setItem(storageKey,JSON.stringify([...selected]));boxes.forEach(box=>box.checked=selected.has(box.value));};
+          boxes.forEach(box=>box.addEventListener('change',()=>{if(box.checked)selected.add(box.value);else selected.delete(box.value);updateExport();}));
+          const selectAll=document.createElement('input');selectAll.type='checkbox';selectAll.setAttribute('aria-label','Select all eligible letters on this page');selectAll.style.margin='0 5px 0 0';
+          const firstHeader=table.querySelector('thead th');if(firstHeader){firstHeader.textContent='';firstHeader.appendChild(selectAll);selectAll.addEventListener('change',()=>{boxes.forEach(box=>{box.checked=selectAll.checked;if(box.checked)selected.add(box.value);else selected.delete(box.value);});updateExport();});}
+          updateExport();
+          exportButton.addEventListener('click',()=>{
+            if(!selected.size){title.textContent='Export admission letters';desc.textContent='Select at least one learner using the checkboxes in the table.';fields.innerHTML='';apply.textContent='Close';mode='notice';backdrop.classList.add('is-open');return;}
+            mode='export';title.textContent='Export admission letters';desc.textContent=selected.size+' selected learner(s). Choose whether to print or save the combined letters as a PDF.'; 
+            fields.innerHTML="<div style='display:grid;gap:10px'><button type='button' id='adm-bulk-print' class='adm-popup-apply'>Print selected letters</button><button type='button' id='adm-bulk-pdf' class='adm-popup-apply'>Download combined PDF</button><small style='color:#617866'>The PDF option opens the print dialog; choose “Save as PDF” on your device. Each letter is placed on a separate page.</small></div>";
+            apply.textContent='Close';backdrop.classList.add('is-open');
+            const urls=boxes.filter(b=>selected.has(b.value)).map(b=>b.dataset.letterUrl);
+            const openCombined=()=>{
+              const win=window.open('about:blank','_blank');if(!win){alert('Please allow pop-ups to export the selected letters.');return;}
+              win.document.write("<!doctype html><html><head><title>Mabale_ICT Admission Letters</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0}iframe{display:block;width:210mm;height:297mm;border:0;page-break-after:always}iframe:last-child{page-break-after:auto}</style></head><body>"+urls.map(u=>"<iframe src='"+u+"?bulk=1'></iframe>").join('')+"</body></html>");win.document.close();
+              const frames=[...win.document.querySelectorAll('iframe')];let loaded=0;frames.forEach(f=>f.addEventListener('load',()=>{loaded++;if(loaded===frames.length){setTimeout(()=>{frames.forEach(f=>{try{f.contentWindow.document.querySelector('.letter-tools')?.remove();}catch(_e){}});win.focus();win.print();},900);}}));
+            };
+            fields.querySelector('#adm-bulk-print').addEventListener('click',()=>{close();openCombined();});
+            fields.querySelector('#adm-bulk-pdf').addEventListener('click',()=>{close();openCombined();});
+          });
+        }
         applyFilter=()=>{
           const q=search.value.trim().toLowerCase(), source=sourceFilter?.value||'';let visible=0;
           table.querySelectorAll('tbody tr').forEach(row=>{
@@ -21303,7 +21332,7 @@ def _admission_ui_enhancements():
     </script>
     """
 
-def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_decision_actions=True):
+def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_decision_actions=True, letters_mode=False):
     out = []
     for row in rows:
         applicant_id = int(row["id"])
@@ -21345,30 +21374,42 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
                 "onsubmit=\"return confirm('Delete this application? This cannot be undone.');\">"
                 "<button class='reject-btn' type='submit'>Delete</button></form>"
             )
+        selection_cell = (
+            f"<td><input class='admission-letter-select' type='checkbox' value='{applicant_id}' "
+            f"data-letter-url='/app/admission-letters/{applicant_id}' aria-label='Select {escape(str(row['applicant_name'] or ''), quote=True)}'></td>"
+            if letters_mode and not direct_missing else
+            ("<td><span class='letter-missing-note'>Not ready</span></td>" if letters_mode else "")
+        )
         out.append(
             "<tr>"
-            f"<td>{escape(application_ref)}</td><td>{escape(str(row['applicant_name'] or ''))}</td>"
+            + (selection_cell if letters_mode else f"<td>{escape(application_ref)}</td>")
+            + f"<td>{escape(str(row['applicant_name'] or ''))}"
             f"<td>{escape(str(row['parent_name'] or ''))}</td>"
             f"<td>{escape(str(row['parent_phone'] or ''))}</td>"
             f"<td>{escape(class_name)}</td><td>{escape(class_stream)}</td><td><span class='status-pill status-{escape(status_css_class)}'>{escape(status_label)}</span></td>"
             f"<td>{escape(admission_no)}</td><td>{action}</td></tr>"
         )
-    return "".join(out) or "<tr><td colspan='9' class='empty-cell'>No applications found.</td></tr>"
+    return "".join(out) or ("<tr><td colspan='9' class='empty-cell'>No admission letters available.</td></tr>" if letters_mode else "<tr><td colspan='9' class='empty-cell'>No applications found.</td></tr>")
 
 
 def _admission_workspace(request, title, description, rows, show_action=True, allow_edit_delete=True, show_decision_actions=True, pager_html=""):
-    table = _admission_table_html(rows, show_action, allow_edit_delete=allow_edit_delete, show_decision_actions=show_decision_actions)
+    letters_mode = title == "Admission Letters"
+    table = _admission_table_html(rows, show_action, allow_edit_delete=allow_edit_delete, show_decision_actions=show_decision_actions, letters_mode=letters_mode)
+    headers = ("<th>Select</th>" if letters_mode else "<th>Application</th>") + "<th>Applicant</th><th>Parent / Guardian</th><th>Phone</th><th>Applying Class</th><th>Stream</th><th>Status</th><th>Admission No.</th><th>Action</th>"
     body = f"""<div class='page adm-page'>
       <div class='adm-heading'><div><h1>{escape(title)}</h1><p>{escape(description)}</p></div></div>
       <div class='adm-card'><div class='adm-table-wrap'><table class='adm-table'>
-      <thead><tr><th>Application</th><th>Applicant</th><th>Parent / Guardian</th><th>Phone</th><th>Applying Class</th><th>Stream</th><th>Status</th><th>Admission No.</th><th>Action</th></tr></thead>
+      <thead><tr>{headers}</tr></thead>
       <tbody>{table}</tbody></table></div>{pager_html}</div></div>
       <style>
       .adm-page{{max-width:1500px}}.adm-heading{{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}}
       .adm-heading h1{{margin:0;color:#174b2b}}.adm-heading p{{margin:5px 0 0;color:#687c6d;font-size:13px}}
       .adm-card{{background:#fff;border:1px solid #dce9de;border-radius:15px;padding:15px;box-shadow:0 5px 20px #163b2410}}
       .admission-pager{{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 2px 2px;color:#687c6d;font-size:12px}}
-      .admission-pager>div{{display:flex;gap:8px;align-items:center}}.admission-pager .action{{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #d7e5d9;border-radius:8px;background:#f7fbf7;color:#176b3a;font-weight:800;text-decoration:none}}
+      .admission-pager>div{{display:flex;gap:8px;align-items:center}}
+      .adm-table .admission-letter-select{{width:17px;height:17px;accent-color:#176b3a;cursor:pointer}}
+      .adm-export-trigger{{white-space:nowrap}}
+      .adm-page:has(.admission-letter-select) .adm-table{{min-width:980px}}.admission-pager .action{{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #d7e5d9;border-radius:8px;background:#f7fbf7;color:#176b3a;font-weight:800;text-decoration:none}}
       .adm-table-wrap{{overflow:auto}}.adm-table{{width:100%;border-collapse:collapse;min-width:900px}}
       .adm-table th,.adm-table td{{padding:12px 10px;text-align:left;border-bottom:1px solid #e7eee7;font-size:12px}}
       .adm-table th{{background:#f0f7f0;color:#315c3d;font-weight:900;white-space:nowrap}}
@@ -21971,13 +22012,13 @@ def admission_letters_page(request: Request):
               )
             ORDER BY s.id DESC""",(sid,)).fetchall()
         rows = list(application_rows) + list(direct_rows)
-        # Match the Students List register: show 50 learners per page.
+        # Admission Letters uses a compact 30-learner page for bulk selection.
         rows.sort(key=lambda row: (
             str(row["applicant_name"] or "").strip().lower(),
             str(row["admission_no"] or "").strip().lower()
         ))
         total_rows = len(rows)
-        page_size = 50
+        page_size = 30
         try:
             page_num = max(1, int(request.query_params.get("page") or "1"))
         except (TypeError, ValueError):
