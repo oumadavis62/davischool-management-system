@@ -11,7 +11,7 @@ router = APIRouter()
 
 
 def _hr_admin(request):
-    return str(request.session.get("role", "")) in ("school_admin", "registrar", "super_admin")
+    return str(request.session.get("role", "")) in ("school_admin", "registrar", "super_admin", "hr_officer")
 
 
 def _hr_guard(request, permission="staff.view", admin_only=False):
