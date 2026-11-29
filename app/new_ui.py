@@ -1098,7 +1098,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
         # sidebar focused on Finance & Accounts and its existing finance pages;
         # do not expose unrelated dashboard destinations even if extra
         # permissions were previously granted to the accountant role.
-        elif role == "registrar":
+        if role == "registrar":
             # Registrar is a dedicated academic and student-records workspace.
             # Keep this list intentionally separate from School Admin navigation.
             nav_markup = [
