@@ -795,6 +795,25 @@ def init_extended_db():
     except: pass
     try: cur.execute("ALTER TABLE users ADD COLUMN teacher_id INTEGER")
     except: pass
+    # Keep login-related account fields ready before the first sign-in. These
+    # additive checks belong to startup migration, never to the login request.
+    cur.execute("SELECT * FROM users LIMIT 0")
+    initialized_user_columns = {
+        str(col.name if hasattr(col, "name") else col[0]).lower()
+        for col in (cur.description or [])
+    }
+    for column, definition in (
+        ("username", "TEXT"),
+        ("temporary_password", "TEXT"),
+        ("credential_secret", "TEXT"),
+        ("must_change_password", "INTEGER DEFAULT 0"),
+    ):
+        if column not in initialized_user_columns:
+            try:
+                cur.execute("ALTER TABLE users ADD COLUMN %s %s" % (column, definition))
+                initialized_user_columns.add(column)
+            except Exception:
+                pass
 
     # Performance indexes for the multi-school production workload. These are
     # additive and safe for existing data.
@@ -815,6 +834,10 @@ def init_extended_db():
         "CREATE INDEX IF NOT EXISTS idx_audit_school_time ON system_audit(school_id,timestamp)",
         "CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users(lower(email))",
         "CREATE INDEX IF NOT EXISTS idx_users_username_lower ON users(lower(username))",
+        "CREATE INDEX IF NOT EXISTS idx_users_login_email_normalized ON users(lower(trim(COALESCE(email,''))))",
+        "CREATE INDEX IF NOT EXISTS idx_users_login_username_normalized ON users(lower(trim(COALESCE(username,''))))",
+        "CREATE INDEX IF NOT EXISTS idx_users_login_full_name_normalized ON users(lower(trim(COALESCE(full_name,''))))",
+        "CREATE INDEX IF NOT EXISTS idx_teachers_login_name_normalized ON teachers(lower(trim(COALESCE(name,''))))",
         "CREATE INDEX IF NOT EXISTS idx_students_school_class_stream ON students(school_id,class_id,stream)",
         "CREATE INDEX IF NOT EXISTS idx_teachers_school_email_lower ON teachers(school_id,lower(email))",
         "CREATE INDEX IF NOT EXISTS idx_teachers_school_tsc_lower ON teachers(school_id,lower(tsc_no))",
@@ -1250,18 +1273,10 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
     con = get_db()
     try:
         cur = con.cursor()
-        # Keep the login schema in sync with the School Users account schema.
-        # This is additive only; it never changes existing academic records.
-        try:
-            cur.execute("SELECT * FROM users LIMIT 0")
-            columns = {str(col.name if hasattr(col, "name") else col[0]).lower() for col in (cur.description or [])}
-            definitions = {"username":"TEXT","teacher_id":"INTEGER","student_id":"INTEGER","temporary_password":"TEXT","must_change_password":"INTEGER DEFAULT 0"}
-            for column, definition in definitions.items():
-                if column not in columns:
-                    cur.execute("ALTER TABLE users ADD COLUMN %s %s" % (column, definition))
-            con.commit()
-        except Exception as schema_exc:
-            print("DAVISCHOOL LOGIN SCHEMA WARNING:", repr(schema_exc), flush=True)
+        # Login performs read/authentication work only. Account schema
+        # compatibility is applied once during database initialization, not
+        # on every sign-in request (which previously ran metadata + DDL checks
+        # and a commit before credentials could even be verified).
 
         login_id = email.strip()
         # When the identifier is an email address, resolve the actual email
