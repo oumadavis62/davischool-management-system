@@ -69,12 +69,15 @@ def get_timetable_view(connection: Any, school_id: int, profile_id: int, view_ty
             where = " AND 1=0"
         title = str(target["name"]) + " — learner timetable"
     elif view_type == "teacher":
-        target = cur.execute(
-            """SELECT id,name FROM teachers
-               WHERE id=? AND school_id=?
-                 AND lower(trim(COALESCE(role,'')))='teacher'""",
-            (target_id, school_id),
-        ).fetchone()
+        teacher_columns_cursor = cur.execute("SELECT * FROM teachers WHERE 1=0")
+        teacher_columns = {
+            str(getattr(column, "name", column[0])).lower()
+            for column in (teacher_columns_cursor.description or [])
+        }
+        teacher_sql = "SELECT id,name FROM teachers WHERE id=? AND school_id=?"
+        if "role" in teacher_columns:
+            teacher_sql += " AND lower(trim(COALESCE(role,'')))='teacher'"
+        target = cur.execute(teacher_sql, (target_id, school_id)).fetchone()
         if not target:
             raise TimetableSetupError("Select a staff member designated as Teacher in the Staff List.")
         where = """ AND (
