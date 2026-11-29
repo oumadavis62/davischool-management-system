@@ -1832,6 +1832,13 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
               if(isRequirementSave||isRequirementDelete) return;
               const isSetupWrite=endpoint.startsWith('/app/timetable/setup/')&&new Set(['day','period','break','calendar-event','room','availability','availability-matrix','subject-availability-matrix','requirement','bulk','class-limits','row-delete','break-gap']).has(endpoint.split('/').pop());
               if(!isSetupWrite) return;
+              // Use the server's full-page 303 redirect for every configuration
+              // write. Replacing only .tt-wrap after fetch left the shell and
+              // tab controller in a mixed DOM state on some browsers, producing
+              // a temporarily distorted layout. The capture-phase handler above
+              // has already attached the active tab/section to this form action,
+              // and redirect_setup restores it after the complete page reload.
+              return;
               event.preventDefault();
               if(form.dataset.ajaxBusy==='1') return;
               form.dataset.ajaxBusy='1';
