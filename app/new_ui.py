@@ -16408,6 +16408,12 @@ def roles_page(request: Request):
             ("Accounting","LPO Register","accountant_portal.lpos","View local purchase orders"),
             ("Accounting","Cashbook","accountant_portal.cashbook","View cashbook totals"),
         ],
+        "ict_officer":[
+            ("ICT workspace","Portal Access","ict_portal.view","Open the ICT / Systems Officer workspace"),
+        ],
+        "support_staff":[
+            ("Support workspace","Portal Access","support_staff_portal.view","Open the shared Support Staff workspace"),
+        ],
         "student":[
             ("Shared learner workspace","Academics","parent_portal.academics","View examination results, marks and grades"),
             ("Shared learner workspace","Attendance","parent_portal.attendance","View learner attendance"),
@@ -16459,9 +16465,9 @@ def roles_page(request: Request):
             ("is-on" if portal_enabled else "is-off","Allowed" if portal_enabled else "Blocked",portal_role,portal_key,0 if portal_enabled else 1,"Disable portal" if portal_enabled else "Enable portal")
         )
         role_label={"teacher":"Teacher Portal","parent":"Parent Portal","student":"Student Access (Shared Parent Portal)","accountant":"Accountant / Bursar Portal","ict_officer":"ICT / Systems Officer Portal","support_staff":"Support Staff Portal"}[matrix_role]
-        role_note="No separate student portal page is currently implemented." if matrix_role=="student" else ""
-        if matrix_role=="student":
-            group_markup=["<section class='rp-matrix-group'><p class='rp-feature-note'>Student login accounts can be created, but this codebase does not currently provide a student-facing portal page or feature tabs. This entry controls only the portal-level permission until that portal is implemented.</p></section>"]
+        role_note="Students use the existing Parent Portal workspace with learner-facing access." if matrix_role=="student" else ""
+        if matrix_role in ("ict_officer","support_staff"):
+            group_markup=["<section class='rp-matrix-group'><p class='rp-feature-note'>This role is restricted to its dedicated staff portal landing page. No school administration permissions are granted by default.</p></section>"]
         role_matrix.append(
             "<details class='rp-matrix-role'><summary><span>%s</span><small>%s</small></summary><div class='rp-matrix-content'>%s%s%s</div></details>" %
             (escape(role_label),"Portal enabled" if portal_enabled else "Portal blocked",portal_toggle_html,"".join(group_markup),("<p class='rp-feature-note'>%s</p>"%escape(role_note)) if role_note else "")
