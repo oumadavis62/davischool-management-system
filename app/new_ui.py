@@ -21222,7 +21222,7 @@ def _admission_ui_enhancements():
         const table=page.querySelector('.adm-table');
         if(table){
           const rows=[...table.querySelectorAll('tbody tr')];
-          const statuses=[...new Set(rows.map(r=>(r.cells[5]?.innerText||'').trim()).filter(Boolean))].sort();
+          const statuses=[...new Set(rows.map(r=>(r.cells[6]?.innerText||'').trim()).filter(Boolean))].sort();
           const classes=[...new Set(rows.map(r=>(r.cells[4]?.innerText||'').trim()).filter(Boolean))].sort();
           statuses.forEach(v=>fields.querySelector('#adm-popup-status').add(new Option(v,v)));
           classes.forEach(v=>fields.querySelector('#adm-popup-class').add(new Option(v,v)));
@@ -21261,7 +21261,7 @@ def _admission_ui_enhancements():
         applyFilter=()=>{
           const q=search.value.trim().toLowerCase();let visible=0;
           table.querySelectorAll('tbody tr').forEach(row=>{
-            const text=row.innerText.toLowerCase(), status=(row.cells[5]?.innerText||'').trim(), klass=(row.cells[4]?.innerText||'').trim();
+            const text=row.innerText.toLowerCase(), status=(row.cells[6]?.innerText||'').trim(), klass=(row.cells[4]?.innerText||'').trim();
             const show=(!q||text.includes(q))&&(!filterState.status||status===filterState.status)&&(!filterState.klass||klass===filterState.klass);
             row.style.display=show?'':'none';if(show)visible++;
           });
@@ -21299,10 +21299,11 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
     for row in rows:
         applicant_id = int(row["id"])
         status = str(row["status"] or "pending").lower()
-        status_label = "Direct Entry" if status == "direct_entry" else status.title()
         class_name = str(row["class_name"] or "") if "class_name" in row.keys() else ""
         class_stream = str(row["class_stream"] or "") if "class_stream" in row.keys() else ""
         admission_no = str(row["admission_no"] or "") if "admission_no" in row.keys() else ""
+        direct_missing = status == "direct_entry" and (not admission_no or not class_name)
+        status_label = ("Details Required" if direct_missing else "Direct Entry") if status == "direct_entry" else status.title()
         application_ref = str(row["application_ref"] or "") if "application_ref" in row.keys() else f"APP-{applicant_id:06d}"
         enrolled = bool(row["enrolled_student_id"]) if "enrolled_student_id" in row.keys() else False
         action = ""
@@ -21319,8 +21320,10 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
             )
         elif show_action and status == "accepted" and not enrolled:
             action = f"<a class='admit-btn' href='/app/enrolment/{applicant_id}'>Complete enrolment</a>"
-        elif admission_no:
+        elif admission_no and not direct_missing:
             action = f"<a class='admit-btn' href='/app/admission-letters/{applicant_id}?print=1'>Print Letter</a>"
+        elif direct_missing:
+            action = "<span class='letter-missing-note'>Add admission number and class in Students List</span>"
         if show_action and allow_edit_delete and not enrolled:
             action += (
                 f"<a class='admit-btn' href='/app/admissions/{applicant_id}/edit'>Edit</a>"
@@ -21355,7 +21358,7 @@ def _admission_workspace(request, title, description, rows, show_action=True, al
       .adm-table th{{background:#f0f7f0;color:#315c3d;font-weight:900;white-space:nowrap}}
       .adm-table tr:last-child td{{border-bottom:0}}.empty-cell{{text-align:center;color:#7b8b7e;padding:25px!important}}
       .status-pill{{display:inline-block;padding:5px 9px;border-radius:99px;background:#edf3ed;color:#526b57;font-size:10px;font-weight:900}}
-      .status-accepted{{background:#e2f5e8;color:#176b3a}}.status-rejected{{background:#fcebea;color:#a13c32}}.status-direct_entry{{background:#e8f0ff;color:#315b91}}
+      .status-accepted{{background:#e2f5e8;color:#176b3a}}.status-rejected{{background:#fcebea;color:#a13c32}}.status-direct_entry{{background:#e8f0ff;color:#315b91}}.status-missing{{background:#fff2d8;color:#8a5a12}}.letter-missing-note{{display:inline-block;max-width:190px;color:#8a5a12;font-size:10px;font-weight:800;white-space:normal}}
       .inline-form{{display:flex;gap:6px}}.admit-btn,.reject-btn{{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;padding:8px 10px;background:#176b3a;color:#fff;font-size:11px;font-weight:800;text-decoration:none;cursor:pointer;white-space:nowrap}}
       .reject-btn{{background:#f8e9e7;color:#a13c32}}
       </style>"""
@@ -21930,12 +21933,18 @@ def admission_letters_page(request: Request):
             WHERE a.school_id=? AND a.enrolled_student_id IS NOT NULL ORDER BY a.id DESC""",(sid,)).fetchall()
         # Also include learners entered directly in Students Manager. Exclude
         # learners already linked to an application so each student appears once.
-        direct_rows = cur.execute("""SELECT
+        student_columns = {
+            str(column["name"]) for column in cur.execute("PRAGMA table_info(students)").fetchall()
+        }
+        parent_name_expr = "COALESCE(s.parent_name,'')" if "parent_name" in student_columns else "''"
+        parent_phone_expr = "COALESCE(s.parent_phone,'')" if "parent_phone" in student_columns else "''"
+        admission_no_expr = "COALESCE(s.admission_no,'')" if "admission_no" in student_columns else "''"
+        direct_rows = cur.execute(f"""SELECT
                 -s.id AS id, 'Students List' AS application_ref,
-                s.name AS applicant_name, COALESCE(s.parent_name,'') AS parent_name,
-                COALESCE(s.parent_phone,'') AS parent_phone,
+                s.name AS applicant_name, {parent_name_expr} AS parent_name,
+                {parent_phone_expr} AS parent_phone,
                 c.name AS class_name, c.stream AS class_stream,
-                'direct_entry' AS status, COALESCE(s.admission_no,'') AS admission_no,
+                'direct_entry' AS status, {admission_no_expr} AS admission_no,
                 s.id AS enrolled_student_id
             FROM students s
             LEFT JOIN classes c ON c.id=s.class_id AND c.school_id=s.school_id
