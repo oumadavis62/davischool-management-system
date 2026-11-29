@@ -1793,10 +1793,11 @@ def _require_permission(request, school_id, permission):
     # A disabled portal is a hard gate for every route-level feature inside it,
     # including direct URLs; individual feature overrides cannot bypass it.
     portal_gate={"teacher":"teacher_portal.view","class_teacher":"teacher_portal.view",
-                 "parent":"parent_portal.view","student":"student_portal.view",
-                 "accountant":"accountant_portal.view"}.get(role)
+                 "parent":"parent_portal.view","student":"parent_portal.view",
+                 "accountant":"accountant_portal.view","ict_officer":"ict_portal.view",
+                 "support_staff":"support_staff_portal.view"}.get(role)
     portal_feature_prefix={"teacher":"teacher_portal.","class_teacher":"teacher_portal.",
-                           "parent":"parent_portal.","student":"student_portal.",
+                           "parent":"parent_portal.","student":"parent_portal.",
                            "accountant":"accountant_portal."}.get(role,"")
     portal_feature=(str(permission).startswith(portal_feature_prefix) if portal_feature_prefix else False)
     if role in ("teacher","class_teacher") and permission in ("marks.view","class_teacher.view"):
@@ -7495,7 +7496,7 @@ main{{width:min(1100px,92%);margin:28px auto 50px}}.welcome{{margin-bottom:20px}
 .parent-activity-copy{{min-width:0}}.parent-activity-heading{{font-size:12px;font-weight:900;color:#315b41}}.parent-activity-detail{{font-size:13px;color:#294735;margin-top:3px;overflow-wrap:anywhere}}.parent-activity-copy small{{display:block;font-size:10px;color:#829287;margin-top:4px}}
 @media(max-width:720px){{.parent-overview-grid{{grid-template-columns:1fr}}.parent-learner-banner{{padding:18px}}.parent-learner-main{{align-items:flex-start}}.parent-attendance-breakdown{{grid-template-columns:repeat(2,minmax(0,1fr))}}.parent-tab{{padding:10px 12px}}}}
 @media(max-width:720px){{.stats{{grid-template-columns:1fr 1fr}}.columns{{grid-template-columns:1fr}}main{{margin-top:20px}}.stat:last-child{{grid-column:1/-1}}}}
-</style></head><body><header><div class='brand'>{logo_html}<span class='brand-copy'><span class='brand-name'>{school_name}</span></span></div><div class='parent-top-right'><div class='parent-top-welcome'><strong>{escape(str(request.session.get("name") or "Parent"))}</strong><div class='parent-top-role'>Parent</div></div><details class='parent-account-menu'><summary class='parent-top-avatar' aria-label='Open parent account menu'>{escape((str(request.session.get("name") or "P").strip()[:1] or "P").upper())}</summary><a class='parent-logout' href='/logout'>Log out ↗</a></details></div></header>
+</style></head><body><header><div class='brand'>{logo_html}<span class='brand-copy'><span class='brand-name'>{school_name}</span></span></div><div class='parent-top-right'><div class='parent-top-welcome'><strong>{escape(str(request.session.get("name") or "Parent"))}</strong><div class='parent-top-role'>{'Student' if str(request.session.get("role") or "") == "student" else 'Parent'}</div></div><details class='parent-account-menu'><summary class='parent-top-avatar' aria-label='Open parent account menu'>{escape((str(request.session.get("name") or "P").strip()[:1] or "P").upper())}</summary><a class='parent-logout' href='/logout'>Log out ↗</a></details></div></header>
 <main><section class='welcome'><h1>Welcome, {escape(str(request.session.get("name") or "Parent"))}</h1><div class='muted'>Follow your child's school progress and recent activity.</div>{("<form method='get' action='/app/parent' class='parent-header-switch'><label for='parent-child-select'><span aria-hidden='true'>♙</span> Viewing learner</label><select id='parent-child-select' name='student_id' onchange='this.form.submit()' class='child-select'>"+child_options+"</select></form>") if len(linked_children)>1 else ""}</section>
 <nav class='parent-nav' aria-label='Parent portal sections'>
 {parent_overview_html}
