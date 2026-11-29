@@ -1973,7 +1973,7 @@ def reset_school_admin_password(sid: int, request: Request):
         if not school or not user:
             con.close()
             return JSONResponse({"ok": False, "message": "School administrator account not found."}, status_code=404)
-        new_pass = generate_unique_password(str(school["name"] or "Mabale_ICT"))
+        new_pass = secrets.token_urlsafe(12)
         cur.execute(
             "UPDATE users SET password=?,must_change_password=1,credential_secret=NULL,temporary_password=NULL WHERE id=? AND school_id=? AND role='school_admin'",
             (hash_password(new_pass), user["id"], sid)
