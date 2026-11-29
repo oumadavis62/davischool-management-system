@@ -1098,6 +1098,23 @@ def _shell(title, name, role, body, school_id=None, request=None):
         # sidebar focused on Finance & Accounts and its existing finance pages;
         # do not expose unrelated dashboard destinations even if extra
         # permissions were previously granted to the accountant role.
+        elif role == "registrar":
+            # Registrar is a dedicated academic and student-records workspace.
+            # Keep this list intentionally separate from School Admin navigation.
+            nav_markup = [
+                "<div class='nav-section-label'>WORKSPACE</div>",
+                "<a href='/app' class='nav'><span>" + _modern_icon("dashboard") + "</span>Overview</a>",
+                "<div class='nav-section-label'>SCHOOL OPERATIONS</div>",
+                admissions_group,
+                students_group,
+                "<div class='nav-section-label'>ACADEMIC OPERATIONS</div>",
+                academic_group,
+                timetable_group,
+                "<div class='nav-section-label'>COMMUNICATION</div>",
+                communication_links,
+                "<div class='nav-section-label'>STUDENT &amp; FAMILY SERVICES</div>",
+                parent_student_services_group,
+            ]
         if role == "accountant":
             nav_markup = [
                 "<div class='nav-section-label'>FINANCE &amp; RESOURCES</div>",

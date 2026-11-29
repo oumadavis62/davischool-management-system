@@ -411,6 +411,48 @@ async def idle_session_timeout(request: Request, call_next):
     return response
 
 
+# Registrar access is limited at the application boundary as well as in the
+# sidebar. This applies to every router, including separately mounted modules,
+# so hidden links cannot be reached by typing a restricted URL directly.
+REGISTRAR_ALLOWED_APP_PREFIXES = (
+    "/app/admissions",
+    "/app/enrolment",
+    "/app/admission-letters",
+    "/app/admission-reports",
+    "/app/admission-number-settings",
+    "/app/students",
+    "/app/attendance",
+    "/app/student-attendance",
+    "/app/academics",
+    "/app/exams",
+    "/app/report-cards",
+    "/app/subjects",
+    "/app/classes",
+    "/app/timetable",
+    "/app/announcements",
+    "/app/parent-services",
+)
+
+
+@app.middleware("http")
+async def registrar_portal_access_boundary(request: Request, call_next):
+    role = str(request.session.get("role") or "").strip().lower()
+    path = str(request.url.path or "").rstrip("/") or "/"
+    if role == "registrar" and (path == "/app" or path.startswith("/app/")):
+        allowed = path in {"/app", "/app/session-keepalive"}
+        if not allowed:
+            allowed = any(
+                path == prefix or path.startswith(prefix + "/")
+                for prefix in REGISTRAR_ALLOWED_APP_PREFIXES
+            )
+        if not allowed:
+            return HTMLResponse(
+                "This section is not included in the Registrar Portal. "
+                "Please contact the School Administrator if access is required.",
+                status_code=403,
+            )
+    return await call_next(request)
+
 
 @app.get("/healthz")
 def healthz():
