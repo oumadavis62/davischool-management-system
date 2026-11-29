@@ -3014,7 +3014,7 @@ def _delete_linked_student_portal_accounts(cur, school_id, student_id, include_s
         except Exception:
             pass
     for linked_uid in user_ids:
-        for table in ("parent_messages", "parent_access_credentials"):
+        for table in ("parent_messages", "parent_access_credentials", "parent_student_links"):
             try:
                 cur.execute("DELETE FROM %s WHERE school_id=? AND user_id=?" % table, (school_id, linked_uid))
             except Exception:
