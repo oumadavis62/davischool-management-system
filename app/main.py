@@ -2490,11 +2490,11 @@ def del_teacher(tid: int, request: Request):
         cur.execute("DELETE FROM users WHERE school_id=? AND teacher_id=?", (school["id"], tid))
         if staff["email"]:
             try:
-                cur.execute("DELETE FROM users WHERE school_id=? AND lower(role) IN ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','bursar') AND lower(trim(COALESCE(email,'')))=lower(trim(?))", (school["id"], staff["email"]))
+                cur.execute("DELETE FROM users WHERE school_id=? AND lower(role) IN ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','librarian','bursar') AND lower(trim(COALESCE(email,'')))=lower(trim(?))", (school["id"], staff["email"]))
             except Exception:
                 pass
             try:
-                cur.execute("DELETE FROM users WHERE school_id=? AND lower(role) IN ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','bursar') AND lower(trim(COALESCE(username,'')))=lower(trim(?))", (school["id"], staff["email"]))
+                cur.execute("DELETE FROM users WHERE school_id=? AND lower(role) IN ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','librarian','bursar') AND lower(trim(COALESCE(username,'')))=lower(trim(?))", (school["id"], staff["email"]))
             except Exception:
                 pass
     cur.execute("DELETE FROM teachers WHERE id=? AND school_id=?", (tid, school["id"]))
@@ -2733,7 +2733,7 @@ def _reconcile_linked_portal_accounts(cur, school_id):
     staff_accounts = cur.execute(
         """SELECT id,email,username,teacher_id,role FROM users
            WHERE school_id=? AND lower(role) IN
-           ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','bursar')""",
+           ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','librarian','bursar')""",
         (school_id,)
     ).fetchall()
     for row in staff_accounts:
@@ -4500,7 +4500,7 @@ def enter_super_admin_portal_preview(portal: str, request: Request, ticket: str 
 
 @app.get("/super/portal-management/exit")
 def exit_super_admin_portal_preview(request: Request):
-    if request.session.get("role") not in ("school_admin","registrar","teacher","parent","accountant","ict_officer","support_staff","hr_officer") or not request.session.get("is_portal_preview"):
+    if request.session.get("role") not in ("school_admin","registrar","teacher","parent","accountant","ict_officer","support_staff","hr_officer","librarian") or not request.session.get("is_portal_preview"):
         return RedirectResponse("/", 303)
     demo_id = request.session.get("preview_school_id", 0)
     admin_email = request.session.get("_preview_admin_email", "")
