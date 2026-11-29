@@ -3034,7 +3034,7 @@ def _delete_linked_staff_portal_accounts(cur, school_id, teacher_id, teacher_ema
     rows = cur.execute("SELECT id FROM users WHERE school_id=? AND teacher_id=?", (school_id, teacher_id)).fetchall()
     user_ids = {int(row["id"]) for row in rows}
     if teacher_email:
-        rows = cur.execute("SELECT id FROM users WHERE school_id=? AND lower(role) IN ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer') AND (lower(email)=lower(?) OR lower(username)=lower(?))", (school_id, teacher_email, teacher_email)).fetchall()
+        rows = cur.execute("SELECT id FROM users WHERE school_id=? AND lower(role) IN ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','librarian') AND (lower(email)=lower(?) OR lower(username)=lower(?))", (school_id, teacher_email, teacher_email)).fetchall()
         user_ids.update(int(row["id"]) for row in rows)
     for linked_uid in user_ids:
         cur.execute("DELETE FROM users WHERE id=? AND school_id=?", (linked_uid, school_id))
