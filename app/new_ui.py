@@ -46,7 +46,10 @@ class SchoolPermissionRoute(APIRoute):
             method = str(request.method or "GET").upper()
             # Non-administrator accounts are confined to their own portal routes.
             # This prevents direct URL access to school administration modules.
-            if role == "teacher":
+            if role in ("ict_officer", "support_staff"):
+                if (method, path) not in {("GET", "/app"), ("GET", "/app/staff-portal")}:
+                    return HTMLResponse("This page is outside your staff portal permissions.",403)
+            elif role == "teacher":
                 # The Academics sidebar entry is a workspace landing route for
                 # school administrators. Teachers must land directly on their
                 # permitted Record Marks screen instead of receiving a 403.
