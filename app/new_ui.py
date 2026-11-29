@@ -15365,7 +15365,7 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
     if not _require_permission(request, sid, "users.manage"):
         return HTMLResponse("You do not have permission to manage users.", 403)
     email=(email or "").strip()
-    allowed={"school_admin","teacher","parent","student","accountant","registrar","ict_officer","support_staff","hr_officer"}
+    allowed={"school_admin","teacher","parent","student","accountant","registrar","ict_officer","support_staff","hr_officer","librarian"}
     if role not in allowed:return HTMLResponse("Invalid role. <a href='/app/users'>Back</a>",400)
     # School Admin accounts are created only by the Super Admin, not from the school-level User Management page.
     if role=="school_admin":
@@ -15501,13 +15501,15 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
 
         from app.main import hash_password, verify_password
         import secrets
-        if role in ("teacher","registrar"):
+        if role in ("teacher","registrar","librarian"):
+            if not email_v:
+                return HTMLResponse("The selected staff member must have an email address before a portal account can be created. Please add the email in Staff Records and try again. <a href='/app/users'>Back</a>",400)
             if role == "registrar":
-                # Registrar password: firstname + two random digits + @ + current year.
+                # Preserve the existing Registrar credential workflow.
                 first_name=re.sub(r"[^A-Za-z0-9]", "", full_name.split()[0] if full_name.split() else "Registrar")
                 generated_password=first_name + str(secrets.randbelow(100)).zfill(2) + "@" + str(datetime.now(ZoneInfo("Africa/Nairobi")).year)
             else:
-                first_name=re.sub(r"[^A-Za-z0-9]", "", full_name.split()[0] if full_name.split() else "Teacher")
+                first_name=re.sub(r"[^A-Za-z0-9]", "", full_name.split()[0] if full_name.split() else "Staff")
                 generated_password=first_name+"@"+str(datetime.now(ZoneInfo("Africa/Nairobi")).year)
             username=email_v
         else:
