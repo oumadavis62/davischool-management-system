@@ -1736,7 +1736,7 @@ def _school_session(request):
     if cached is not None:
         return cached
     role = str(request.session.get("role", ""))
-    if "email" not in request.session or role not in ("school_admin", "registrar", "teacher"):
+    if "email" not in request.session or role not in ("school_admin", "registrar", "teacher", "hr_officer"):
         request.state.davischool_school_session = None
         return None
     sid = int(request.session.get("school_id") or 0)
