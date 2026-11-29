@@ -3185,7 +3185,7 @@ def student_delete(request: Request, student_id: int):
             user_cols = {str(row["name"]).lower() for row in cur.execute("PRAGMA table_info(users)").fetchall()}
             if {"id", "school_id", "role", "student_id"}.issubset(user_cols):
                 fallback_users = cur.execute(
-                    "SELECT id FROM users WHERE school_id=? AND lower(role)='parent' AND student_id=?",
+                    "SELECT id FROM users WHERE school_id=? AND lower(role) IN ('parent','student') AND student_id=?",
                     (sid, student_id)
                 ).fetchall()
                 affected_user_ids.update(int(row["id"]) for row in fallback_users)
@@ -3207,7 +3207,7 @@ def student_delete(request: Request, student_id: int):
                         cur.execute("DELETE FROM parent_access_credentials WHERE school_id=? AND user_id=?",(sid,parent_user_id))
                     except Exception:
                         pass
-                    cur.execute("DELETE FROM users WHERE id=? AND school_id=? AND lower(role)='parent'",(parent_user_id,sid))
+                    cur.execute("DELETE FROM users WHERE id=? AND school_id=? AND lower(role) IN ('parent','student')",(parent_user_id,sid))
 
         # Remove only admission records explicitly linked to this student.
         # Pending/accepted applications for other learners are never affected.
