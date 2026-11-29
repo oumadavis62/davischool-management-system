@@ -1295,9 +1295,12 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
                 (login_id,)
             ).fetchall()
             for candidate in email_candidates:
-                candidate_hash = str(candidate["password"] or "")
-                candidate_valid = verify_password(password, candidate_hash)[0]
                 candidate_temporary = str(candidate["temporary_password"] or "") if "temporary_password" in candidate.keys() else ""
+                candidate_temporary_valid = bool(candidate_temporary) and hmac.compare_digest(str(password or ""), candidate_temporary)
+                # Check generated one-time credentials first to avoid an unnecessary
+                # PBKDF2 calculation on successful first sign-in to staff portals.
+                candidate_hash = str(candidate["password"] or "")
+                candidate_valid = False if candidate_temporary_valid else verify_password(password, candidate_hash)[0]
                 # credential_secret is the encrypted companion to the password
                 # hash for School Admin accounts. Checking it as a fallback
                 # allows sign-in to recover if a legacy row has a stale hash
@@ -1311,7 +1314,7 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
                         )
                     except Exception:
                         candidate_secret_valid = False
-                if candidate_valid or candidate_secret_valid or (candidate_temporary and hmac.compare_digest(str(password or ""), candidate_temporary)):
+                if candidate_valid or candidate_secret_valid or candidate_temporary_valid:
                     u = candidate
                     login_password_checked = True
                     login_password_valid = True
