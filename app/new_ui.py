@@ -7212,8 +7212,8 @@ def parent_portal(request: Request):
             ON CONFLICT(school_id,user_id,student_id) DO NOTHING""",
             (sid, student_id, datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%Y-%m-%d %H:%M:%S"),
              sid, str(request.session.get("email") or "")))
-        parent_user = cur.execute("SELECT id,username FROM users WHERE school_id=? AND lower(username)=lower(?) AND lower(role) IN ('parent','student')",
-            (sid, str(request.session.get("email") or ""))).fetchone()
+        parent_user = cur.execute("SELECT id,username FROM users WHERE school_id=? AND (lower(username)=lower(?) OR lower(email)=lower(?)) AND lower(role) IN ('parent','student')",
+            (sid, str(request.session.get("email") or ""), str(request.session.get("email") or ""))).fetchone()
         if parent_user:
             parent_user_id = int(parent_user["id"])
             link_timestamp = datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%Y-%m-%d %H:%M:%S")
