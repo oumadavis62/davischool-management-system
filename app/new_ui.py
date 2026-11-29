@@ -15024,7 +15024,7 @@ def users_page(request: Request):
         elif role_name=="registrar":
             actions="<span style='display:inline-block;padding:6px 9px;border-radius:7px;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:700'>🔒 Managed by Super Admin</span>"
         else:
-            actions=f"<a href='/app/users/edit/{int(u['id'])}' style='display:inline-block;padding:7px 11px;border-radius:8px;background:#e6f1e8;color:#20543a;text-decoration:none;font-size:11px;font-weight:800;border:1px solid #c9dfce'>✏️ Edit</a>"
+            actions=f"<a href='/app/users/edit/{int(u['id'])}' style='display:inline-block;padding:7px 11px;border-radius:8px;background:#e6f1e8;color:#20543a;text-decoration:none;font-size:11px;font-weight:800;border:1px solid #c9dfce'>✏️ Edit</a> <form method='post' action='/app/users/reset-password/{int(u['id'])}' style='display:inline' onsubmit=\"return confirm('Issue a one-time temporary password for this account?')\"><button type='submit' style='padding:7px 10px;border:1px solid #f1d5a8;border-radius:8px;background:#fff8e8;color:#80520b;font-size:11px;font-weight:800;cursor:pointer'>Reset Password</button></form>"
         display_password = "—" if role_name in ("school_admin","registrar") else str(u["temporary_password"] or "—")
         must_change = bool(u["must_change_password"]) if "must_change_password" in u.keys() else False
         password_status = "First Login Pending" if must_change else "Password Changed / Active"
@@ -15271,6 +15271,29 @@ def users_edit(request: Request, uid: int, full_name:str=Form(...), email:str=Fo
         cur.execute("DELETE FROM class_teacher_assignments WHERE school_id=? AND teacher_id=?",(sid,tid))
     _audit(cur,sid,request,"USER_UPDATE",f"Updated {role} account {email_v}")
     con.commit();con.close();return RedirectResponse("/app/users",303)
+
+@router.post("/app/users/reset-password/{uid}")
+def users_reset_password(request: Request, uid: int):
+    if not request.session.get("email"):
+        return RedirectResponse("/login", status_code=303)
+    if str(request.session.get("role") or "").strip().lower() not in ("school_admin", "registrar"):
+        return HTMLResponse("You are not authorized to reset user passwords.", 403)
+    sid = int(request.session.get("school_id") or 0)
+    con = _db()
+    cur = con.cursor()
+    user = cur.execute("SELECT id,full_name,email,role FROM users WHERE id=? AND school_id=?", (uid, sid)).fetchone()
+    if not user:
+        con.close()
+        return HTMLResponse("User account not found.", 404)
+    from app.main import hash_password
+    temporary = "Reset@" + secrets.token_urlsafe(9)
+    cur.execute("UPDATE users SET password=?,must_change_password=1,temporary_password=NULL WHERE id=? AND school_id=?", (hash_password(temporary), uid, sid))
+    _audit(cur, sid, request, "USER_PASSWORD_RESET", f"Issued one-time password reset for {user['email']}")
+    con.commit()
+    con.close()
+    safe_password = escape(temporary)
+    safe_name = escape(str(user["full_name"] or user["email"] or "user"))
+    return HTMLResponse(f"""<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Password Reset Issued</title></head><body style='font-family:Arial;background:#f4faf6;padding:24px'><main style='max-width:560px;margin:8vh auto;background:#fff;border:1px solid #d8e8dd;border-radius:16px;padding:26px'><h2 style='color:#14532d'>Temporary password issued</h2><p>A one-time password has been created for <b>{safe_name}</b>. Share it securely with the account holder. They must change it immediately after signing in.</p><div style='padding:14px;background:#f0fdf4;border:1px dashed #86b99a;border-radius:10px;font-size:20px;font-weight:800;letter-spacing:.4px;word-break:break-all'>{safe_password}</div><p style='color:#64748b;font-size:13px'>This password is shown only once and is not stored in readable form.</p><p><a href='/app/users'>Return to Users</a></p></main></body></html>""")
 
 @router.post("/app/users/delete/{uid}")
 def users_delete(request: Request, uid: int):
