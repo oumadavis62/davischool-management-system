@@ -21995,6 +21995,14 @@ def admission_letter_print(request: Request, application_id: int):
             ).fetchone()
             if not student:
                 return HTMLResponse("Student record not found.", 404)
+            if (
+                not str(student["admission_no"] or "").strip()
+                or not student["class_id"]
+            ):
+                return HTMLResponse(
+                    "Complete the student's admission number and class in Students List before issuing an admission letter.",
+                    400
+                )
             app_row = dict(student)
             app_row["enrolled_student_id"] = student_id
             app_row["applicant_name"] = student["name"]
