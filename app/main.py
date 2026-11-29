@@ -1284,6 +1284,8 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
         # that email; preferring username in that case authenticates against the
         # wrong row and makes a correctly changed School Admin password fail.
         u = None
+        login_password_checked = False
+        login_password_valid = False
         if "@" in login_id:
             # An email can exist on more than one legacy account row. Do not
             # blindly select the newest row: select the account whose stored
@@ -1311,9 +1313,15 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
                         candidate_secret_valid = False
                 if candidate_valid or candidate_secret_valid or (candidate_temporary and hmac.compare_digest(str(password or ""), candidate_temporary)):
                     u = candidate
+                    login_password_checked = True
+                    login_password_valid = True
                     break
             if not u and email_candidates:
+                # The candidates above have already had their password hashes
+                # checked. Do not run PBKDF2 against the first candidate again.
                 u = email_candidates[0]
+                login_password_checked = True
+                login_password_valid = False
         # For non-email identifiers, prefer the exact generated username.
         if not u:
             u = cur.execute(
@@ -1415,7 +1423,10 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
                 print("DAVISCHOOL PARENT LOGIN PROVISION WARNING:", repr(parent_provision_exc), flush=True)
         if not u:
             return RedirectResponse("/?error=1&username=" + quote(login_id, safe=""), status_code=303)
-        valid, legacy_password = verify_password(password, u["password"])
+        if login_password_checked:
+            valid, legacy_password = login_password_valid, False
+        else:
+            valid, legacy_password = verify_password(password, u["password"])
         # A parent may have used a sibling's admission number when the shared
         # account was first created. During first login only, accept the
         # documented admission-number@current-year credential for any linked
