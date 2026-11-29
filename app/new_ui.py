@@ -21304,6 +21304,7 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
         admission_no = str(row["admission_no"] or "") if "admission_no" in row.keys() else ""
         direct_missing = status == "direct_entry" and (not admission_no or not class_name)
         status_label = ("Details Required" if direct_missing else "Direct Entry") if status == "direct_entry" else status.title()
+        status_css_class = "missing" if direct_missing else status
         application_ref = str(row["application_ref"] or "") if "application_ref" in row.keys() else f"APP-{applicant_id:06d}"
         enrolled = bool(row["enrolled_student_id"]) if "enrolled_student_id" in row.keys() else False
         action = ""
@@ -21336,7 +21337,7 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
             f"<td>{escape(application_ref)}</td><td>{escape(str(row['applicant_name'] or ''))}</td>"
             f"<td>{escape(str(row['parent_name'] or ''))}</td>"
             f"<td>{escape(str(row['parent_phone'] or ''))}</td>"
-            f"<td>{escape(class_name)}</td><td>{escape(class_stream)}</td><td><span class='status-pill status-{escape(status)}'>{escape(status_label)}</span></td>"
+            f"<td>{escape(class_name)}</td><td>{escape(class_stream)}</td><td><span class='status-pill status-{escape(status_css_class)}'>{escape(status_label)}</span></td>"
             f"<td>{escape(admission_no)}</td><td>{action}</td></tr>"
         )
     return "".join(out) or "<tr><td colspan='9' class='empty-cell'>No applications found.</td></tr>"
