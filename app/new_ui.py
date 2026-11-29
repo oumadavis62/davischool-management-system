@@ -1078,6 +1078,15 @@ def _shell(title, name, role, body, school_id=None, request=None):
         if administration_governance_links:
             nav_markup.append("<div class='nav-section-label'>ADMINISTRATION AND GOVERNANCE</div>")
             nav_markup.append(administration_governance_links)
+        # The Accountant portal is a dedicated finance workspace. Keep its
+        # sidebar focused on Finance & Accounts and its existing finance pages;
+        # do not expose unrelated dashboard destinations even if extra
+        # permissions were previously granted to the accountant role.
+        if role == "accountant":
+            nav_markup = [
+                "<div class='nav-section-label'>FINANCE &amp; RESOURCES</div>",
+                finance_accounts_group,
+            ]
         links = "".join(nav_markup)
     initials="".join(x[0] for x in (name or "Mabale_ICT").split()[:2]).upper()
     if teacher_locked:
