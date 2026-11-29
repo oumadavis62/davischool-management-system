@@ -21224,10 +21224,10 @@ def _admission_ui_enhancements():
       document.body.appendChild(backdrop);
       const title=backdrop.querySelector('h3'),desc=backdrop.querySelector('p'),fields=backdrop.querySelector('.adm-popup-fields');
       const cancel=backdrop.querySelector('.adm-popup-cancel'),apply=backdrop.querySelector('.adm-popup-apply');
-      let mode='',filterState={status:'',klass:'',stream:''},activeForm=null,activeSubmitter=null;
+      let mode='',filterState={status:'',klass:'',stream:''},activeForm=null,activeSubmitter=null,applyFilter=()=>{};
       const close=()=>{backdrop.classList.remove('is-open');activeForm=null;};
       const show=(next,titleText,description,html,applyText)=>{
-        mode=next;activeForm=null;title.textContent=titleText;desc.textContent=description;
+        mode=next;if(next!=='confirm'){activeForm=null;activeSubmitter=null;}title.textContent=titleText;desc.textContent=description;
         fields.innerHTML=html;apply.textContent=applyText||'Close';backdrop.classList.add('is-open');
       };
       cancel.addEventListener('click',close);
@@ -21286,6 +21286,8 @@ def _admission_ui_enhancements():
           applyFilter();close();return;
         }
         if(mode==='confirm'&&activeForm){const f=activeForm,submitter=activeSubmitter;close();f.dataset.popupConfirmed='1';if(submitter&&f.requestSubmit)f.requestSubmit(submitter);else f.submit();return;}
+        if(mode==='report'){const f=fields.querySelector('form');if(f)f.submit();close();return;}
+        if(mode==='print'){close();window.print();return;}
         close();
       });
       fields.addEventListener('click',e=>{
@@ -21313,7 +21315,7 @@ def _admission_ui_enhancements():
         }
         table.parentElement.parentElement.insertBefore(bar,table.parentElement);
         const search=bar.querySelector('input'),count=bar.querySelector('.adm-filter-count');
-        function applyFilter(){
+        applyFilter=()=>{
           const query=search.value.trim().toLowerCase(),source=bar.querySelector('.adm-source-filter')?.value||'';
           let visible=0;
           table.querySelectorAll('tbody tr').forEach(row=>{
@@ -21327,18 +21329,12 @@ def _admission_ui_enhancements():
             row.hidden=!matches;if(matches)visible++;
           });
           count.textContent=visible+' record(s)';
-        }
+        };
         bar.querySelector('.adm-advanced-trigger').addEventListener('click',e=>{e.preventDefault();openFilter();});
         search.addEventListener('input',applyFilter);
-        // Keep the callback available to the filter popup without relying on globals.
-        window.setTimeout(()=>{},0);
         applyFilter();
-        // Reapply filters after the source selector changes.
         const sourceSelect=bar.querySelector('.adm-source-filter');if(sourceSelect)sourceSelect.addEventListener('change',applyFilter);
-        // Advanced filters update the same local filtering function.
-        applyFilterRef=applyFilter;
       }
-      let applyFilterRef=()=>{};
       const reportTrigger=page.querySelector('.adm-report-filter-trigger');
       if(reportTrigger)reportTrigger.addEventListener('click',()=>{
         show('report','Filter admission report','Choose an application year and class to update the summary.','','Close');
