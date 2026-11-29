@@ -1281,7 +1281,20 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
                 candidate_hash = str(candidate["password"] or "")
                 candidate_valid = verify_password(password, candidate_hash)[0]
                 candidate_temporary = str(candidate["temporary_password"] or "") if "temporary_password" in candidate.keys() else ""
-                if candidate_valid or (candidate_temporary and hmac.compare_digest(str(password or ""), candidate_temporary)):
+                # credential_secret is the encrypted companion to the password
+                # hash for School Admin accounts. Checking it as a fallback
+                # allows sign-in to recover if a legacy row has a stale hash
+                # while its saved credential record is current.
+                candidate_secret_valid = False
+                candidate_secret = str(candidate["credential_secret"] or "") if "credential_secret" in candidate.keys() else ""
+                if candidate_secret:
+                    try:
+                        candidate_secret_valid = hmac.compare_digest(
+                            decrypt_credential(candidate_secret), str(password or "")
+                        )
+                    except Exception:
+                        candidate_secret_valid = False
+                if candidate_valid or candidate_secret_valid or (candidate_temporary and hmac.compare_digest(str(password or ""), candidate_temporary)):
                     u = candidate
                     break
             if not u and email_candidates:
