@@ -375,7 +375,11 @@ class DaviSchoolTabSessionMiddleware:
         } else {
           history.pushState(stateFor(url, "filtered"), "", destination);
         }
-        location.reload();
+        if (typeof window.__daviDashboardLoadPage === "function") {
+          window.__daviDashboardLoadPage(destination, false);
+        } else {
+          location.assign(destination);
+        }
         return true;
       }
       window.__daviNavigateFilter = function (value) {
@@ -459,7 +463,11 @@ class DaviSchoolTabSessionMiddleware:
             var step = state.daviTwoStep && state.daviHistoryStep === "filtered" ? "filtered" : "workspace";
             if (step === "filtered") history.replaceState(stateFor(finalUrl, "filtered"), "", finalUrl.href);
             else history.pushState(stateFor(finalUrl, "filtered"), "", finalUrl.href);
-            location.reload();
+            if (typeof window.__daviDashboardLoadPage === "function") {
+              window.__daviDashboardLoadPage(finalUrl.href, false);
+            } else {
+              location.assign(finalUrl.href);
+            }
           }).catch(function (error) {
             // Do not retry a rejected/redirected request with form.submit():
             // that would repeat the same unauthenticated POST and may overwrite
