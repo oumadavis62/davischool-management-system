@@ -22875,7 +22875,7 @@ def finance_workspace_section(request: Request, section: str):
     body_template = (body_template.replace("%%", _percent)
                      .replace("%s", _slot).replace("%", "%%")
                      .replace(_percent, "%%").replace(_slot, "%s"))
-    body = body_template % (escape(title), "", content)
+    body = body_template % (escape(title), _finance_tabs(section), content)
     return _school_page(request,title,body)
 
 
