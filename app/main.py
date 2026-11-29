@@ -1451,8 +1451,8 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
     request.session["teacher_id"]=u["teacher_id"] if "teacher_id" in u.keys() else None
     request.session["student_id"]=u["student_id"] if "student_id" in u.keys() else None
     request.session["is_impersonating"]=False
-    must_change_parent_password = bool(u["must_change_password"]) if role == "parent" and "must_change_password" in u.keys() else False
-    if must_change_parent_password:
+    must_change_password = bool(u["must_change_password"]) if "must_change_password" in u.keys() else False
+    if must_change_password:
         request.session["must_change_password"] = True
         return RedirectResponse("/account/change-password?first_login=1", status_code=303)
     return RedirectResponse("/app", status_code=303)
@@ -1626,8 +1626,8 @@ def manage_schools(request: Request, success: str = "", pending_id: str = "", ne
         status_bg = "#dcfce7" if school_status in ("active", "enabled") else "#fee2e2"
         status_fg = "#166534" if school_status in ("active", "enabled") else "#991b1b"
         school_name_js=str(s["name"] or "this school").replace("\\","\\\\").replace("'","\\'")
-        rows.append(f"""<tr style='border-bottom:1px solid #f1f5f9'><td style='padding:12px 10px'><div style='font-weight:700'>ð« {s['name']}</div><div style='font-size:10px;color:#64748b'>{s['school_type'] or 'School'} Â· ð {s['code']}</div></td><td style='padding:12px 10px;font-size:12px'>{s['phone'] or ''}</td><td style='padding:12px 10px;font-size:11px'>{s['email']}</td><td style='padding:12px 10px;font-size:12px'>{s['location']}</td><td style='padding:12px 10px;font-size:11px'>{admin_email}<div style='font-size:10px;color:#647b68'>{('Active' if str(admin['status'] or 'active').lower() in ('active','enabled') else 'Inactive') if admin and 'status' in admin.keys() else ('Account linked' if admin else 'No account')}</div></td><td style='padding:12px 10px;font-size:11px;color:#647b68'>{last_activity_by_school.get(sid) or 'No audit activity'}</td><td style='padding:12px 10px;font-size:12px'><button type='button' onclick='viewSchoolPassword({sid})' title='View password' style='border:0;background:#eff6ff;color:#1d4ed8;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:15px'>ðï¸</button></td><td style='padding:12px 10px'><form method='post' action='/schools/status/{sid}' style='display:inline' onsubmit="return confirm('Change the account status for {school_name_js}?')"><button type='submit' style='border:0;background:{status_bg};color:{status_fg};border-radius:7px;padding:6px 9px;cursor:pointer;font-size:11px;font-weight:800'>{status_text}</button></form></td><td style='padding:12px 10px;white-space:nowrap'><a href='/schools/profile/{sid}' style='background:#dcf0dc;color:#14532d;padding:6px 9px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700'>Profile</a> <a href='/schools/edit/{sid}' onclick="return confirm('Open edit screen for {school_name_js}?')" style='background:#e0f2fe;color:#075985;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700'>âï¸ Edit</a><form method='post' action='/schools/delete/{sid}' style='display:inline' onsubmit="return confirm('Delete {school_name_js} and its school administrator account? This cannot be undone.')"><button type='submit' style='border:0;background:#fee2e2;color:#991b1b;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700;cursor:pointer'>ðï¸</button></form></td></tr>""")
-    rows="".join(rows) or "<tr><td colspan='9' style='padding:40px;text-align:center'>No schools</td></tr>"
+        rows.append(f"""<tr style='border-bottom:1px solid #f1f5f9'><td style='padding:12px 10px'><div style='font-weight:700'>ð« {s['name']}</div><div style='font-size:10px;color:#64748b'>{s['school_type'] or 'School'} Â· ð {s['code']}</div></td><td style='padding:12px 10px;font-size:12px'>{s['phone'] or ''}</td><td style='padding:12px 10px;font-size:11px'>{s['email']}</td><td style='padding:12px 10px;font-size:12px'>{s['location']}</td><td style='padding:12px 10px;font-size:11px'>{admin_email}<div style='font-size:10px;color:#647b68'>{('Active' if str(admin['status'] or 'active').lower() in ('active','enabled') else 'Inactive') if admin and 'status' in admin.keys() else ('Account linked' if admin else 'No account')}</div></td><td style='padding:12px 10px;font-size:11px;color:#647b68'>{last_activity_by_school.get(sid) or 'No audit activity'}</td><td style='padding:12px 10px;font-size:12px'><button type='button' onclick='viewSchoolPassword({sid})' title='View password' style='border:0;background:#eff6ff;color:#1d4ed8;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:15px'>ðï¸</button></td><td style='padding:12px 10px'><button type='button' onclick="resetSchoolPassword({sid}, '{school_name_js}')" style='border:0;background:#fff7ed;color:#9a3412;border-radius:7px;padding:7px 10px;cursor:pointer;font-size:11px;font-weight:800' {'disabled' if not admin else ''}>Reset Password</button></td><td style='padding:12px 10px'><form method='post' action='/schools/status/{sid}' style='display:inline' onsubmit="return confirm('Change the account status for {school_name_js}?')"><button type='submit' style='border:0;background:{status_bg};color:{status_fg};border-radius:7px;padding:6px 9px;cursor:pointer;font-size:11px;font-weight:800'>{status_text}</button></form></td><td style='padding:12px 10px;white-space:nowrap'><a href='/schools/profile/{sid}' style='background:#dcf0dc;color:#14532d;padding:6px 9px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700'>Profile</a> <a href='/schools/edit/{sid}' onclick="return confirm('Open edit screen for {school_name_js}?')" style='background:#e0f2fe;color:#075985;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700'>âï¸ Edit</a><form method='post' action='/schools/delete/{sid}' style='display:inline' onsubmit="return confirm('Delete {school_name_js} and its school administrator account? This cannot be undone.')"><button type='submit' style='border:0;background:#fee2e2;color:#991b1b;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700;cursor:pointer'>ðï¸</button></form></td></tr>""")
+    rows="".join(rows) or "<tr><td colspan='10' style='padding:40px;text-align:center'>No schools</td></tr>"
     pending_rows = "".join([f"""<tr style='border-bottom:1px solid #f1f5f9'><td style='padding:10px;font-weight:700'>{ps["name"]}</td><td>{ps["email"]}</td><td>{ps["school_type"]}</td><td>{ps["timestamp"]}</td><td><a href='/schools/manage?success=code_sent&pending_id={ps["id"]}' style='background:#dcf0dc;color:#14532d;padding:6px 9px;border-radius:7px;text-decoration:none;font-size:11px;font-weight:700'>Continue verification</a></td></tr>""" for ps in pending_schools]) or "<tr><td colspan='5' style='padding:24px;text-align:center;color:#94a3b8'>No pending school registrations.</td></tr>"
     
     return HTMLResponse(f"""<html><head><meta name='viewport' content='width=device-width, initial-scale=1'><style>body{{margin:0;font-family:Arial;background:#f1f8f1;color:#203126}}.card{{background:white;border:1px solid #dce9dc;border-radius:16px;padding:18px}}input,select{{width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;margin:6px 0;font-size:13px}}</style><style>
@@ -1640,16 +1640,20 @@ def manage_schools(request: Request, success: str = "", pending_id: str = "", ne
 </style></head><body>{header_html(initials, name, email)}<script>
 async function viewSchoolPassword(id){{
   try{{
-    let r=await fetch('/schools/password/'+id);
-    let d=await r.json();
-    if(d.needs_reset){{
-      if(!confirm('This password cannot be recovered because it was created before secure password viewing was enabled. Generate a new password for this school and show it now?')) return;
-      r=await fetch('/schools/password/'+id+'?reset=1');
-      d=await r.json();
-    }}
-    if(d.ok) alert((d.reset?'New password generated and saved.\\n\\n':'School administrator password:\\n\\n')+d.password);
-    else alert(d.message||'Password unavailable.');
+    const r=await fetch('/schools/password/'+id);
+    const d=await r.json();
+    if(d.ok) alert('School administrator password:\\n\\n'+d.password);
+    else alert(d.message||'Password unavailable. Use Reset Password to issue a new temporary password.');
   }}catch(e){{ alert('Unable to retrieve the password right now.'); }}
+}}
+async function resetSchoolPassword(id, schoolName){{
+  if(!confirm('Reset the School Admin password for '+schoolName+'? Their current password will stop working immediately, and they must choose a new password at next sign-in.')) return;
+  try{{
+    const r=await fetch('/schools/password/'+id+'/reset',{{method:'POST',headers:{{'Accept':'application/json'}}}});
+    const d=await r.json();
+    if(d.ok) alert('Password reset successfully for '+schoolName+'.\\n\\nTemporary password:\\n'+d.password+'\\n\\nGive this password securely to the School Admin. They will be required to change it after signing in.');
+    else alert(d.message||'Password reset failed.');
+  }}catch(e){{ alert('Unable to reset the password right now.'); }}
 }}
 </script><div style='display:flex;flex-direction:column;gap:16px;padding:16px;max-width:1500px;margin:auto'>
 <div class='manage-school-tabs' role='tablist' aria-label='Manage schools sections'>
@@ -1658,7 +1662,7 @@ async function viewSchoolPassword(id){{
 <button type='button' class='manage-school-tab' data-tab='pending'>Pending Registrations</button>
 
 </div>
-<div class='card manage-school-panel' id='manage-panel-register' style='height:fit-content'><div style='font-weight:800;font-size:15px'>â Register New School</div><div style='font-size:12px;color:#64748b;margin:6px 0 10px'>Create the school and its administrator account immediately. Email verification is deferred.</div><form method='post' action='/register-school' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px'><input name='school_name' required placeholder='ð« School Name *'><input name='school_email' required type='email' placeholder='ð§ Admin Email *'><input name='location' required placeholder='ð Location *'><input name='phone' required placeholder='ð± Phone *'><input name='principal' required placeholder='ð¤ Principal *'><select name='school_type' required><option>Primary</option><option>Junior School</option><option>Primary & Junior School</option><option>Senior School</option><option>Tertiary/College</option><option>University</option></select><button style='grid-column:1/-1;width:100%;background:#0b3d91;color:white;padding:12px;border:none;border-radius:10px;margin-top:4px'>ï¼ Register School</button></form></div><div><div class='card manage-school-panel' id='manage-panel-schools'>{popup}<div style='font-weight:800'>ð Registered Schools ({len(schools)})</div><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0'><input id='schoolSearch' type='search' placeholder='Search school, code, location, email...' oninput='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><select id='schoolStatusFilter' onchange='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><option value='all'>All account statuses</option><option value='active'>Active</option><option value='suspended'>Suspended</option></select><select id='schoolTypeFilter' onchange='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><option value='all'>All school levels</option><option>Primary</option><option>Junior School</option><option>Primary & Junior School</option><option>Senior School</option><option>Tertiary/College</option><option>University</option></select></div><div id='schoolFilterCount' style='font-size:11px;color:#647b68;margin-bottom:8px'>Showing all registered schools</div><div style='overflow:auto;max-height:65vh;border:1px solid #f1f5f9;border-radius:10px;margin-top:10px'><table style='width:100%;border-collapse:collapse;font-size:13px'><thead style='position:sticky;top:0;background:#f8fafc'><tr style='text-align:left;font-size:11px'><th style='padding:10px'>School</th><th>Contact</th><th>Email</th><th>Location</th><th>Admin Account</th><th>Last Activity</th><th>Password</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows}</tbody></table></div><a href='/dashboard' style='margin-top:14px;display:inline-block;padding:10px 16px;background:white;border:1px solid #e2e8f0;border-radius:10px;text-decoration:none;color:#0b3d91;font-weight:700;font-size:12px'>â¬ï¸ Back</a></div><div class='card manage-school-panel' id='manage-panel-pending' style='margin-top:16px'><div id='pending-schools'><div style='font-weight:800;font-size:15px'>â³ Pending School Registrations ({len(pending_schools)})</div><div style='font-size:12px;color:#64748b;margin-top:4px'>Registrations awaiting verification before a school account is created.</div><div style='overflow:auto;margin-top:10px;border:1px solid #f1f5f9;border-radius:10px'><table style='width:100%;border-collapse:collapse;font-size:13px'><thead style='background:#f8fafc;text-align:left;font-size:11px'><tr><th style='padding:10px'>School</th><th>Email</th><th>School Level</th><th>Submitted</th><th>Action</th></tr></thead><tbody>{pending_rows}</tbody></table></div></div></div></div></div><script>
+<div class='card manage-school-panel' id='manage-panel-register' style='height:fit-content'><div style='font-weight:800;font-size:15px'>â Register New School</div><div style='font-size:12px;color:#64748b;margin:6px 0 10px'>Create the school and its administrator account immediately. Email verification is deferred.</div><form method='post' action='/register-school' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px'><input name='school_name' required placeholder='ð« School Name *'><input name='school_email' required type='email' placeholder='ð§ Admin Email *'><input name='location' required placeholder='ð Location *'><input name='phone' required placeholder='ð± Phone *'><input name='principal' required placeholder='ð¤ Principal *'><select name='school_type' required><option>Primary</option><option>Junior School</option><option>Primary & Junior School</option><option>Senior School</option><option>Tertiary/College</option><option>University</option></select><button style='grid-column:1/-1;width:100%;background:#0b3d91;color:white;padding:12px;border:none;border-radius:10px;margin-top:4px'>ï¼ Register School</button></form></div><div><div class='card manage-school-panel' id='manage-panel-schools'>{popup}<div style='font-weight:800'>ð Registered Schools ({len(schools)})</div><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0'><input id='schoolSearch' type='search' placeholder='Search school, code, location, email...' oninput='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><select id='schoolStatusFilter' onchange='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><option value='all'>All account statuses</option><option value='active'>Active</option><option value='suspended'>Suspended</option></select><select id='schoolTypeFilter' onchange='filterSchoolDirectory()' style='padding:10px;border:1px solid #dce9dc;border-radius:9px'><option value='all'>All school levels</option><option>Primary</option><option>Junior School</option><option>Primary & Junior School</option><option>Senior School</option><option>Tertiary/College</option><option>University</option></select></div><div id='schoolFilterCount' style='font-size:11px;color:#647b68;margin-bottom:8px'>Showing all registered schools</div><div style='overflow:auto;max-height:65vh;border:1px solid #f1f5f9;border-radius:10px;margin-top:10px'><table style='width:100%;border-collapse:collapse;font-size:13px'><thead style='position:sticky;top:0;background:#f8fafc'><tr style='text-align:left;font-size:11px'><th style='padding:10px'>School</th><th>Contact</th><th>Email</th><th>Location</th><th>Admin Account</th><th>Last Activity</th><th>Password</th><th>Reset</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows}</tbody></table></div><a href='/dashboard' style='margin-top:14px;display:inline-block;padding:10px 16px;background:white;border:1px solid #e2e8f0;border-radius:10px;text-decoration:none;color:#0b3d91;font-weight:700;font-size:12px'>â¬ï¸ Back</a></div><div class='card manage-school-panel' id='manage-panel-pending' style='margin-top:16px'><div id='pending-schools'><div style='font-weight:800;font-size:15px'>â³ Pending School Registrations ({len(pending_schools)})</div><div style='font-size:12px;color:#64748b;margin-top:4px'>Registrations awaiting verification before a school account is created.</div><div style='overflow:auto;margin-top:10px;border:1px solid #f1f5f9;border-radius:10px'><table style='width:100%;border-collapse:collapse;font-size:13px'><thead style='background:#f8fafc;text-align:left;font-size:11px'><tr><th style='padding:10px'>School</th><th>Email</th><th>School Level</th><th>Submitted</th><th>Action</th></tr></thead><tbody>{pending_rows}</tbody></table></div></div></div></div></div><script>
 (function(){{
  const tabs=Array.from(document.querySelectorAll('.manage-school-tab'));
  const panels={{register:document.getElementById('manage-panel-register'),schools:document.getElementById('manage-panel-schools'),pending:document.getElementById('manage-panel-pending')}};
@@ -1952,13 +1956,46 @@ def view_school_password(sid: int, request: Request, reset: int = 0):
     if stored and not stored.startswith(PASSWORD_SCHEME+"$"):
         con.close()
         return JSONResponse({"ok": True, "password": stored, "reset": False})
-    if not reset:
+    con.close()
+    return JSONResponse({"ok": False, "needs_reset": True, "message": "This password is securely hashed and cannot be recovered. Use Reset Password to issue a new temporary password."})
+
+@app.post("/schools/password/{sid}/reset")
+def reset_school_admin_password(sid: int, request: Request):
+    if request.session.get("role") != "super_admin":
+        return JSONResponse({"ok": False, "message": "Not authorized."}, status_code=403)
+    con = get_db(); cur = con.cursor()
+    try:
+        school = cur.execute("SELECT id,name FROM schools WHERE id=?", (sid,)).fetchone()
+        user = cur.execute(
+            "SELECT * FROM users WHERE school_id=? AND role='school_admin' ORDER BY id LIMIT 1",
+            (sid,)
+        ).fetchone()
+        if not school or not user:
+            con.close()
+            return JSONResponse({"ok": False, "message": "School administrator account not found."}, status_code=404)
+        new_pass = generate_unique_password(str(school["name"] or "Mabale_ICT"))
+        cur.execute(
+            "UPDATE users SET password=?,must_change_password=1,credential_secret=NULL,temporary_password=NULL WHERE id=? AND school_id=? AND role='school_admin'",
+            (hash_password(new_pass), user["id"], sid)
+        )
+        if cur.rowcount != 1:
+            con.rollback(); con.close()
+            return JSONResponse({"ok": False, "message": "The School Admin account was not updated. Please try again."}, status_code=409)
+        ts = datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%Y-%m-%d %H:%M:%S")
+        cur.execute(
+            "INSERT INTO system_audit (school_id,user_email,action,details,timestamp) VALUES (?,?,?,?,?)",
+            (sid, request.session.get("email",""), "SCHOOL_ADMIN_PASSWORD_RESET",
+             "Super Admin issued a temporary password; School Admin must change it at next sign-in.", ts)
+        )
+        con.commit()
         con.close()
-        return JSONResponse({"ok": False, "needs_reset": True, "message": "Password is securely hashed and cannot be recovered."})
-    new_pass=generate_unique_password(str(school["name"] or "Mabale_ICT"))
-    cur.execute("UPDATE users SET password=?, credential_secret=? WHERE id=?", (hash_password(new_pass), encrypt_credential(new_pass), user["id"]))
-    con.commit(); con.close()
-    return JSONResponse({"ok": True, "password": new_pass, "reset": True})
+        return JSONResponse({"ok": True, "password": new_pass, "must_change": True})
+    except Exception:
+        try: con.rollback()
+        except Exception: pass
+        try: con.close()
+        except Exception: pass
+        raise
 
 @app.get("/schools/edit/{sid}", response_class=HTMLResponse)
 def edit_school(sid: int, request: Request):
