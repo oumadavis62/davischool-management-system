@@ -2927,7 +2927,7 @@ def sys_add_user(request: Request, full_name: str = Form(...), email: str = Form
     if not school_obj or request.session.get("role") not in ["school_admin","registrar","super_admin"] or not _role_permission(request,"users.manage"):
         return RedirectResponse("/",303)
     role_v=role.strip().lower()
-    allowed={"teacher","parent","student","school_admin","accountant","registrar","ict_officer","support_staff","hr_officer","bursar"}
+    allowed={"teacher","parent","student","school_admin","accountant","registrar","ict_officer","support_staff","hr_officer","librarian","bursar"}
     current_role=str(request.session.get("role") or "")
     if role_v=="school_admin" and current_role!="super_admin":
         return HTMLResponse("Only the Super Admin can create School Admin accounts.",403)
@@ -2952,7 +2952,7 @@ def sys_add_user(request: Request, full_name: str = Form(...), email: str = Form
         tid=int(tid_row["id"]) if tid_row else None
         if tid is None:
             con.close(); return HTMLResponse("A teacher account must be linked to a teacher record with the same email.",400)
-    staff_link_roles={"teacher","registrar","accountant","ict_officer","support_staff","hr_officer","bursar"}
+    staff_link_roles={"teacher","registrar","accountant","ict_officer","support_staff","hr_officer","librarian","bursar"}
     if role_v in staff_link_roles and tid is None:
         matched_teacher=cur.execute("SELECT id FROM teachers WHERE school_id=? AND lower(trim(COALESCE(email,'')))=lower(trim(?)) ORDER BY id DESC LIMIT 1",(school_obj["id"],email_clean)).fetchone()
         if matched_teacher:
@@ -4368,6 +4368,7 @@ def super_admin_portal_management(request: Request):
         ("parent", "Parent & Student Portal", "PR", "The shared learner progress, academics and school updates workspace."),
         ("accountant", "Accountant / Bursar Portal", "AC", "The finance workspace in the isolated demonstration school."),
         ("ict-officer", "ICT / Systems Officer Portal", "IT", "The school technology and digital systems support workspace."),
+        ("librarian", "Librarian Portal", "LB", "Catalogue, book issuing and returns, memberships, reservations and library reports."),
         ("support-staff", "Support Staff Portal", "SS", "The shared workspace for school support staff."),
         ("hr-officer", "HR Officer Portal", "HR", "Staff records, leave, attendance, contracts, appraisals and staff welfare."),
     ]
@@ -4449,6 +4450,7 @@ def enter_super_admin_portal_preview(portal: str, request: Request, ticket: str 
         "accountant": ("accountant", "/app/accounting"),
         "ict-officer": ("ict_officer", "/app/staff-portal"),
         "support-staff": ("support_staff", "/app/staff-portal"),
+        "librarian": ("librarian", "/app/librarian-portal"),
         "hr-officer": ("hr_officer", "/app/staff/leave"),
     }
     if portal not in allowed:
