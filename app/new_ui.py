@@ -47,7 +47,23 @@ class SchoolPermissionRoute(APIRoute):
             method = str(request.method or "GET").upper()
             # Non-administrator accounts are confined to their own portal routes.
             # This prevents direct URL access to school administration modules.
-            if role in ("ict_officer", "support_staff"):
+            if role == "ict_officer":
+                ict_exact_routes = {
+                    ("GET", "/app"), ("GET", "/app/staff-portal"),
+                    ("GET", "/app/users"), ("GET", "/app/users/add"),
+                    ("POST", "/app/users"), ("POST", "/app/users/add"),
+                    ("GET", "/app/users/teacher-links"),
+                    ("GET", "/app/roles"), ("POST", "/app/roles/add"),
+                    ("GET", "/app/school-settings"), ("POST", "/app/school-settings"),
+                    ("GET", "/app/audit"),
+                }
+                ict_user_detail = path.startswith("/app/users/edit/") and method == "GET"
+                ict_user_update = path.startswith("/app/users/edit/") and method == "POST"
+                ict_user_delete = path.startswith("/app/users/delete/") and method == "POST"
+                ict_role_edit = path.startswith("/app/roles/edit/") and method == "POST"
+                if (method, path) not in ict_exact_routes and not any((ict_user_detail, ict_user_update, ict_user_delete, ict_role_edit)):
+                    return HTMLResponse("This page is outside your ICT / Systems Officer permissions.",403)
+            elif role == "support_staff":
                 if (method, path) not in {("GET", "/app"), ("GET", "/app/staff-portal")}:
                     return HTMLResponse("This page is outside your staff portal permissions.",403)
             elif role == "librarian":
@@ -1091,6 +1107,11 @@ def _shell(title, name, role, body, school_id=None, request=None):
             nav_markup = [
                 "<div class='nav-section-label'>SCHOOL SERVICES</div>",
                 library_group,
+            ]
+        elif role == "ict_officer":
+            nav_markup = [
+                "<div class='nav-section-label'>ICT &amp; SYSTEMS</div>",
+                administration_governance_links,
             ]
         links = "".join(nav_markup)
     initials="".join(x[0] for x in (name or "Mabale_ICT").split()[:2]).upper()
@@ -16580,6 +16601,10 @@ def roles_page(request: Request):
         ],
         "ict_officer":[
             ("ICT workspace","Portal Access","ict_portal.view","Open the ICT / Systems Officer workspace"),
+            ("ICT administration","Users","users.manage","Manage school user accounts and linked portal access"),
+            ("ICT administration","Roles & Permissions","settings.manage","Manage role permissions and account access"),
+            ("ICT administration","School Settings","settings.view","View school configuration and identity settings"),
+            ("ICT administration","Audit Trail","audit.view","Review school system activity and audit history"),
         ],
         "support_staff":[
             ("Support workspace","Portal Access","support_staff_portal.view","Open the shared Support Staff workspace"),
@@ -16646,8 +16671,8 @@ def roles_page(request: Request):
         )
         role_label={"teacher":"Teacher Portal","parent":"Parent Portal","student":"Student Access (Shared Parent Portal)","accountant":"Accountant / Bursar Portal","ict_officer":"ICT / Systems Officer Portal","support_staff":"Support Staff Portal","hr_officer":"HR Officer Portal","librarian":"Librarian Portal"}[matrix_role]
         role_note="Students use the existing Parent Portal workspace with learner-facing access." if matrix_role=="student" else ""
-        if matrix_role in ("ict_officer","support_staff"):
-            group_markup=["<section class='rp-matrix-group'><p class='rp-feature-note'>This role is restricted to its dedicated staff portal landing page. No school administration permissions are granted by default.</p></section>"]
+        if matrix_role == "support_staff":
+            group_markup=["<section class='rp-matrix-group'><p class='rp-feature-note'>Facilities, inventory, transport, and health / welfare workspace access will be enabled when their operational pages are implemented.</p></section>"]
         role_matrix.append(
             "<details class='rp-matrix-role'><summary><span>%s</span><small>%s</small></summary><div class='rp-matrix-content'>%s%s%s</div></details>" %
             (escape(role_label),"Portal enabled" if portal_enabled else "Portal blocked",portal_toggle_html,"".join(group_markup),("<p class='rp-feature-note'>%s</p>"%escape(role_note)) if role_note else "")
