@@ -94,6 +94,27 @@ def _clone_advanced_profile_data(cur, school_id: int, source_profile_id: int, ne
         ("ds_timetable_session_learners", {"session_id": "ds_timetable_sessions"}),
         ("ds_timetable_constraints", {"day_id": "ds_timetable_days", "period_id": "ds_timetable_periods"}),
     ]
+    # These links are preferences or optional associations. If an old record was
+    # deleted, retain the advanced record and clear only that stale reference.
+    optional_references = {
+        ("ds_timetable_learning_programmes", "rotation_cycle_id"),
+        ("ds_timetable_rotation_weeks", "programme_id"),
+        ("ds_timetable_requirement_patterns", "preferred_day_id"),
+        ("ds_timetable_requirement_patterns", "preferred_slot_id"),
+        ("ds_timetable_programme_sessions", "teaching_group_id"),
+        ("ds_timetable_programme_sessions", "day_id"),
+        ("ds_timetable_scheduling_requirements", "programme_id"),
+        ("ds_timetable_scheduling_requirements", "teaching_group_id"),
+        ("ds_timetable_scheduling_patterns", "preferred_day_id"),
+        ("ds_timetable_scheduling_patterns", "preferred_slot_id"),
+        ("ds_timetable_sessions", "programme_id"),
+        ("ds_timetable_sessions", "teaching_group_id"),
+        ("ds_timetable_sessions", "day_id"),
+        ("ds_timetable_sessions", "period_id"),
+        ("ds_timetable_constraints", "day_id"),
+        ("ds_timetable_constraints", "period_id"),
+    }
+    warnings: list[str] = []
     for table, references in specs:
         source_rows = cur.execute(
             "SELECT * FROM " + table + " WHERE school_id=? AND profile_id=? ORDER BY id",
@@ -104,15 +125,31 @@ def _clone_advanced_profile_data(cur, school_id: int, source_profile_id: int, ne
             row = dict(source_row)
             old_id = int(row.pop("id"))
             row["profile_id"] = new_profile_id
+            skip_row = False
             for column, referenced_table in references.items():
                 value = row.get(column)
-                if value is not None:
-                    mapped = maps.get(referenced_table, {}).get(int(value))
-                    if mapped is None:
-                        raise TimetableSetupError(
-                            "Cannot create a revision because a linked advanced timetable record is missing."
+                if value is None:
+                    continue
+                mapped = maps.get(referenced_table, {}).get(int(value))
+                if mapped is None:
+                    if (table, column) in optional_references:
+                        row[column] = None
+                        warnings.append(
+                            f"{table}.{column} referenced missing record {value}; cleared in revision."
                         )
+                    else:
+                        # A join/child row whose required parent is gone cannot be
+                        # copied safely. Keep all valid siblings and record the loss.
+                        skip_row = True
+                        warnings.append(
+                            f"{table} record {old_id} omitted because {column} references "
+                            f"missing {referenced_table} record {value}."
+                        )
+                        break
+                else:
                     row[column] = mapped
+            if skip_row:
+                continue
             if table == "ds_timetable_sessions":
                 row["generation_run_id"] = None
             columns = list(row.keys())
@@ -132,6 +169,7 @@ def _clone_advanced_profile_data(cur, school_id: int, source_profile_id: int, ne
                 raise TimetableSetupError("A timetable revision record could not be copied.")
             table_map[old_id] = new_row_id
         maps[table] = table_map
+    return warnings
 
 
 
@@ -843,7 +881,9 @@ def create_revision(connection: Any, school_id: int, source_profile_id: int, act
             (school_id,new_id,row["class_id"],row["subject_id"],row["teacher_id"]),
         ).fetchone()
         class_requirement_map[int(row["id"])] = int(copied_requirement["id"])
-    _clone_advanced_profile_data(cur, school_id, source_profile_id, new_id, day_map, period_map, class_requirement_map)
+    advanced_clone_warnings = _clone_advanced_profile_data(
+        cur, school_id, source_profile_id, new_id, day_map, period_map, class_requirement_map
+    )
     for row in cur.execute("SELECT * FROM ds_timetable_lessons WHERE school_id=? AND profile_id=? AND status='scheduled'",(school_id,source_profile_id)).fetchall():
         if int(row["day_id"]) not in day_map or int(row["period_id"]) not in period_map:
             continue
@@ -861,7 +901,7 @@ def create_revision(connection: Any, school_id: int, source_profile_id: int, act
         """INSERT INTO ds_timetable_change_log
            (school_id,profile_id,action,before_json,after_json,changed_by,changed_at)
            VALUES(?,?,?,?,?,?,?)""",
-        (school_id,new_id,"PROFILE_REVISION_CREATE",json.dumps({"source_profile_id":source_profile_id}),json.dumps({"revision_no":revision_no,"revision_of_profile_id":root_id}),actor,now),
+        (school_id,new_id,"PROFILE_REVISION_CREATE",json.dumps({"source_profile_id":source_profile_id}),json.dumps({"revision_no":revision_no,"revision_of_profile_id":root_id,"advanced_clone_warnings":advanced_clone_warnings}),actor,now),
     )
     connection.commit()
     return new_id
