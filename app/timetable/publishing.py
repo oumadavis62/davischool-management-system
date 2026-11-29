@@ -1,15 +1,17 @@
 """Timetable approval, publication, immutable snapshots and revisions."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
+from app.timetable.time_utils import now_eat
 import json
+import re
 from typing import Any
 
 from app.timetable.setup import TimetableSetupError
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return now_eat()
 
 
 def _row_dict(row):
@@ -310,6 +312,47 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         "SELECT * FROM ds_timetable_class_requirements WHERE school_id=? AND profile_id=?",
         (school_id, profile_id),
     ).fetchall()
+    # A linked class is an independent class-subject requirement even though
+    # its shared session pattern is stored against the lead requirement.
+    linked_requirement_keys = set()
+    linked_requirement_targets = {}
+    for requirement in requirements:
+        rid = int(requirement["id"])
+        patterns = cur.execute(
+            """SELECT linked_class_ids_json FROM ds_timetable_requirement_patterns
+               WHERE school_id=? AND profile_id=? AND requirement_id=?""",
+            (school_id, profile_id, rid),
+        ).fetchall()
+        linked_class_ids = set()
+        for pattern in patterns:
+            try:
+                linked_class_ids.update(
+                    int(value) for value in json.loads(pattern["linked_class_ids_json"] or "[]")
+                    if str(value).isdigit()
+                )
+            except (TypeError, ValueError):
+                continue
+        linked_class_ids.discard(int(requirement["class_id"]))
+        for linked_class_id in linked_class_ids:
+            linked_requirement_keys.add((rid, linked_class_id))
+    linked_settings = cur.execute(
+        """SELECT lead_requirement_id,linked_class_id,lessons_per_week
+           FROM ds_timetable_linked_requirement_settings
+           WHERE school_id=? AND profile_id=?""",
+        (school_id, profile_id),
+    ).fetchall()
+    linked_settings_map = {
+        (int(row["lead_requirement_id"]), int(row["linked_class_id"])): row
+        for row in linked_settings
+    }
+    for rid, linked_class_id in linked_requirement_keys:
+        lead = next((row for row in requirements if int(row["id"]) == rid), None)
+        setting = linked_settings_map.get((rid, linked_class_id))
+        linked_requirement_targets[(rid, linked_class_id)] = (
+            max(0, int(setting["lessons_per_week"] or 0))
+            if setting is not None and setting["lessons_per_week"] is not None
+            else max(0, int(lead["lessons_per_week"] or 0)) if lead is not None else 0
+        )
     advanced_requirements = cur.execute(
         """SELECT * FROM ds_timetable_scheduling_requirements
            WHERE school_id=? AND profile_id=? AND is_active=1 AND """ + advanced_layer_filter + " ORDER BY id",
@@ -394,8 +437,17 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         (int(r["class_id"]),int(r["subject_id"]),int(r["teacher_id"])): r
         for r in requirements
     }
+    linked_requirement_period_targets = {}
+    for rid, linked_class_id in linked_requirement_keys:
+        lead = next((row for row in requirements if int(row["id"]) == rid), None)
+        if lead is None:
+            continue
+        key = (linked_class_id, int(lead["subject_id"]), int(lead["teacher_id"]))
+        # Linked weekly targets are stored as periods, matching the linked
+        # requirement workload shown in Timetable Setup.
+        linked_requirement_period_targets[key] = linked_requirement_targets[(rid, linked_class_id)]
     if is_main_profile:
-        for key in sorted(allocation_keys - set(requirement_map) - advanced_coverage):
+        for key in sorted(allocation_keys - set(requirement_map) - advanced_coverage - set(linked_requirement_period_targets)):
             errors.append("A current class/subject/teacher allocation is missing its weekly lesson requirement.")
             break
         for key in sorted(set(requirement_map) - allocation_keys):
@@ -465,7 +517,19 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         if not valid_span:
             errors.append("A scheduled multi-period lesson is not consecutive or crosses a non-teaching period.")
             continue
-        if any((int(lesson["teacher_id"]),day_id,int(p["id"])) in unavailable for p in span):
+        try:
+            co_teacher_ids = sorted({
+                int(value) for value in json.loads(lesson["co_teacher_ids_json"] or "[]")
+                if int(value) > 0 and int(value) != int(lesson["teacher_id"])
+            })
+        except (TypeError, ValueError):
+            co_teacher_ids = []
+            errors.append("A scheduled lesson contains invalid co-teacher data.")
+        lesson_teacher_ids = [int(lesson["teacher_id"]), *co_teacher_ids]
+        if any(
+            (teacher_id,day_id,int(p["id"])) in unavailable
+            for teacher_id in lesson_teacher_ids for p in span
+        ):
             errors.append("A scheduled lesson falls inside a teacher's unavailable time.")
         if any(
             str(span[0]["start_time"]) < str(b["end_time"])
@@ -478,7 +542,8 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
             errors.append("A scheduled lesson uses an inactive or invalid room.")
         placements.append({
             "class_id":key[0],"subject_id":key[1],"teacher_id":key[2],"room_id":room_id,
-            "class_ids":[key[0]],"learner_ids":[],"teacher_ids":[key[2]],
+            "lesson_group":str(lesson["lesson_group"] or ""),
+            "class_ids":[key[0]],"learner_ids":[],"teacher_ids":lesson_teacher_ids,
             "day_id":day_id,"day_key":"day:"+str(day_id),
             "start_time":str(span[0]["start_time"]),"end_time":str(span[-1]["end_time"]),
             "start_index":start_index,"end_index":start_index + duration - 1,
@@ -579,6 +644,14 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
             count > max_per_day for daily_key, count in daily_counts.items() if daily_key[:3] == key
         ):
             errors.append("A subject exceeds its configured maximum number of lessons on a day.")
+    for key, expected in linked_requirement_period_targets.items():
+        actual = lesson_counts.get(key, 0)
+        if actual != expected:
+            errors.append(
+                "A linked class weekly requirement is not fully scheduled "
+                "(class ID %s, subject ID %s: %s of %s required periods)."
+                % (key[0], key[1], actual, expected)
+            )
     for i, first in enumerate(placements):
         for second in placements[i+1:]:
             if first["day_key"] != second["day_key"]:
@@ -587,11 +660,13 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
                 continue
             if set(first["class_ids"]) & set(second["class_ids"]):
                 errors.append("Two lessons overlap for the same class.")
-            if set(first["teacher_ids"]) & set(second["teacher_ids"]):
+            same_linked_placement = bool(first.get("lesson_group")) and first.get("lesson_group") == second.get("lesson_group")
+            if not same_linked_placement and set(first["teacher_ids"]) & set(second["teacher_ids"]):
                 errors.append("A teacher is assigned to overlapping lessons.")
             if set(first.get("learner_ids", [])) & set(second.get("learner_ids", [])):
                 errors.append("A learner is assigned to overlapping sessions.")
-            if first["room_id"] is not None and second["room_id"] is not None and first["room_id"] == second["room_id"]:
+            if (not same_linked_placement and first["room_id"] is not None
+                    and second["room_id"] is not None and first["room_id"] == second["room_id"]):
                 errors.append("A room is assigned to overlapping lessons.")
     # One combined placement may contain several linked classes; that is not
     # a self-conflict. Separate placements still obey teacher spacing rules.
@@ -617,13 +692,21 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         # Readiness metrics use occupied periods, while the validation above
         # continues to compare lesson occurrences against weekly requirements.
         "scheduled_lessons": len(lessons) + len(advanced_sessions),
-        "required_lessons": sum(int(r["lessons_per_week"] or 0) for r in requirements) + advanced_required_lessons,
+        "required_lessons": (
+            sum(int(r["lessons_per_week"] or 0) for r in requirements)
+            + len(linked_requirement_keys)
+            + advanced_required_lessons
+        ),
         "scheduled_periods": sum(int(lesson["duration_periods"] or 1) for lesson in lessons) + sum(advanced_session_durations),
-        "required_periods": sum(
-            int(r["lessons_per_week"] or 0) * int(r["duration_periods"] or 1)
-            for r in requirements
-        ) + advanced_required_periods,
-        "requirements": len(requirements) + len(advanced_requirements),
+        "required_periods": (
+            sum(
+                int(r["lessons_per_week"] or 0) * int(r["duration_periods"] or 1)
+                for r in requirements
+            )
+            + sum(linked_requirement_targets.values())
+            + advanced_required_periods
+        ),
+        "requirements": len(requirements) + len(linked_requirement_keys) + len(advanced_requirements),
     }
 
 
@@ -760,7 +843,7 @@ def create_revision(connection: Any, school_id: int, source_profile_id: int, act
     ).fetchone()["max_no"]
     revision_no = int(max_revision or 1) + 1
     now = _now()
-    name = str(source["name"] or "Timetable").split(" · Revision")[0] + " · Revision"
+    name = str(source["name"] or "Timetable").split(" · Revision", 1)[0] + " · Revision"
     cur.execute(
         """INSERT INTO ds_timetable_profiles
            (school_id,name,academic_year,term,profile_type,status,week_start,week_end,academic_start_date,academic_end_date,
@@ -848,11 +931,12 @@ def create_revision(connection: Any, school_id: int, source_profile_id: int, act
             continue
         cur.execute(
             """INSERT INTO ds_timetable_lessons
-               (school_id,profile_id,class_id,subject_id,teacher_id,room_id,day_id,period_id,duration_periods,lesson_group,generation_run_id,status,created_by,created_at,updated_at)
-               VALUES(?,?,?,?,?,?,?,?,?,?,NULL,'scheduled',?,?,?)""",
+               (school_id,profile_id,class_id,subject_id,teacher_id,room_id,day_id,period_id,duration_periods,lesson_group,co_teacher_ids_json,generation_run_id,status,created_by,created_at,updated_at)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL,'scheduled',?,?,?)""",
             (
                 school_id,new_id,row["class_id"],row["subject_id"],row["teacher_id"],row["room_id"],
                 day_map[int(row["day_id"])],period_map[int(row["period_id"])],row["duration_periods"],row["lesson_group"],
+                row["co_teacher_ids_json"] if "co_teacher_ids_json" in row.keys() else "[]",
                 actor,now,now,
             ),
         )
@@ -959,3 +1043,16 @@ def compare_timetable_versions(connection: Any, school_id: int, first_version_id
         "advanced_removed":advanced_removed,
         "advanced_unchanged":len(first_advanced.keys() & second_advanced.keys()),
     }
+
+
+def profile_display_name(value: Any, status: Any = "") -> str:
+    """Return the timetable's base name without an internal revision suffix."""
+    name = str(value or "")
+    # Revision metadata belongs in version control, not in the timetable name.
+    name = re.sub(r"(?:\s*[·|–—-]\s*)?Revision(?:\s+\d+)?\s*$", "", name, flags=re.IGNORECASE)
+    return name.strip()
+
+def revision_display_label(value: Any) -> str:
+    """Hide internal revision numbers and use Revised for published version labels."""
+    label = re.sub(r"^Revision\s+\d+", "Revised", str(value or ""))
+    return re.sub(r"^Revision\b", "Revised", label)

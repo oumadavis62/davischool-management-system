@@ -16,7 +16,8 @@ class TimetableViewTests(unittest.TestCase):
         ensure_timetable_schema(self.db)
         self.db.executescript("""
             CREATE TABLE teachers (id INTEGER PRIMARY KEY, school_id INTEGER, name TEXT, teacher_color TEXT, teacher_initials TEXT);
-            CREATE TABLE classes (id INTEGER PRIMARY KEY, school_id INTEGER, name TEXT, stream TEXT);
+            CREATE TABLE students (id INTEGER PRIMARY KEY, school_id INTEGER, name TEXT, class_id INTEGER);
+            CREATE TABLE classes (id INTEGER PRIMARY KEY, school_id INTEGER, name TEXT, stream TEXT, initials TEXT);
             CREATE TABLE subjects (id INTEGER PRIMARY KEY, school_id INTEGER, name TEXT, initial TEXT);
             CREATE TABLE teacher_allocations (
                 id INTEGER PRIMARY KEY, school_id INTEGER, teacher_id INTEGER,
@@ -24,7 +25,7 @@ class TimetableViewTests(unittest.TestCase):
             );
         """)
         self.db.executemany("INSERT INTO teachers (id,school_id,name,teacher_color,teacher_initials) VALUES(?,?,?,?,?)", [(10,1,"Teacher A","#2563eb","TA"),(11,1,"Teacher B","#16a34a","TB")])
-        self.db.executemany("INSERT INTO classes VALUES(?,?,?,?)", [(20,1,"Grade 7","Blue"),(21,1,"Grade 8","Green")])
+        self.db.executemany("INSERT INTO classes VALUES(?,?,?,?,?)", [(20,1,"Grade 7","Blue","G7"),(21,1,"Grade 8","Green","G8")])
         self.db.executemany("INSERT INTO subjects (id,school_id,name,initial) VALUES(?,?,?,?)", [(30,1,"Mathematics","M"),(31,1,"English","E")])
         self.db.executemany(
             "INSERT INTO teacher_allocations VALUES(?,?,?,?,?)",
@@ -179,6 +180,16 @@ class TimetableViewTests(unittest.TestCase):
         lesson_cell = next(cell for cell in layout["rows"][0]["cells"] if cell["kind"] == "lesson")
         self.assertEqual(lesson_cell["lessons"][0]["class_name"], "Grade 7")
         self.assertEqual(lesson_cell["lessons"][0]["stream"], "Blue")
+
+    def test_teacher_export_groups_linked_classes_in_one_cell(self):
+        result = get_timetable_view(self.db, 1, self.profile_id, "teacher", 10)
+        lead = dict(result["lessons"][0], lesson_group="auto:55:1", class_initials="9B", class_name="Grade 9", stream="Blue")
+        linked = dict(result["lessons"][0], id=999, class_id=21, lesson_group="auto:55:1", class_initials="9G", class_name="Grade 9", stream="Green")
+        result["lessons"] = [lead, linked]
+        layout = build_export_grid(result, "teacher")
+        lesson_cell = next(cell for cell in layout["rows"][0]["cells"] if cell["kind"] == "lesson")
+        self.assertEqual(len(lesson_cell["lessons"]), 1)
+        self.assertEqual(lesson_cell["lessons"][0]["class_initials"], "9B/9G")
 
     def test_room_export_grid_uses_resource_rows(self):
         result = get_timetable_view(self.db, 1, self.profile_id, "room", self.room_id)

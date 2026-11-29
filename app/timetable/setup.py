@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from app.timetable.time_utils import now_eat
 import re
 from typing import Any
 
@@ -14,7 +15,7 @@ class TimetableSetupError(ValueError):
 
 
 def _now() -> str:
-    return datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+    return now_eat()
 
 
 def _profile(cursor: Any, school_id: int, profile_id: int):
@@ -124,6 +125,7 @@ def save_period(connection: Any, school_id: int, profile_id: int, period_no: int
         raise TimetableSetupError("Period number must be 1–30 and its label is required.")
     if period_type not in ("lesson", "study", "assembly"):
         raise TimetableSetupError("Choose a valid period type.")
+
     existing = None
     if period_id is not None:
         existing = cur.execute(
@@ -132,6 +134,7 @@ def save_period(connection: Any, school_id: int, profile_id: int, period_no: int
         ).fetchone()
         if not existing:
             raise TimetableSetupError("The period being edited no longer exists in this timetable profile. Refresh and try again.")
+
     duplicate = cur.execute(
         """SELECT id FROM ds_timetable_periods
            WHERE school_id=? AND profile_id=? AND period_no=? AND id<>?
@@ -140,6 +143,7 @@ def save_period(connection: Any, school_id: int, profile_id: int, period_no: int
     ).fetchone()
     if duplicate:
         raise TimetableSetupError("That period number is already assigned. Choose a different number.")
+
     overlap = cur.execute(
         """SELECT id FROM ds_timetable_periods
            WHERE school_id=? AND profile_id=? AND id<>?
@@ -148,6 +152,7 @@ def save_period(connection: Any, school_id: int, profile_id: int, period_no: int
     ).fetchone()
     if overlap:
         raise TimetableSetupError("This period overlaps another configured period.")
+
     duration = (int(end[:2])*60+int(end[3:]))-(int(start[:2])*60+int(start[3:]))
     if existing:
         cur.execute(
@@ -379,7 +384,8 @@ def save_teacher_availability(connection: Any, school_id: int, profile_id: int, 
 
 def save_class_limits(connection: Any, school_id: int, profile_id: int,
                      class_id: int, max_lessons_per_week: int | None,
-                     max_periods_per_day: int | None, notes: str = "", initials: str = "") -> None:
+                     max_periods_per_day: int | None, notes: str = "",
+                     class_initials: str = "") -> None:
     cur = connection.cursor()
     _profile(cur, school_id, profile_id)
     target = cur.execute(
@@ -392,28 +398,31 @@ def save_class_limits(connection: Any, school_id: int, profile_id: int,
         raise TimetableSetupError("Maximum lessons per week must be between 1 and 100.")
     if max_periods_per_day is not None and not 1 <= int(max_periods_per_day) <= 30:
         raise TimetableSetupError("Maximum periods per day must be between 1 and 30.")
-    initials = (initials or "").strip().upper()[:12]
-    if max_lessons_per_week is None and max_periods_per_day is None and not initials:
-        raise TimetableSetupError("Set a class initials label or at least one workload limit.")
+    if max_lessons_per_week is None and max_periods_per_day is None:
+        raise TimetableSetupError("Set at least one class workload limit.")
+    initials = (class_initials or "").strip().upper()
+    if len(initials) > 8:
+        raise TimetableSetupError("Class initials must be 8 characters or fewer.")
+    cur.execute("UPDATE classes SET initials=? WHERE id=? AND school_id=?", (initials or None, int(class_id), int(school_id)))
     existing = cur.execute(
         """SELECT id FROM ds_timetable_class_limits
            WHERE school_id=? AND profile_id=? AND class_id=?""",
         (school_id, profile_id, class_id),
     ).fetchone()
-    values = (max_lessons_per_week, max_periods_per_day, initials, (notes or "").strip())
+    values = (max_lessons_per_week, max_periods_per_day, (notes or "").strip())
     if existing:
         cur.execute(
             """UPDATE ds_timetable_class_limits
-               SET max_lessons_per_week=?,max_periods_per_day=?,initials=?,notes=?,updated_at=CURRENT_TIMESTAMP
+               SET max_lessons_per_week=?,max_periods_per_day=?,notes=?,updated_at=?
                WHERE id=? AND school_id=?""",
-            values + (existing["id"], school_id),
+            values + (now_eat(), existing["id"], school_id),
         )
     else:
         cur.execute(
             """INSERT INTO ds_timetable_class_limits
-               (school_id,profile_id,class_id,max_lessons_per_week,max_periods_per_day,initials,notes)
+               (school_id,profile_id,class_id,max_lessons_per_week,max_periods_per_day,notes,updated_at)
                VALUES(?,?,?,?,?,?,?)""",
-            (school_id, profile_id, class_id) + values,
+            (school_id, profile_id, class_id) + values + (now_eat(),),
         )
     connection.commit()
 
@@ -509,3 +518,39 @@ def save_subject_requirements(connection: Any, school_id: int, profile_id: int,
         )
         created += 1
     return len(selected_subjects), created, preserved
+
+
+def update_profile(connection: Any, school_id: int, profile_id: int, name: str, academic_year: str, term: str, academic_start_date: str = "", academic_end_date: str = "", profile_type: str = "main") -> None:
+    """Update descriptive settings of an existing current timetable profile."""
+    name, academic_year, term = (name or "").strip(), (academic_year or "").strip(), (term or "").strip()
+    if not name or not academic_year or not term:
+        raise TimetableSetupError("Profile name, academic year and term are required.")
+    profile_type = (profile_type or "main").strip().lower()
+    if profile_type not in {"main", "weekend", "remedial", "special"}:
+        raise TimetableSetupError("Choose a valid timetable programme type.")
+    academic_start_date, academic_end_date = (academic_start_date or "").strip(), (academic_end_date or "").strip()
+    if academic_start_date or academic_end_date:
+        try:
+            start_date = datetime.strptime(academic_start_date, "%Y-%m-%d").date()
+            end_date = datetime.strptime(academic_end_date, "%Y-%m-%d").date()
+        except ValueError:
+            raise TimetableSetupError("Enter valid academic start and end dates.")
+        if end_date <= start_date:
+            raise TimetableSetupError("Academic end date must be after the start date.")
+    cur = connection.cursor()
+    current = cur.execute("SELECT id,status,revision_of_profile_id FROM ds_timetable_profiles WHERE id=? AND school_id=?", (int(profile_id), int(school_id))).fetchone()
+    if not current:
+        raise TimetableSetupError("The selected timetable profile could not be found.")
+    if str(current["status"] or "draft").lower() not in {"draft", "pending_approval", "published"}:
+        raise TimetableSetupError("Only a current timetable profile can be edited here.")
+    root_id = int(current["revision_of_profile_id"] or current["id"])
+    if profile_type == "main":
+        duplicate = cur.execute("""SELECT id FROM ds_timetable_profiles WHERE school_id=? AND academic_year=? AND term=? AND profile_type='main' AND status IN ('draft','pending_approval','published') AND COALESCE(revision_of_profile_id,id)<>? LIMIT 1""", (int(school_id), academic_year, term, root_id)).fetchone()
+        if duplicate:
+            raise TimetableSetupError("A main timetable already exists for this academic year and term.")
+    else:
+        duplicate = cur.execute("""SELECT id FROM ds_timetable_profiles WHERE school_id=? AND academic_year=? AND term=? AND profile_type=? AND name=? AND status IN ('draft','pending_approval','published') AND COALESCE(revision_of_profile_id,id)<>? LIMIT 1""", (int(school_id), academic_year, term, profile_type, name, root_id)).fetchone()
+        if duplicate:
+            raise TimetableSetupError("A timetable with this name and programme type already exists for this academic year and term.")
+    cur.execute("""UPDATE ds_timetable_profiles SET name=?,academic_year=?,term=?,profile_type=?,academic_start_date=?,academic_end_date=?,updated_at=? WHERE id=? AND school_id=?""", (name, academic_year, term, profile_type, academic_start_date or None, academic_end_date or None, _now(), int(profile_id), int(school_id)))
+    connection.commit()

@@ -2,10 +2,9 @@
 from __future__ import annotations
 
 from html import escape
-import re
 import json
 import logging
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlsplit
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +14,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from app.timetable.setup import (
     TimetableSetupError,
     create_profile,
+    update_profile,
     save_day,
     save_period,
     save_break,
@@ -28,6 +28,7 @@ from app.timetable.setup import (
 )
 from app.timetable.advanced_setup import save_timetable_constraint, save_requirement_session_pattern, create_scheduling_requirement, save_scheduling_pattern
 from app.timetable.session_engine import create_teaching_group
+from app.timetable.publishing import profile_display_name
 
 
 def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
@@ -41,6 +42,25 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         return get_school_obj(request)
 
     def redirect_setup(profile_id=0, message="", error=False, focus="", request=None, tab="", section=""):
+        if request is not None:
+            # Native form submissions can bypass the Configure tab submit
+            # listener, so the POST URL may not contain the active tab/section.
+            # Recover them from the same-page Referer as a server-side fallback.
+            referer_query = {}
+            if not tab or not section:
+                referer = str(request.headers.get("referer", "") or "")
+                try:
+                    referer_parts = urlsplit(referer)
+                    if referer_parts.path == "/app/timetable/setup":
+                        referer_query = parse_qs(referer_parts.query)
+                except Exception:
+                    referer_query = {}
+            if not tab:
+                tab = str(request.query_params.get("tab", "") or
+                          next(iter(referer_query.get("tab", [])), ""))
+            if not section:
+                section = str(request.query_params.get("section", "") or
+                              next(iter(referer_query.get("section", [])), ""))
         parts = []
         if profile_id:
             parts.append("profile_id=" + str(int(profile_id)))
@@ -67,81 +87,66 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         school_id = int(school["id"])
         con = get_db()
         cur = con.cursor()
+        cur.execute("""CREATE TABLE IF NOT EXISTS ds_timetable_linked_requirement_settings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL,
+            profile_id INTEGER NOT NULL,
+            lead_requirement_id INTEGER NOT NULL,
+            linked_class_id INTEGER NOT NULL,
+            lessons_per_week INTEGER NOT NULL DEFAULT 5,
+            max_lessons_per_day INTEGER,
+            UNIQUE(school_id, profile_id, lead_requirement_id, linked_class_id)
+        )""")
+        con.commit()
         profiles = cur.execute(
             "SELECT * FROM ds_timetable_profiles WHERE school_id=? AND status IN ('draft','pending_approval','published') ORDER BY academic_year DESC,term,id DESC",
             (school_id,),
         ).fetchall()
         selected = next((p for p in profiles if int(p["id"]) == int(profile_id)), None) or (profiles[0] if profiles else None)
-        stats = {"days": 0, "periods": 0, "rooms": 0, "requirements": 0, "lessons": 0}
+        stats = {"days": 0, "periods": 0, "rooms": 0, "lessons": 0}
         if selected:
             pid = int(selected["id"])
             stats["days"] = int(cur.execute("SELECT COUNT(*) FROM ds_timetable_days WHERE school_id=? AND profile_id=? AND is_instructional=1", (school_id,pid)).fetchone()[0] or 0)
             stats["periods"] = int(cur.execute("SELECT COUNT(*) FROM ds_timetable_periods WHERE school_id=? AND profile_id=? AND period_type='lesson'", (school_id,pid)).fetchone()[0] or 0)
             stats["rooms"] = int(cur.execute("SELECT COUNT(*) FROM ds_timetable_rooms WHERE school_id=? AND is_active=1", (school_id,)).fetchone()[0] or 0)
-            stats["requirements"] = int(cur.execute("SELECT COUNT(*) FROM ds_timetable_class_requirements WHERE school_id=? AND profile_id=?", (school_id,pid)).fetchone()[0] or 0)
             stats["lessons"] = int(cur.execute("SELECT COUNT(*) FROM ds_timetable_lessons WHERE school_id=? AND profile_id=? AND status='scheduled'", (school_id,pid)).fetchone()[0] or 0)
         con.close()
 
         esc = lambda value: escape(str(value if value is not None else ""))
-        home_notice = f"<div class='tt-home-notice {'error' if error else 'success'}'>{esc(message)}</div>" if message else ""
+        home_tab_id = str(request.scope.get("davischool_tab_id") or request.query_params.get("ds_tab") or "")
         if selected:
             pid = int(selected["id"])
             profile_options = "".join(
-                f"<option value='{int(p['id'])}' {'selected' if int(p['id']) == pid else ''}>{esc(p['academic_year'])} · {esc(p['term'])} — {esc(p['name'])} · {esc(str(p['profile_type'] or 'main').replace('_',' ').title())}</option>"
+                f"<option value='{int(p['id'])}' {'selected' if int(p['id']) == pid else ''}>{esc(p['academic_year'])} · {esc(p['term'])} — {esc(profile_display_name(p['name'], p['status']))} · {esc(str(p['profile_type'] or 'main').replace('_',' ').title())}</option>"
                 for p in profiles
             )
             profile_control = f"<form class='tt-home-profile' method='get' action='/app/timetable'><label for='tt-home-profile'>Working timetable</label><select id='tt-home-profile' name='profile_id' onchange='this.form.submit()'>{profile_options}</select></form>"
-            status = esc(selected["status"]).upper()
-            profile_name = esc(selected["name"])
+            status = esc(str(selected['status']).replace('_', ' ').title())
+            profile_name = esc(profile_display_name(selected["name"], selected["status"]))
             profile_meta = f"{esc(selected['academic_year'])} · {esc(selected['term'])} · {esc(str(selected['profile_type'] or 'main').replace('_',' ').title())}"
-            progress_items = [
-                ("School days", stats["days"], "Define the instructional week", "/app/timetable/setup"),
-                ("Lesson periods", stats["periods"], "Set lesson times and durations", "/app/timetable/setup"),
-                ("Lesson requirements", stats["requirements"], "Connect classes, subjects and teachers", "/app/timetable/setup"),
-                ("Scheduled lessons", stats["lessons"], "Build and review the weekly plan", "/app/timetable/builder"),
-            ]
-            progress_html = "".join(
-                f"<a class='tt-home-progress' href='{url}'><span class='tt-home-progress-icon'>{idx:02d}</span><span><b>{label}</b><small>{hint}</small></span><strong>{count}</strong></a>"
-                for idx,(label,count,hint,url) in enumerate(progress_items,1)
-            )
-            builder_href = f"/app/timetable/builder?profile_id={pid}"
-            setup_href = f"/app/timetable/setup?profile_id={pid}"
-            views_href = f"/app/timetable/views?profile_id={pid}"
-            auto_href = f"/app/timetable/automatic?profile_id={pid}"
-            publish_href = f"/app/timetable/publishing?profile_id={pid}"
-            profile_edit_modal = f"""
-              <dialog class='tt-home-profile-dialog' id='tt-home-profile-edit'>
-                <div class='tt-home-profile-dialog-head'><div><span class='tt-home-eyebrow'>EDIT EXISTING TIMETABLE</span><h2>Configure timetable profile</h2><p>Update this timetable's profile details. Its existing timetable configuration and lessons will be preserved.</p></div><button type='button' class='tt-home-dialog-close' aria-label='Close' data-close-profile>&times;</button></div>
+            profile_panel = f"""
+              <section class='tt-home-profile-card'>
+                <div class='tt-home-profile-top'><div><span class='tt-home-eyebrow'>CURRENT TIMETABLE PROFILE</span><h2>{profile_name}</h2><p>{profile_meta} <i></i> <span class='tt-home-status'>{status}</span></p></div><div style='display:flex;gap:8px;flex-wrap:wrap'><button class='tt-home-outline' type='button' data-open-profile-edit>Configure profile <span>↗</span></button></div></div>
+                <div class='tt-home-metrics'>
+                  <div><span>School days</span><b>{stats['days']}</b></div><div><span>Lesson periods</span><b>{stats['periods']}</b></div><div><span>Active rooms</span><b>{stats['rooms']}</b></div><div><span>Scheduled lessons</span><b>{stats['lessons']}</b></div>
+                </div>
+              </section>"""
+            profile_edit_modal = (f"""
+              <dialog class='tt-home-profile-modal' id='tt-home-profile-edit-modal'>
+                <div class='tt-home-profile-modal-head'><div><span class='tt-home-eyebrow'>TIMETABLE PROFILE</span><h3>Edit timetable profile</h3><p>Update the details of the selected timetable.</p></div><button type='button' data-close-profile-edit aria-label='Close'>×</button></div>
                 <form method='post' data-native-post='true' action='/app/timetable/setup/profile/update' class='tt-home-profile-form'>
                   <input type='hidden' name='profile_id' value='{pid}'>
+                  <input type='hidden' name='ds_tab' value='{escape(home_tab_id)}'>
                   <label>Timetable type<select name='profile_type' required><option value='main' {'selected' if str(selected['profile_type'] or 'main')=='main' else ''}>Main School Timetable</option><option value='weekend' {'selected' if str(selected['profile_type'] or '')=='weekend' else ''}>Weekend Lessons</option><option value='remedial' {'selected' if str(selected['profile_type'] or '')=='remedial' else ''}>Weekday Remedials</option><option value='special' {'selected' if str(selected['profile_type'] or '')=='special' else ''}>Other / Special Timetable</option></select></label>
-                  <label>Profile name<input name='name' required maxlength='80' value='{esc(selected['name'])}'></label>
+                  <label>Profile name<input name='name' required maxlength='80' value='{profile_name}'></label>
                   <label>Academic year<input name='academic_year' required maxlength='20' value='{esc(selected['academic_year'])}'></label>
                   <label>Term / semester<input name='term' required maxlength='40' value='{esc(selected['term'])}'></label>
                   <label>Academic start date<input name='academic_start_date' type='date' value='{esc(selected['academic_start_date'] or '')}'></label>
                   <label>Academic end date<input name='academic_end_date' type='date' value='{esc(selected['academic_end_date'] or '')}'></label>
-                  <div class='tt-home-profile-form-actions'><button type='button' class='tt-home-dialog-cancel' data-close-profile>Cancel</button><button type='submit' class='tt-home-dialog-save'>Save profile changes</button></div>
+                  <div class='tt-home-profile-modal-actions'><button type='button' class='tt-home-profile-cancel' data-close-profile-edit>Cancel</button><button type='submit' class='tt-home-profile-save'>Save changes</button></div>
                 </form>
               </dialog>
-            """
-            profile_panel = f"""
-              <section class='tt-home-profile-card'>
-                <div class='tt-home-profile-top'><div><span class='tt-home-eyebrow'>CURRENT TIMETABLE PROFILE</span><h2>{profile_name}</h2><p>{profile_meta} <i></i> <span class='tt-home-status'>{status}</span></p></div><div style='display:flex;gap:8px;flex-wrap:wrap'><a class='tt-home-outline' href='/app/timetable/setup#tt-profile-create-modal'>＋ Create new timetable</a><button type='button' class='tt-home-outline' id='tt-home-edit-profile'>Configure profile</button></div></div>
-                <div class='tt-home-metrics'>
-                  <div><span>School days</span><b>{stats['days']}</b></div><div><span>Lesson periods</span><b>{stats['periods']}</b></div><div><span>Active rooms</span><b>{stats['rooms']}</b></div><div><span>Scheduled lessons</span><b>{stats['lessons']}</b></div>
-                </div>
-              </section>
-              <div class='tt-home-columns'>
-                <section class='tt-home-panel'><div class='tt-home-panel-head'><div><span class='tt-home-eyebrow'>WORKSPACE CHECKLIST</span><h3>Build your timetable</h3></div><a href='{setup_href}'>Open setup ↗</a></div>{progress_html}</section>
-                <section class='tt-home-panel tt-home-actions'><span class='tt-home-eyebrow'>QUICK ACCESS</span><h3>What would you like to do?</h3>
-                  <a class='tt-home-action tt-home-action-primary' href='{builder_href}'><span class='tt-home-action-icon'>▦</span><span><b>Open timetable builder</b><small>Create, adjust and arrange lessons</small></span><em>→</em></a>
-                  <a class='tt-home-action' href='{auto_href}'><span class='tt-home-action-icon'>✳</span><span><b>Generate automatically</b><small>Build a schedule using your constraints</small></span><em>→</em></a>
-                  <a class='tt-home-action' href='/app/timetable/constraints?profile_id={pid}'><span class='tt-home-action-icon'>⌁</span><span><b>Scheduling constraints</b><small>Set subject, teacher, class and time restrictions</small></span><em>→</em></a>
-                  <a class='tt-home-action' href='/app/timetable/room-allocation?profile_id={pid}'><span class='tt-home-action-icon'>▣</span><span><b>Allocate rooms to classes</b><small>Assign dedicated classrooms and manage capacity</small></span><em>→</em></a>
-                  <a class='tt-home-action' href='{views_href}'><span class='tt-home-action-icon'>▤</span><span><b>View timetables</b><small>School, class, teacher and room views</small></span><em>→</em></a>
-                  <a class='tt-home-action' href='{publish_href}'><span class='tt-home-action-icon'>⇧</span><span><b>Review and publish</b><small>Manage timetable release and revisions</small></span><em>→</em></a>
-                </section>
-              </div>"""
+            """ if selected else "")
         else:
             profile_control = ""
             profile_edit_modal = ""
@@ -150,19 +155,48 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                 <div class='tt-home-empty-icon'>▦</div><span class='tt-home-eyebrow'>GET STARTED</span>
                 <h2>Create your first timetable profile</h2>
                 <p>Start by choosing the academic year and term. Then configure school days, lesson periods, rooms and teaching requirements before building your timetable.</p>
-                <a class='tt-home-primary' href='/app/timetable/setup'>Create timetable profile <span>→</span></a>
               </section>"""
+        notice = f"<div class='tt-home-notice {'error' if error else 'success'}'>{escape(message)}</div>" if message else ""
         profile_catalog_html = (
             "<section class='tt-home-catalog'><div><span class='tt-home-eyebrow'>ALL TIMETABLE PROGRAMMES</span><h3>Independent timetables</h3><p>Each programme has its own configuration, publishing status and revision history.</p></div><div class='tt-home-catalog-list'>"
             + "".join(
-                "<a href='/app/timetable?profile_id=" + str(int(p["id"])) + "'><span><b>" + esc(p["name"]) + "</b><small>"
+                "<a href='/app/timetable?profile_id=" + str(int(p["id"])) + "'><span><b>" + esc(profile_display_name(p["name"], p["status"])) + "</b><small>"
                 + esc(p["academic_year"]) + " · " + esc(p["term"]) + " · " + esc(str(p["profile_type"] or "main").replace("_", " ").title())
-                + "</small></span><em>" + esc(str(p["status"]).replace("_", " ").title()) + "</em></a>"
+                + "</small></span><em>" + esc('Revised' if str(p['status']).lower() in ('published','archived') else str(p['status']).replace('_', ' ').title()) + "</em></a>"
                 for p in profiles
             ) + "</div></section>"
         ) if profiles else ""
+        create_profile_modal = """
+          <dialog class='tt-home-profile-modal' id='tt-home-create-profile-modal' aria-labelledby='tt-home-create-profile-title'>
+            <div class='tt-home-profile-modal-head'>
+              <div><span class='tt-home-eyebrow'>NEW TIMETABLE</span><h3 id='tt-home-create-profile-title'>Create timetable profile</h3><p>Choose the programme, academic year and term for this timetable.</p></div>
+              <button type='button' data-close-create-profile aria-label='Close'>×</button>
+            </div>
+            <form method='post' data-native-post='true' action='/app/timetable/setup/profile' class='tt-home-profile-form'>
+              <label>Timetable type<select name='profile_type' required><option value='main'>Main School Timetable</option><option value='weekend'>Weekend Lessons</option><option value='remedial'>Weekday Remedials</option><option value='special'>Other / Special Timetable</option></select></label>
+              <label>Profile name<input name='name' required maxlength='80' placeholder='e.g. 2027 Term 1 Weekend Lessons'></label>
+              <label>Academic year<input name='academic_year' required maxlength='20' placeholder='2027'></label>
+              <label>Term / semester<input name='term' required maxlength='40' placeholder='Term 1, Semester 1, Quarter 1…'></label>
+              <label>Academic start date<input name='academic_start_date' type='date'></label>
+              <label>Academic end date<input name='academic_end_date' type='date'></label>
+              <div class='tt-home-profile-modal-actions'><button type='button' class='tt-home-profile-cancel' data-close-create-profile>Cancel</button><button type='submit' class='tt-home-profile-save'>Create profile</button></div>
+            </form>
+          </dialog>
+        """
         body = f"""
         <style>
+           .tt-home-notice{{padding:10px 14px;border-radius:10px;margin:0 0 14px;font-size:12px;font-weight:700;background:#eaf5ec;color:#17633b}}.tt-home-notice.error{{background:#fff1f0;color:#a12828}}
+          .tt-home-profile-modal{{width:min(560px,calc(100% - 28px));max-height:88vh;overflow:auto;border:1px solid #dce9df;border-radius:18px;padding:22px;background:#fff;color:#173d2b;box-shadow:0 22px 70px #102c1b40}}
+          .tt-home-profile-modal::backdrop{{background:#102c1b70;backdrop-filter:blur(2px)}}
+          .tt-home-profile-modal-head{{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}}
+          .tt-home-profile-modal-head h3{{font-size:19px;margin:5px 0;color:#204b34}}.tt-home-profile-modal-head p{{font-size:12px;color:#718477;margin:0}}
+          .tt-home-profile-modal-head>button{{border:0;background:#eff5f0;color:#315b3e;border-radius:9px;width:34px;height:34px;font-size:22px;cursor:pointer}}
+          .tt-home-profile-form{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}}.tt-home-profile-form label{{display:grid;gap:6px;font-size:11px;font-weight:800;color:#385b43}}
+          .tt-home-profile-form input,.tt-home-profile-form select{{width:100%;min-width:0;padding:11px;border:1px solid #dce7de;border-radius:9px;background:#fff;color:#173d2b;font:inherit}}
+          .tt-home-profile-modal-actions{{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:5px}}
+          .tt-home-profile-modal-actions button{{border:0;border-radius:9px;padding:10px 15px;font-size:12px;font-weight:800;cursor:pointer}}
+          .tt-home-profile-cancel{{background:#edf6ef;color:#17633b;border:1px solid #d5e8d8!important}}.tt-home-profile-save{{background:#17633b;color:#fff}}
+          @media(max-width:560px){{.tt-home-profile-form{{grid-template-columns:1fr}}.tt-home-profile-modal{{padding:16px}}}}
           .tt-home{{color:#173b31;max-width:1500px;margin:0 auto;padding:8px 0 34px}}
           .tt-home *{{box-sizing:border-box}}
           .tt-home-hero{{position:relative;overflow:hidden;border:1px solid #e2eaf2;border-radius:22px;padding:30px 34px;background:linear-gradient(110deg,#f7f9fc 0%,#f1f6fa 58%,#edf5f4 100%);color:#18324b;display:flex;align-items:center;justify-content:space-between;gap:24px;box-shadow:0 10px 28px rgba(36,62,86,.055)}}
@@ -172,38 +206,134 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
           .tt-home-hero p{{margin:0;color:#64788a;font-size:13px;max-width:560px;line-height:1.65}}
           .tt-home-hero-mark{{position:relative;z-index:1;width:94px;height:94px;border-radius:25px;background:#fff;border:1px solid #dce8f0;color:#3d7895;display:grid;place-items:center;font-size:42px;flex:none;box-shadow:0 8px 22px rgba(47,91,120,.08)}}
           .tt-home-profile{{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:18px 2px 14px}}.tt-home-profile label{{font-size:12px;color:#61766d;font-weight:700}}.tt-home-profile select{{min-width:250px;max-width:100%;padding:10px 13px;border:1px solid #dce7e0;border-radius:10px;background:#fff;color:#234b3b;font-weight:650}}
-          .tt-home-notice{{padding:12px 15px;margin:14px 0;border-radius:10px;background:#eaf5ed;color:#176344;font-size:12px;font-weight:700}}.tt-home-notice.error{{background:#fff0ed;color:#a33b2e}}
-          .tt-home-profile-card,.tt-home-panel,.tt-home-empty{{background:#fff;border:1px solid #e3ece6;border-radius:18px;box-shadow:0 5px 18px rgba(24,67,47,.045)}}
-          .tt-home-profile-dialog{{width:min(620px,calc(100% - 28px));max-height:90vh;overflow:auto;border:0;border-radius:18px;padding:0;box-shadow:0 24px 70px rgba(15,39,29,.28);color:#214638}}.tt-home-profile-dialog::backdrop{{background:rgba(12,31,24,.55);backdrop-filter:blur(3px)}}.tt-home-profile-dialog[open]{{display:block}}.tt-home-profile-dialog-head{{display:flex;justify-content:space-between;gap:16px;padding:22px 24px 15px;background:linear-gradient(120deg,#edf6ef,#f8fbf8);border-bottom:1px solid #e1ece3}}.tt-home-profile-dialog-head h2{{margin:6px 0;font-size:21px;color:#1c5038}}.tt-home-profile-dialog-head p{{margin:0;font-size:12px;line-height:1.5;color:#718379}}.tt-home-dialog-close{{border:0;background:#fff;border-radius:9px;width:34px;height:34px;font-size:23px;color:#537263;cursor:pointer;flex:none}}.tt-home-profile-form{{padding:20px 24px 24px;display:grid;grid-template-columns:1fr 1fr;gap:14px}}.tt-home-profile-form label{{display:grid;gap:6px;font-size:11px;font-weight:750;color:#456555}}.tt-home-profile-form input,.tt-home-profile-form select{{width:100%;min-width:0;padding:11px 12px;border:1px solid #dce8df;border-radius:9px;background:#fff;color:#244b38;font:inherit;font-size:13px}}.tt-home-profile-form-actions{{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px;padding-top:7px}}.tt-home-dialog-cancel,.tt-home-dialog-save{{border:0;border-radius:9px;padding:11px 16px;font-size:12px;font-weight:800;cursor:pointer}}.tt-home-dialog-cancel{{background:#edf3ee;color:#456555}}.tt-home-dialog-save{{background:#176344;color:#fff}}@media(max-width:520px){{.tt-home-profile-form{{grid-template-columns:1fr;padding:17px}}.tt-home-profile-dialog-head{{padding:18px 17px}}.tt-home-profile-form-actions{{grid-column:1}}}}
+          .tt-home-profile-card,.tt-home-empty{{background:#fff;border:1px solid #e3ece6;border-radius:18px;box-shadow:0 5px 18px rgba(24,67,47,.045)}}
           .tt-home-profile-card{{padding:23px 25px;margin-bottom:18px}}.tt-home-profile-top{{display:flex;align-items:center;justify-content:space-between;gap:16px}}.tt-home-profile-top h2{{font-size:22px;margin:6px 0;color:#183e30}}.tt-home-profile-top p{{font-size:12px;color:#72857a;margin:0}}.tt-home-profile-top p i{{display:inline-block;width:4px;height:4px;border-radius:50%;background:#a6b7ad;margin:0 8px 2px}}
+           .tt-home-outline{{background:#fff;cursor:pointer;font:inherit}}
           .tt-home-status{{font-size:10px;font-weight:800;letter-spacing:.7px;color:#18734e;background:#e8f5ed;padding:5px 9px;border-radius:20px}}.tt-home-outline{{text-decoration:none!important;border:1px solid #dce8e0;border-radius:9px;padding:9px 13px;color:#236348!important;font-size:12px;font-weight:750;white-space:nowrap}}
           .tt-home-metrics{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}}.tt-home-metrics div{{padding:13px 15px;background:#f5f9f6;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}}.tt-home-metrics span{{font-size:11px;color:#6c8175;font-weight:650}}.tt-home-metrics b{{font-size:22px;color:#1d5b40}}
-          .tt-home-columns{{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:20px;align-items:stretch}}.tt-home-panel{{padding:25px;min-width:0;border:1px solid #e4eaf0;border-radius:20px;box-shadow:0 8px 24px rgba(35,57,78,.045)}}.tt-home-panel:first-child{{background:#fff}}.tt-home-panel:last-child{{background:#f7f9fc;border-color:#e2e9f1}}.tt-home-panel-head{{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}}.tt-home-panel h3{{font-size:19px;line-height:1.25;margin:6px 0 0;color:#20384f;letter-spacing:-.25px}}.tt-home-panel-head>a{{font-size:11px;color:#397895;text-decoration:none;font-weight:800;white-space:nowrap;padding:8px 11px;border:1px solid #dce8f0;border-radius:9px;background:#fff}}.tt-home-panel-head>a:hover{{background:#edf5f9;border-color:#c7dce8}}
-          .tt-home-progress{{display:flex;align-items:center;gap:13px;padding:14px 13px;margin-top:9px;border:1px solid #e9eef3;border-radius:13px;background:#fbfcfd;text-decoration:none!important;color:inherit!important;transition:transform .16s,border-color .16s,background .16s,box-shadow .16s}}.tt-home-progress:hover{{transform:translateX(2px);border-color:#cbdde9;background:#f5f9fc;box-shadow:0 4px 12px rgba(42,78,103,.045)}}.tt-home-progress-icon{{width:36px;height:36px;border-radius:12px;background:#eaf2f8;color:#3d7895;display:grid;place-items:center;font-size:10px;font-weight:850;flex:none}}.tt-home-progress span:nth-child(2){{display:flex;flex-direction:column;gap:4px;min-width:0}}.tt-home-progress b{{font-size:12px;color:#29435a}}.tt-home-progress small{{font-size:10px;color:#8291a0;line-height:1.35}}.tt-home-progress strong{{margin-left:auto;min-width:34px;height:30px;padding:0 8px;border-radius:9px;background:#edf3f8;display:grid;place-items:center;font-size:14px;color:#3b718d}}
-          .tt-home-actions{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:11px}}.tt-home-actions>.tt-home-eyebrow,.tt-home-actions>h3{{grid-column:1/-1}}.tt-home-actions h3{{margin-bottom:5px}}.tt-home-action{{position:relative;display:flex;align-items:flex-start;gap:12px;min-height:112px;padding:16px 14px;border:1px solid #e3eaf1;border-radius:15px;margin:0;background:#fff;text-decoration:none!important;color:#29435a!important;transition:transform .17s,border-color .17s,box-shadow .17s}}.tt-home-action:hover{{transform:translateY(-3px);border-color:#bfd4e2;box-shadow:0 9px 20px rgba(40,75,99,.08)}}.tt-home-action-primary{{grid-column:1/-1;min-height:88px;align-items:center;background:#eef5fa;border-color:#d8e6ef}}.tt-home-action-icon{{width:40px;height:40px;border-radius:13px;background:#e8f0f6;color:#3b7895;display:grid;place-items:center;font-size:20px;flex:none}}.tt-home-action-primary .tt-home-action-icon{{background:#dcebf4;color:#326f8d}}.tt-home-action>span:nth-child(2){{display:flex;flex-direction:column;gap:6px;min-width:0;padding-top:2px}}.tt-home-action b{{font-size:12px;line-height:1.35;color:#29445b}}.tt-home-action small{{font-size:10px;line-height:1.45;color:#8291a0}}.tt-home-action em{{position:absolute;right:13px;bottom:10px;font-style:normal;color:#5b8ca5;font-size:17px}}
           .tt-home-catalog{{margin-top:18px;padding:20px 22px;background:#fff;border:1px solid #e3ece6;border-radius:18px;box-shadow:0 5px 18px rgba(24,67,47,.045)}}.tt-home-catalog h3{{margin:5px 0;color:#204b34;font-size:17px}}.tt-home-catalog p{{margin:0;color:#718379;font-size:11px}}.tt-home-catalog-list{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}}.tt-home-catalog-list a{{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid #e5eee6;border-radius:11px;color:#234638;text-decoration:none;background:#fbfdfb}}.tt-home-catalog-list a:hover{{background:#f0f7f1;border-color:#cbded0}}.tt-home-catalog-list b,.tt-home-catalog-list small{{display:block}}.tt-home-catalog-list b{{font-size:12px}}.tt-home-catalog-list small{{font-size:10px;color:#75877a;margin-top:4px}}.tt-home-catalog-list em{{font-size:9px;font-style:normal;font-weight:800;text-transform:uppercase;background:#eaf5ec;color:#17633b;padding:5px 8px;border-radius:15px;white-space:nowrap}}@media(max-width:600px){{.tt-home-catalog-list{{grid-template-columns:1fr}}}}
           .tt-home-empty{{text-align:center;padding:54px 25px;margin-top:18px}}.tt-home-empty-icon{{width:66px;height:66px;border-radius:20px;background:#eaf4ed;color:#24704b;display:grid;place-items:center;margin:0 auto 18px;font-size:30px}}.tt-home-empty h2{{font-size:24px;color:#1b4935;margin:8px 0}}.tt-home-empty p{{max-width:600px;margin:0 auto 22px;color:#718379;font-size:13px;line-height:1.7}}.tt-home-primary{{display:inline-flex;gap:12px;align-items:center;background:#176344;color:white!important;text-decoration:none!important;padding:12px 18px;border-radius:10px;font-weight:750;font-size:12px}}
-          @media(max-width:800px){{.tt-home-hero{{padding:25px 22px}}.tt-home-hero-mark{{width:68px;height:68px;font-size:30px;border-radius:19px}}.tt-home-columns{{grid-template-columns:1fr}}.tt-home-metrics{{grid-template-columns:repeat(2,minmax(0,1fr))}}.tt-home-panel{{padding:22px 20px}}}}
-          @media(max-width:480px){{.tt-home-hero-mark{{display:none}}.tt-home-profile{{align-items:stretch;flex-direction:column;gap:7px}}.tt-home-profile select{{width:100%;min-width:0}}.tt-home-profile-card,.tt-home-panel{{padding:18px 16px}}.tt-home-profile-top{{align-items:flex-start;flex-direction:column}}.tt-home-metrics div{{padding:11px}}.tt-home-metrics span{{font-size:10px}}.tt-home-empty{{padding:38px 18px}}.tt-home-panel-head{{align-items:flex-start;flex-direction:column;gap:9px}}.tt-home-progress{{padding:12px 10px}}.tt-home-action{{min-height:96px;padding:13px 11px}}.tt-home-actions{{grid-template-columns:1fr}}.tt-home-actions>.tt-home-eyebrow,.tt-home-actions>h3,.tt-home-action-primary{{grid-column:1}}}}
+          @media(max-width:800px){{.tt-home-hero{{padding:25px 22px}}.tt-home-hero-mark{{width:68px;height:68px;font-size:30px;border-radius:19px}}.tt-home-metrics{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
+          @media(max-width:480px){{.tt-home-hero-mark{{display:none}}.tt-home-profile{{align-items:stretch;flex-direction:column;gap:7px}}.tt-home-profile select{{width:100%;min-width:0}}.tt-home-profile-card{{padding:18px 16px}}.tt-home-profile-top{{align-items:flex-start;flex-direction:column}}.tt-home-metrics div{{padding:11px}}.tt-home-metrics span{{font-size:10px}}.tt-home-empty{{padding:38px 18px}}}}
+
+          /* Premium timetable overview refresh */
+          .tt-home{{max-width:1540px;padding:10px 0 42px;color:#173d2c}}
+          .tt-home-hero{{min-height:220px;padding:38px 42px;border:0;border-radius:26px;background:radial-gradient(circle at 83% 12%,rgba(195,226,194,.24),transparent 27%),linear-gradient(115deg,#103d2b 0%,#176344 52%,#2b7954 100%);color:#fff;box-shadow:0 18px 42px rgba(19,75,48,.19)}}
+          .tt-home-hero:after{{width:310px;height:310px;right:9%;top:-195px;border-color:rgba(255,255,255,.16);box-shadow:0 0 0 34px rgba(255,255,255,.045),0 0 0 70px rgba(255,255,255,.035)}}
+          .tt-home-hero .tt-home-eyebrow{{color:#c3e5cd;letter-spacing:2.1px;font-size:10px}}
+          .tt-home-hero h1{{font-size:clamp(30px,4vw,43px);color:#fff;letter-spacing:-1.25px;margin:12px 0 10px}}
+          .tt-home-hero p{{color:#d8e9dd;font-size:14px;max-width:620px;line-height:1.75}}
+          .tt-home-hero-mark{{width:112px;height:112px;border-radius:30px;background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.24);color:#fff;font-size:48px;box-shadow:0 12px 30px rgba(0,0,0,.12);backdrop-filter:blur(8px)}}
+          .tt-home-profile{{justify-content:space-between;margin:22px 2px 16px;padding:13px 16px;border:1px solid #e0ebe2;border-radius:15px;background:#fff;box-shadow:0 5px 18px rgba(24,67,47,.045)}}
+          .tt-home-profile label{{color:#42634e;font-size:12px;font-weight:800}}
+          .tt-home-profile select{{min-width:min(430px,60vw);padding:11px 14px;border:1px solid #d7e5da;border-radius:10px;background:#f9fcf9;color:#214b35;font-size:12px;font-weight:700;outline:none}}
+          .tt-home-profile select:focus,.tt-home-profile-form input:focus,.tt-home-profile-form select:focus{{border-color:#4c9568;box-shadow:0 0 0 3px rgba(61,137,87,.12)}}
+          .tt-home-profile-card{{padding:27px 28px;margin-bottom:20px;border:1px solid #e0ebe2;border-radius:21px;box-shadow:0 10px 30px rgba(24,67,47,.065)}}
+          .tt-home-profile-top{{align-items:center}}
+          .tt-home-profile-top h2{{font-size:25px;letter-spacing:-.45px;margin:8px 0;color:#17452f}}
+          .tt-home-profile-top p{{font-size:12px;color:#718579}}
+          .tt-home-profile-card .tt-home-eyebrow,.tt-home-catalog .tt-home-eyebrow{{color:#668b70;letter-spacing:1.7px}}
+          .tt-home-outline{{border:1px solid #d7e6da;border-radius:11px;padding:11px 15px;color:#205f3e!important;font-size:12px;font-weight:800;transition:all .18s ease}}
+          .tt-home-outline:hover{{background:#edf7ef;border-color:#9fc5a8;transform:translateY(-1px)}}
+          .tt-home-profile-top>div:last-child{{gap:9px!important}}
+          .tt-home-profile-top>div:last-child .tt-home-outline:first-child{{background:#176344;border-color:#176344;color:#fff!important}}
+          .tt-home-profile-top>div:last-child .tt-home-outline:first-child:hover{{background:#104b32}}
+          .tt-home-status{{color:#17633b;background:#e9f6ec;padding:6px 11px}}
+          .tt-home-metrics{{gap:12px;margin-top:25px}}
+          .tt-home-metrics div{{min-height:83px;padding:16px 17px;border:1px solid #e7f0e8;border-radius:15px;background:linear-gradient(145deg,#f7fbf7,#eff7f0);align-items:flex-start;flex-direction:column;justify-content:center;gap:5px}}
+          .tt-home-metrics span{{font-size:11px;color:#708276;font-weight:750}}
+          .tt-home-metrics b{{font-size:27px;line-height:1;color:#1b6843;letter-spacing:-.6px}}
+          .tt-home-catalog{{margin-top:20px;padding:25px 27px;border:1px solid #e0ebe2;border-radius:21px;box-shadow:0 10px 28px rgba(24,67,47,.05)}}
+          .tt-home-catalog h3{{font-size:20px;letter-spacing:-.4px;margin:7px 0 5px;color:#194a32}}
+          .tt-home-catalog p{{font-size:12px;color:#738579;line-height:1.6}}
+          .tt-home-catalog-list{{gap:11px;margin-top:19px}}
+          .tt-home-catalog-list a{{min-height:75px;padding:15px 17px;border:1px solid #e4eee5;border-radius:14px;background:#fbfdfb;transition:all .18s ease}}
+          .tt-home-catalog-list a:hover{{background:#f1f8f2;border-color:#b8d4bd;transform:translateY(-2px);box-shadow:0 8px 18px rgba(32,94,57,.07)}}
+          .tt-home-catalog-list b{{font-size:13px;color:#214d35}}
+          .tt-home-catalog-list small{{font-size:10px;color:#7a8c7f}}
+          .tt-home-catalog-list em{{font-size:9px;letter-spacing:.45px;background:#eaf5ec;color:#276643;padding:6px 9px}}
+          .tt-home-empty{{padding:66px 28px;margin-top:20px;border:1px solid #e0ebe2;border-radius:23px;box-shadow:0 12px 32px rgba(24,67,47,.06)}}
+          .tt-home-empty-icon{{width:76px;height:76px;border-radius:23px;background:linear-gradient(145deg,#e8f5e9,#d8ecdc);color:#176344;box-shadow:inset 0 0 0 1px #d0e6d4;font-size:34px}}
+          .tt-home-empty h2{{font-size:27px;letter-spacing:-.6px;color:#194a32}}
+          .tt-home-empty p{{font-size:13px;line-height:1.8}}
+          .tt-home-primary{{background:linear-gradient(110deg,#176344,#278052);border-radius:11px;padding:13px 20px;box-shadow:0 7px 16px rgba(23,99,68,.16);transition:transform .18s ease,box-shadow .18s ease}}
+          .tt-home-primary:hover{{transform:translateY(-2px);box-shadow:0 10px 20px rgba(23,99,68,.22)}}
+          .tt-home-notice{{border-radius:12px;padding:12px 15px}}
+          @media(max-width:800px){{.tt-home-hero{{padding:29px 25px;min-height:190px}}.tt-home-hero-mark{{width:78px;height:78px;font-size:34px;border-radius:22px}}.tt-home-profile-card{{padding:22px}}.tt-home-catalog{{padding:21px}}}}
+          @media(max-width:600px){{.tt-home-profile{{align-items:stretch;flex-direction:column;gap:8px;padding:12px}}.tt-home-profile select{{width:100%;min-width:0}}.tt-home-profile-top{{gap:14px}}.tt-home-profile-top>div:last-child{{width:100%;display:grid!important;grid-template-columns:1fr 1fr}}.tt-home-profile-top>div:last-child a,.tt-home-profile-top>div:last-child button{{text-align:center;white-space:normal}}.tt-home-metrics{{gap:9px}}.tt-home-metrics div{{min-height:75px;padding:12px}}.tt-home-metrics b{{font-size:24px}}.tt-home-catalog-list a{{min-height:70px}}.tt-home-hero h1{{font-size:29px}}.tt-home-hero p{{font-size:12px}}.tt-home-empty h2{{font-size:22px}}}}
+          @media(max-width:390px){{.tt-home-profile-top>div:last-child{{grid-template-columns:1fr}}.tt-home-metrics span{{font-size:9px}}}}
+
+          /* Match the timetable setup's established sage gradient palette */
+          .tt-home-profile{{
+            background:linear-gradient(145deg,#edf6ef 0%,#e4f0e6 42%,#f7faf7 100%);
+            border:1px solid #d1e3d4;
+            box-shadow:0 8px 24px rgba(39,91,57,.08);
+          }}
+          .tt-home-profile label{{color:#315b3e}}
+          .tt-home-profile select{{
+            background:#fff;
+            border:1px solid #cfe2d2;
+            color:#234638;
+          }}
+          .tt-home-profile select:focus{{
+            border-color:#65a878;
+            box-shadow:0 0 0 3px rgba(53,124,80,.14);
+          }}
+          .tt-home-profile-card{{
+            background:linear-gradient(118deg,#dceede 0%,#c9e2ce 52%,#eaf4e9 100%);
+            border:1px solid #c8ddcb;
+            box-shadow:0 12px 30px rgba(39,91,57,.09);
+          }}
+          .tt-home-profile-top>div:first-child{{
+            flex:1;
+            min-width:0;
+            padding:19px 21px;
+            border:1px solid rgba(255,255,255,.68);
+            border-radius:16px;
+            background:rgba(255,255,255,.36);
+          }}
+          .tt-home-profile-card .tt-home-eyebrow{{color:#39784d}}
+          .tt-home-profile-top h2{{color:#214a34}}
+          .tt-home-profile-top p{{color:#557061}}
+          .tt-home-outline{{
+            border-color:#b9d3be;
+            color:#286442!important;
+            background:rgba(255,255,255,.76);
+          }}
+          .tt-home-outline:hover{{background:#fff;border-color:#8fb99a}}
+          .tt-home-status{{color:#23613b;background:#e7f4e9}}
+          .tt-home-metrics div{{
+            background:rgba(255,255,255,.88);
+            border:1px solid rgba(255,255,255,.9);
+            box-shadow:0 3px 10px rgba(39,91,57,.045);
+          }}
+          .tt-home-metrics span{{color:#607968}}
+          .tt-home-metrics b{{color:#286443}}
+          .tt-home-hero-actions{{display:flex;gap:10px;align-items:center;margin-top:18px}}
+          .tt-home-hero-actions .tt-home-primary{{
+            background:#fff;
+            color:#286442!important;
+            border:1px solid rgba(255,255,255,.8);
+            box-shadow:0 6px 16px rgba(8,43,27,.13);
+          }}
+          .tt-home-hero-actions .tt-home-primary:hover{{background:#edf6ee;transform:translateY(-2px)}}
+          @media(max-width:600px){{
+            .tt-home-profile-top>div:first-child{{width:100%;padding:16px}}
+            .tt-home-hero-actions{{margin-top:14px}}
+            .tt-home-hero-actions .tt-home-primary{{width:100%;justify-content:center}}
+          }}
+
         </style>
         <main class='tt-home'>
-          <section class='tt-home-hero'><div class='tt-home-hero-copy'><span class='tt-home-eyebrow'>DAVISCHOOL · ACADEMIC OPERATIONS</span><h1>Smart Timetable</h1><p>Plan, organise and publish a balanced school timetable. Manage teaching requirements, build schedules and keep every class and teacher in sync.</p></div><div class='tt-home-hero-mark'>▦</div></section>
-          {home_notice}
+          <section class='tt-home-hero'><div class='tt-home-hero-copy'><span class='tt-home-eyebrow'>MABALE_ICT · ACADEMIC OPERATIONS</span><h1>Smart Timetable</h1><p>Plan, organise and publish a balanced school timetable. Manage teaching requirements, build schedules and keep every class and teacher in sync.</p><div class='tt-home-hero-actions'><button class='tt-home-primary' type='button' data-open-create-profile>＋ Create Timetable Profile</button></div></div><div class='tt-home-hero-mark'>▦</div></section>
           {profile_control}
+          {notice}
           {profile_panel}
-          {profile_edit_modal}
           {profile_catalog_html}
+          {profile_edit_modal}
+          {create_profile_modal}
         </main>
-        <script>
-        (function(){{
-          const dialog=document.getElementById('tt-home-profile-edit');
-          const openButton=document.getElementById('tt-home-edit-profile');
-          if(!dialog||!openButton)return;
-          openButton.addEventListener('click',()=>{{if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}});
-          dialog.querySelectorAll('[data-close-profile]').forEach(button=>button.addEventListener('click',()=>dialog.close()));
-          dialog.addEventListener('click',event=>{{if(event.target===dialog)dialog.close();}});
-        }})();
-        </script>"""
+        <script>(function(){{const editDialog=document.getElementById('tt-home-profile-edit-modal');if(editDialog){{document.querySelector('[data-open-profile-edit]')?.addEventListener('click',()=>editDialog.showModal());editDialog.querySelectorAll('[data-close-profile-edit]').forEach(b=>b.addEventListener('click',()=>editDialog.close()));editDialog.addEventListener('click',e=>{{if(e.target===editDialog)editDialog.close();}});}}const createDialog=document.getElementById('tt-home-create-profile-modal');if(createDialog){{document.querySelector('[data-open-create-profile]')?.addEventListener('click',()=>createDialog.showModal());createDialog.querySelectorAll('[data-close-create-profile]').forEach(b=>b.addEventListener('click',()=>createDialog.close()));createDialog.addEventListener('click',e=>{{if(e.target===createDialog)createDialog.close();}});}}}})();</script>"""
         return module_page(request, "Smart Timetable", "timetable", body)
 
     @app.get("/app/timetable/room-allocation", response_class=HTMLResponse)
@@ -273,7 +403,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         <main class='ra-page'>
           <header class='ra-head'><div><span>SMART TIMETABLE · LEARNING SPACES</span><h1>Room Allocation</h1>
           <p>Assign a dedicated classroom to each class. The automatic timetable generator will reserve that classroom for the assigned class and prevent other classes from using it.</p></div>
-          <a href='/app/timetable'>← Timetable workspace</a></header>
+          <a href='/app/timetable/setup?tab=setup&section=rooms-facilities'>← Back to Configuration</a></header>
           {notice}
           <section class='ra-stats'><div><span>Classes</span><b>{len(classes)}</b></div><div><span>Assigned classrooms</span><b>{assigned_count}</b></div><div><span>Unassigned classes</span><b>{max(0,len(classes)-assigned_count)}</b></div><div><span>Learners covered</span><b>{total_learners}</b></div></section>
           {empty_rooms}
@@ -328,8 +458,19 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         school_id = int(school["id"])
         con = get_db()
         cur = con.cursor()
+        cur.execute("""CREATE TABLE IF NOT EXISTS ds_timetable_linked_requirement_settings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL,
+            profile_id INTEGER NOT NULL,
+            lead_requirement_id INTEGER NOT NULL,
+            linked_class_id INTEGER NOT NULL,
+            lessons_per_week INTEGER NOT NULL DEFAULT 5,
+            max_lessons_per_day INTEGER,
+            UNIQUE(school_id, profile_id, lead_requirement_id, linked_class_id)
+        )""")
+        con.commit()
         profiles = cur.execute(
-            "SELECT * FROM ds_timetable_profiles WHERE school_id=? ORDER BY academic_year DESC,term,id DESC",
+            "SELECT * FROM ds_timetable_profiles WHERE school_id=? AND status IN ('draft','pending_approval','published') ORDER BY academic_year DESC,term,id DESC",
             (school_id,),
         ).fetchall()
         # Prefer the explicitly requested profile. On a plain setup-page visit,
@@ -343,6 +484,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         selected_status = str(selected["status"] or "draft").strip().lower() if selected else ""
         has_draft_profile = any(str(p["status"] or "draft").strip().lower() == "draft" for p in profiles)
         days = periods = breaks = calendar_events = rooms = teachers = allocations = availability = requirements = class_limits = class_records = []
+        linked_requirement_settings_rows = []
         if selected:
             pid = int(selected["id"])
             days = cur.execute("SELECT * FROM ds_timetable_days WHERE school_id=? AND profile_id=? ORDER BY day_order,id", (school_id,pid)).fetchall()
@@ -363,8 +505,8 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
 
             calendar_events = cur.execute("SELECT * FROM ds_timetable_calendar_exceptions WHERE school_id=? AND profile_id=? ORDER BY exception_date,label", (school_id,pid)).fetchall()
             rooms = cur.execute("SELECT * FROM ds_timetable_rooms WHERE school_id=? AND is_active=1 ORDER BY name", (school_id,)).fetchall()
-            teachers = cur.execute("SELECT id,name,teacher_color,teacher_initials FROM teachers WHERE school_id=? ORDER BY name", (school_id,)).fetchall()
-            class_records = cur.execute("SELECT id,name,stream FROM classes WHERE school_id=? ORDER BY name,stream", (school_id,)).fetchall()
+            teachers = cur.execute("SELECT id,name,teacher_color,teacher_initials FROM teachers WHERE school_id=? AND lower(trim(COALESCE(role, ''))) = 'teacher' ORDER BY name", (school_id,)).fetchall()
+            class_records = cur.execute("SELECT id,name,stream,initials FROM classes WHERE school_id=? ORDER BY name,stream", (school_id,)).fetchall()
             allocations = cur.execute(
                 """SELECT DISTINCT ta.class_id,ta.subject_id,ta.teacher_id,c.name class_name,c.stream,
                           s.name subject_name,t.name teacher_name
@@ -372,7 +514,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                    JOIN classes c ON c.id=ta.class_id AND c.school_id=ta.school_id
                    JOIN subjects s ON s.id=ta.subject_id AND s.school_id=ta.school_id
                    JOIN teachers t ON t.id=ta.teacher_id AND t.school_id=ta.school_id
-                   WHERE ta.school_id=? ORDER BY c.name,c.stream,s.name,t.name""",
+                   WHERE ta.school_id=? AND lower(trim(COALESCE(t.role, ''))) = 'teacher' ORDER BY c.name,c.stream,s.name,t.name""",
                 (school_id,),
             ).fetchall()
             availability = cur.execute(
@@ -381,7 +523,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                    JOIN teachers t ON t.id=a.teacher_id AND t.school_id=a.school_id
                    JOIN ds_timetable_days d ON d.id=a.day_id AND d.profile_id=a.profile_id
                    JOIN ds_timetable_periods p ON p.id=a.period_id AND p.profile_id=a.profile_id
-                   WHERE a.school_id=? AND a.profile_id=? AND a.availability IN ('fallback','unavailable') ORDER BY d.day_order,p.period_no,t.name""",
+                   WHERE a.school_id=? AND a.profile_id=? AND lower(trim(COALESCE(t.role, ''))) = 'teacher' AND a.availability IN ('fallback','unavailable') ORDER BY d.day_order,p.period_no,t.name""",
                 (school_id,pid),
             ).fetchall()
             subjects = cur.execute("SELECT id,name FROM subjects WHERE school_id=? ORDER BY name", (school_id,)).fetchall()
@@ -395,16 +537,30 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                 (school_id,pid),
             ).fetchall()
             requirements = cur.execute(
-                """SELECT r.*,c.name class_name,c.stream,s.name subject_name,t.name teacher_name
+                """SELECT r.*,c.name class_name,c.stream,s.name subject_name,s.initial subject_initial,t.name teacher_name
                    FROM ds_timetable_class_requirements r
                    JOIN classes c ON c.id=r.class_id AND c.school_id=r.school_id
                    JOIN subjects s ON s.id=r.subject_id AND s.school_id=r.school_id
                    JOIN teachers t ON t.id=r.teacher_id AND t.school_id=r.school_id
-                   WHERE r.school_id=? AND r.profile_id=? ORDER BY c.name,c.stream,s.name""",
+                   WHERE r.school_id=? AND r.profile_id=? AND lower(trim(COALESCE(t.role, ''))) = 'teacher' ORDER BY c.name,c.stream,s.name""",
                 (school_id,pid),
             ).fetchall()
+            requirement_pattern_rows = {}
+            for requirement_row in requirements:
+                requirement_pattern_rows[int(requirement_row["id"])] = cur.execute(
+                    """SELECT duration_periods,co_teacher_ids_json
+                       FROM ds_timetable_requirement_patterns
+                       WHERE school_id=? AND profile_id=? AND requirement_id=?
+                       ORDER BY session_no""",
+                    (school_id, pid, int(requirement_row["id"])),
+                ).fetchall()
+            linked_requirement_settings_rows = cur.execute(
+                """SELECT lead_requirement_id,linked_class_id,lessons_per_week,max_lessons_per_day
+                   FROM ds_timetable_linked_requirement_settings WHERE school_id=? AND profile_id=?""",
+                (school_id, pid),
+            ).fetchall()
             class_limits = cur.execute(
-                """SELECT l.*,c.name class_name,c.stream
+                """SELECT l.*,c.name class_name,c.stream,c.initials class_initials
                    FROM ds_timetable_class_limits l
                    JOIN classes c ON c.id=l.class_id AND c.school_id=l.school_id
                    WHERE l.school_id=? AND l.profile_id=? ORDER BY c.name,c.stream""",
@@ -418,7 +574,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         subject_group_options = "".join(f"<option value='{int(row['id'])}'>{esc(row['name'])}</option>" for row in subjects) if selected else ""
         room_options = "<option value=''>No room preference</option>" + "".join(f"<option value='{int(row['id'])}'>{esc(row['name'])} ({esc(row['room_type'])})</option>" for row in rooms)
         profile_options = "".join(
-            f"<option value='{int(p['id'])}' {'selected' if selected and int(p['id'])==int(selected['id']) else ''}>{esc(p['academic_year'])} · {esc(p['term'])} — {esc(p['name'])} ({esc(p['status'])})</option>"
+            f"<option value='{int(p['id'])}' {'selected' if selected and int(p['id'])==int(selected['id']) else ''}>{esc(p['academic_year'])} · {esc(p['term'])} — {esc(profile_display_name(p['name'], p['status']))} ({esc('Revised' if str(p['status']).lower() in ('published','archived') else str(p['status']).replace('_', ' ').title())})</option>"
             for p in profiles
         )
         notice = f"<div class='tt-alert {'error' if error else 'success'}'>{esc(message)}</div>" if message else ""
@@ -428,7 +584,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         teacher_color_tab_field = f"<input type='hidden' name='ds_tab' value='{esc(teacher_color_tab_id)}'>"
         selector = f"<form method='get' action='/app/timetable/setup' class='tt-select'><label for='profile_id'>Timetable profile</label><select id='profile_id' name='profile_id' onchange='this.form.submit()'>{profile_options}</select></form>" if profiles else ""
         profile_summary = (
-            f"<div class='tt-profile'><div><span class='tt-kicker'>ACTIVE CONFIGURATION</span><h2>{esc(selected['name'])}</h2><p>{esc(selected['academic_year'])} · {esc(selected['term'])} · {esc(str(selected['profile_type'] or 'main').replace('_',' ').title())} · {esc(selected['academic_start_date'] or 'Start date not set')} – {esc(selected['academic_end_date'] or 'End date not set')} · <span class='tt-status'>{esc(selected_status).upper()}</span></p></div><div class='tt-stats'><span><b>{len(days)}</b>Days</span><span><b>{len(periods)}</b>Periods</span><span><b>{len(rooms)}</b>Rooms</span></div></div>"
+            f"<div class='tt-profile'><div><span class='tt-kicker'>ACTIVE CONFIGURATION</span><h2>{esc(profile_display_name(selected['name'], selected['status']))}</h2><p>{esc(selected['academic_year'])} · {esc(selected['term'])} · {esc(str(selected['profile_type'] or 'main').replace('_',' ').title())} · {esc(selected['academic_start_date'] or 'Start date not set')} – {esc(selected['academic_end_date'] or 'End date not set')} · <span class='tt-status'>{esc(selected_status).upper()}</span></p></div><div class='tt-stats'><span><b>{len(days)}</b>Days</span><span><b>{len(periods)}</b>Periods</span><span><b>{len(rooms)}</b>Rooms</span></div></div>"
             if selected else "<div class='tt-empty'><b>No timetable configuration yet</b><p>Create an academic-year and term profile to begin.</p></div>"
         )
         day_rows = "".join(
@@ -552,7 +708,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             if item is not None:
                 item["fallback" if a["availability"] == "fallback" else "unavailable"] += 1
         subject_availability_rows = "".join(
-            f"<tr data-availability-row data-search='{esc(item['name']).lower()}'><td>{esc(item['name'])}</td><td>{item['fallback'] + item['unavailable']}</td><td>{max(0, total_availability_cells-item['fallback']-item['unavailable'])}</td><td>{item['fallback']}</td><td>{item['unavailable']}</td><td><button type='button' class='tt-btn secondary tt-edit-availability' data-kind='subject' data-id='{subject_id}'>View / Edit</button></td></tr>"
+            f"<tr data-availability-row data-search='{esc(item['name']).lower()}'><td><b>{esc(item['name'])}</b></td><td>{item['fallback'] + item['unavailable']}</td><td>{max(0, total_availability_cells-item['fallback']-item['unavailable'])}</td><td>{item['fallback']}</td><td>{item['unavailable']}</td><td class='tt-availability-actions'><button type='button' class='tt-btn secondary tt-edit-availability' data-kind='subject' data-id='{subject_id}'>Edit in popup</button><form method='post' data-native-post='true' action='/app/timetable/setup/row-delete' onsubmit='return confirm(&quot;Delete all availability settings for this subject in the selected timetable profile?&quot;)'>{hidden}<input type='hidden' name='kind' value='subject_availability_subject'><input type='hidden' name='row_id' value='{subject_id}'><button type='submit' class='tt-btn danger'>Delete</button></form></td></tr>"
             for subject_id, item in sorted(subject_availability_summary.items(), key=lambda pair: pair[1]["name"].lower())
         ) or "<tr><td colspan='6' class='tt-muted'>No subjects found in the school register.</td></tr>"
         period_start_options = "".join(
@@ -572,7 +728,9 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                 (school_id, pid, int(req["id"])),
             ).fetchall()
             requirement_links_values[int(req["id"])] = json.dumps([
-                {"classes": json.loads(item["linked_class_ids_json"] or "[]"),
+                {"duration": int(item["duration_periods"] or 1),
+                 "period": int(item["period_no"]) if item["period_no"] is not None else None,
+                 "classes": json.loads(item["linked_class_ids_json"] or "[]"),
                  "teachers": json.loads(item["co_teacher_ids_json"] or "[]")}
                 for item in saved_pattern
             ])
@@ -596,13 +754,58 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                     f"</span>" for index, item in enumerate(saved_pattern, 1)
                 ) or "<span class='tt-session-chip muted'>Not yet broken into sessions</span>"
             ) + f"<small class='tt-req-subline'>{used} of {int(req['lessons_per_week'])} periods configured · {max(0, int(req['lessons_per_week'])-used)} remaining</small>"
+        linked_requirement_settings = {
+            (int(setting["lead_requirement_id"]), int(setting["linked_class_id"])): setting
+            for setting in linked_requirement_settings_rows
+        }
+        # Linked class rows are independent class-subject requirements for
+        # overview totals, even though their shared sessions are stored against
+        # the single lead requirement.
+        linked_requirement_keys = set()
+        linked_weekly_targets = {}
+        for req in requirements:
+            try:
+                saved_links = json.loads(requirement_links_values.get(int(req["id"]), "[]"))
+            except (TypeError, ValueError):
+                saved_links = []
+            linked_for_requirement = set()
+            for session in saved_links:
+                if not isinstance(session, dict):
+                    continue
+                try:
+                    class_ids = {int(value) for value in session.get("classes", []) if str(value).isdigit()}
+                except (TypeError, ValueError):
+                    continue
+                linked_for_requirement.update(class_ids)
+            lead_class_id = int(req["class_id"])
+            for linked_class_id in linked_for_requirement - {lead_class_id}:
+                linked_requirement_keys.add((int(req["id"]), linked_class_id))
+                linked_setting = linked_requirement_settings.get((int(req["id"]), linked_class_id))
+                linked_weekly_targets[(int(req["id"]), linked_class_id)] = (
+                    int(linked_setting["lessons_per_week"])
+                    if linked_setting and linked_setting["lessons_per_week"] is not None
+                    else int(req["lessons_per_week"] or 0)
+                )
+        configured_requirement_count = len(requirements) + len(linked_requirement_keys)
+        configured_weekly_periods = (
+            sum(int(item["lessons_per_week"] or 0) for item in requirements)
+            + sum(linked_weekly_targets.values())
+        )
+        configured_class_count = len({
+            int(req["class_id"]) for req in requirements
+        } | {class_id for _, class_id in linked_requirement_keys})
+        configured_teacher_count = len({int(req["teacher_id"]) for req in requirements})
         requirement_cards_by_class = {}
+        requirement_manage_modals = []
         for r in requirements:
             cid = int(r["class_id"])
             class_label = str(r["class_name"]) + (" " + str(r["stream"] or "")).rstrip()
             search_text = (class_label + " " + str(r["subject_name"]) + " " + str(r["teacher_name"])).lower()
-            manage_form = f"""<form method='post' data-native-post='true' action='/app/timetable/setup/requirement' class='tt-form compact'>{hidden}<input type='hidden' name='allocation' value='{int(r['class_id'])}|{int(r['subject_id'])}|{int(r['teacher_id'])}'><label>Weekly period target<input type='number' min='1' max='30' name='lessons_per_week' value='{int(r['lessons_per_week'])}' required></label><label>Max / day<input type='number' min='1' max='10' name='max_lessons_per_day' value='{esc(r['max_lessons_per_day'] or '')}'></label><div class='tt-session-guidance'>Choose Single, Double, Triple or Quadruple for each saved session. A selected start period anchors the full consecutive block; for example, a Triple starting at Period 3 occupies Periods 3, 4 and 5.</div><div class='wide tt-session-editor' data-session-editor> <div class='tt-session-editor-head'><b>Weekly session planner</b><span>Edit every weekly occurrence independently</span></div> <div class='tt-session-linking'> <label>Link another class<select data-link-class><option value=''>Choose class to link</option>{class_group_options}</select></label> <label>Add co-teacher<select data-link-teacher><option value=''>Choose additional teacher</option>{teacher_group_options}</select></label> </div> <div class='tt-session-list' data-session-list><div class='tt-session-row'><span class='tt-session-number'>1</span><label>Lesson type<select data-session-duration><option value='1'>Single · 1 period</option><option value='2'>Double · 2 periods</option><option value='3'>Triple · 3 periods</option><option value='4'>Quadruple · 4 periods</option></select></label><label>Start period<select data-session-period><option value=''>Auto</option>{period_start_options}</select></label><small data-session-span>Auto placement</small><button type='button' data-remove-session disabled>Remove</button></div></div> <button type='button' class='tt-btn secondary' data-add-session>＋ Add another session</button> <input type='hidden' name='weekly_pattern' data-weekly-pattern value='{esc(requirement_pattern_values.get(int(r['id']), ''))}'><input type='hidden' name='weekly_links' value='{esc(requirement_links_values.get(int(r['id']), '[]'))}'> <small>Set the duration and starting period for every occurrence (Single, Double, Triple or Quadruple). Optional class and co-teacher selections link that same session across allocations.</small> </div><button class='tt-btn'>Save changes</button></form><form method='post' data-native-post='true' action='/app/timetable/setup/row-delete' onsubmit='return confirm(&quot;Delete this subject requirement?&quot;)'>{hidden}<input type='hidden' name='kind' value='requirement'><input type='hidden' name='row_id' value='{int(r['id'])}'><button class='tt-btn danger'>Delete requirement</button></form>"""
-            manage_editor = f"""<button type="button" class="tt-req-manage-button" data-req-manage-open="tt-req-manage-{int(r['id'])}">Manage</button><div class="tt-modal tt-req-manage-modal" id="tt-req-manage-{int(r['id'])}" role="dialog" aria-modal="true" aria-labelledby="tt-req-manage-title-{int(r['id'])}"><div class="tt-modal-dialog tt-req-manage-dialog"><div class="tt-modal-head"><div><span class="tt-kicker">SUBJECT REQUIREMENT</span><h3 id="tt-req-manage-title-{int(r['id'])}">Manage {esc(r['subject_name'])}</h3><p>{esc(class_label)} · {esc(r['teacher_name'])}</p></div><button type="button" class="tt-modal-close" data-req-manage-close aria-label="Close">&times;</button></div><div class="tt-req-manage-content">{manage_form}</div></div></div>"""
+            manage_form = f"""<form method='post' data-native-post='true' action='/app/timetable/setup/requirement' class='tt-form compact'>{hidden}<input type='hidden' name='allocation' value='{int(r['class_id'])}|{int(r['subject_id'])}|{int(r['teacher_id'])}'><label>Weekly period target<input type='number' min='1' max='30' name='lessons_per_week' value='{int(r['lessons_per_week'])}' required></label><label>Max / day<input type='number' min='1' max='10' name='max_lessons_per_day' value='{esc(r['max_lessons_per_day'] or '')}'></label><div class='wide tt-session-editor' data-session-editor> <div class='tt-session-editor-head'><b>Weekly session planner</b><span>Edit every weekly occurrence independently</span></div> <div class='tt-session-list' data-session-list><div class='tt-session-row'><span class='tt-session-number'>1</span><label>Lesson type<select data-session-duration><option value='1'>Single · 1 period</option><option value='2'>Double · 2 periods</option><option value='3'>Triple · 3 periods</option><option value='4'>Quadruple · 4 periods</option></select></label><label>Start period<select data-session-period><option value=''>Auto</option>{period_start_options}</select></label><small data-session-span>Auto placement</small><button type='button' data-remove-session disabled>Remove</button><details class='tt-session-sharing-details'><summary>Optional sharing · link classes or co-teachers</summary><div class='tt-session-row-sharing'><label>Link another class<select multiple data-session-classes>{class_group_options}</select></label><label>Add co-teacher<select multiple data-session-teachers>{teacher_group_options}</select></label></div></details></div></div> <button type='button' class='tt-btn secondary' data-add-session>＋ Add another session</button> <input type='hidden' name='weekly_pattern' data-weekly-pattern value='{esc(requirement_pattern_values.get(int(r['id']), ''))}'><input type='hidden' name='weekly_links' value='{esc(requirement_links_values.get(int(r['id']), '[]'))}'> <small>Set the duration and starting period for every occurrence (Single, Double, Triple or Quadruple). Optional class and co-teacher selections link that same session across allocations.</small> </div><button class='tt-btn'>Save changes</button></form><form method='post' data-native-post='true' action='/app/timetable/setup/row-delete' onsubmit='return confirm(&quot;Delete this subject requirement?&quot;)'>{hidden}<input type='hidden' name='kind' value='requirement'><input type='hidden' name='row_id' value='{int(r['id'])}'><button class='tt-btn danger'>Delete requirement</button></form>"""
+            manage_button = f"""<button type="button" class="tt-req-manage-button" data-req-manage-open="tt-req-manage-{int(r['id'])}">Manage</button>"""
+            requirement_manage_modals.append(
+                f"""<div class="tt-modal tt-req-manage-modal" id="tt-req-manage-{int(r['id'])}" role="dialog" aria-modal="true" aria-labelledby="tt-req-manage-title-{int(r['id'])}"><div class="tt-modal-dialog tt-req-manage-dialog"><div class="tt-modal-head"><div><span class="tt-kicker">SUBJECT REQUIREMENT</span><h3 id="tt-req-manage-title-{int(r['id'])}">Manage {esc(r['subject_name'])}</h3><p>{esc(class_label)} · {esc(r['teacher_name'])}</p></div><button type="button" class="tt-modal-close" data-req-manage-close aria-label="Close">&times;</button></div><div class="tt-req-manage-content">{manage_form}</div></div></div>"""
+            )
             card = (
                 f"<article class='tt-req-card' data-requirement-row data-class='{cid}' "
                 f"data-subject='{int(r['subject_id'])}' data-teacher='{int(r['teacher_id'])}' "
@@ -612,35 +815,215 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                 f"<span class='tt-req-card-teacher'>Lead teacher · {esc(r['teacher_name'])}</span></div>"
                 f"<div class='tt-req-card-load'><div class='tt-session-chip-list'>{requirement_pattern_display.get(int(r['id']), '')}</div>"
                 f"<small class='tt-req-subline'>Weekly target · {int(r['lessons_per_week'])} periods</small></div>"
-                f"<div class='tt-req-card-action'>{manage_editor}</div></div></article>"
+                f"<div class='tt-req-card-action'>{manage_button}</div></div></article>"
             )
-            requirement_cards_by_class.setdefault(cid, {"label": class_label, "cards": []})["cards"].append(card)
+            requirement_cards_by_class.setdefault(cid, {"label": class_label, "cards": []})["cards"].append((str(r["subject_name"]).casefold(), card))
+            # A shared session is one timetable occurrence attended by every
+            # linked class. Surface it under each linked class as well, without
+            # creating a duplicate editable requirement or weekly workload.
+            try:
+                saved_links = json.loads(requirement_links_values.get(int(r["id"]), "[]"))
+            except (TypeError, ValueError):
+                saved_links = []
+            linked_sessions_by_class = {}
+            for session_index, session_link in enumerate(saved_links):
+                if not isinstance(session_link, dict):
+                    continue
+                for linked_id in session_link.get("classes", []):
+                    try:
+                        linked_id = int(linked_id)
+                    except (TypeError, ValueError):
+                        continue
+                    if linked_id != cid:
+                        linked_sessions_by_class.setdefault(linked_id, []).append(
+                            (session_index, max(1, int(session_link.get("duration", 1) or 1)), session_link.get("period"))
+                        )
+            for linked_id, linked_sessions in sorted(linked_sessions_by_class.items()):
+                linked_class = next((item for item in class_records if int(item["id"]) == linked_id), None)
+                if not linked_class:
+                    continue
+                linked_label = str(linked_class["name"]) + (" " + str(linked_class["stream"] or "")).rstrip()
+                # A linked class gets one ordinary subject row, with the
+                # same session/load details as an independent requirement.
+                shared_periods = sum(duration for _, duration, _ in linked_sessions)
+                shared_session_chips = "".join(
+                    f"<span class='tt-session-chip' title='Session {index + 1}: {duration} period(s) · {'Starts P' + str(period_no) if period_no else 'Automatic start'}'>"
+                    f"{'Single' if duration == 1 else ('Double' if duration == 2 else ('Triple' if duration == 3 else str(duration) + ' periods'))}"
+                    f"</span>" for index, duration, period_no in linked_sessions
+                )
+                linked_setting = linked_requirement_settings.get((int(r["id"]), linked_id))
+                # Keep the linked class's workload independently editable.
+                # Until it has saved overrides, inherit the lead requirement's
+                # target and daily limit rather than treating shared sessions
+                # as its entire weekly allocation.
+                linked_target = int(linked_setting["lessons_per_week"]) if linked_setting else int(r["lessons_per_week"] or shared_periods)
+                linked_max_day = linked_setting["max_lessons_per_day"] if linked_setting else r["max_lessons_per_day"]
+                linked_modal_id = f"tt-req-linked-{int(r['id'])}-{linked_id}"
+                linked_manage_button = f"""<button type="button" class="tt-req-manage-button" data-req-manage-open="{linked_modal_id}">Manage</button>"""
+                linked_pattern_value = requirement_pattern_values.get(int(r["id"]), "")
+                # In this linked-class editor, the lead class is the visible
+                # sharing selector for this relationship. Translate the saved
+                # linked-class IDs to the lead-class ID for display; the POST
+                # handler maps that selection back to this linked class.
+                try:
+                    linked_editor_links = json.loads(requirement_links_values.get(int(r["id"]), "[]"))
+                except (TypeError, ValueError):
+                    linked_editor_links = []
+                for link_item in linked_editor_links:
+                    if not isinstance(link_item, dict):
+                        continue
+                    class_ids = [int(value) for value in link_item.get("classes", [])]
+                    if linked_id in class_ids:
+                        class_ids = [value for value in class_ids if value != linked_id]
+                        if cid not in class_ids:
+                            class_ids.append(cid)
+                    link_item["classes"] = class_ids
+                linked_links_value = json.dumps(linked_editor_links)
+                requirement_manage_modals.append(
+                    f"""<div class="tt-modal tt-req-manage-modal" id="{linked_modal_id}" role="dialog" aria-modal="true" aria-labelledby="{linked_modal_id}-title">
+                    <div class="tt-modal-dialog tt-req-manage-dialog"><div class="tt-modal-head"><div><span class="tt-kicker">SUBJECT REQUIREMENT</span>
+                    <h3 id="{linked_modal_id}-title">Manage {esc(r['subject_name'])}</h3><p>{esc(linked_label)} · {esc(r['teacher_name'])}</p></div>
+                    <button type="button" class="tt-modal-close" data-req-manage-close aria-label="Close">&times;</button></div>
+                    <div class="tt-req-manage-content"><form method="post" data-native-post="true" action="/app/timetable/setup/requirement-linked" class="tt-form compact">
+                    {hidden}<input type="hidden" name="lead_requirement_id" value="{int(r['id'])}"><input type="hidden" name="linked_class_id" value="{linked_id}">
+                    <label>Weekly period target<input type="number" min="1" max="30" name="lessons_per_week" value="{linked_target}" required></label>
+                    <label>Max / day<input type="number" min="1" max="10" name="max_lessons_per_day" value="{esc(linked_max_day or '')}"></label>
+                    <div class="wide tt-session-editor" data-session-editor>
+                      <div class="tt-session-editor-head"><b>Weekly session planner</b><span>Edit every weekly occurrence independently</span></div>
+                      <div class="tt-session-list" data-session-list><div class="tt-session-row"><span class="tt-session-number">1</span>
+                        <label>Lesson type<select data-session-duration><option value="1">Single · 1 period</option><option value="2">Double · 2 periods</option><option value="3">Triple · 3 periods</option><option value="4">Quadruple · 4 periods</option></select></label>
+                        <label>Start period<select data-session-period><option value="">Auto</option>{period_start_options}</select></label>
+                        <small data-session-span>Auto placement</small><button type="button" data-remove-session disabled>Remove</button>
+                        <details class="tt-session-sharing-details"><summary>Optional sharing · link classes or co-teachers</summary><div class="tt-session-row-sharing"><label>Link another class<select multiple data-session-classes>{class_group_options}</select></label><label>Add co-teacher<select multiple data-session-teachers>{teacher_group_options}</select></label></div></details>
+                      </div></div>
+                      <button type="button" class="tt-btn secondary" data-add-session>＋ Add another session</button>
+                      <input type="hidden" name="weekly_pattern" data-weekly-pattern value="{esc(linked_pattern_value)}"><input type="hidden" name="weekly_links" value="{esc(linked_links_value)}"><input type="hidden" name="pattern_mode" value="replace">
+                      <small>Set the duration and starting period for every occurrence (Single, Double, Triple or Quadruple). Optional class and co-teacher selections link that same session across allocations.</small>
+                    </div>
+                    <button class="tt-btn">Save changes</button></form></div></div></div>"""
+                )
+                linked_used = shared_periods
+                linked_remaining = max(0, linked_target - linked_used)
+                shared_card = (
+                    f"<article class='tt-req-card' data-requirement-row data-class='{linked_id}' "
+                    f"data-subject='{int(r['subject_id'])}' data-teacher='{int(r['teacher_id'])}' "
+                    f"data-search='{esc((linked_label + ' ' + str(r['subject_name']) + ' ' + str(r['teacher_name'])).lower())}'>"
+                    f"<div class='tt-req-card-main'><div class='tt-req-card-title'>"
+                    f"<span class='tt-req-card-subject'>{esc(r['subject_name'])}</span>"
+                    f"<span class='tt-req-card-teacher'>Teacher · {esc(r['teacher_name'])}</span></div>"
+                    f"<div class='tt-req-card-load'><div class='tt-session-chip-list'>{shared_session_chips}</div>"
+                    f"<small class='tt-req-subline'>{linked_used} of {linked_target} periods configured · {linked_remaining} remaining · Weekly target {linked_target} periods</small></div>"
+                    f"<div class='tt-req-card-action'>{linked_manage_button}</div></div></article>"
+                )
+                requirement_cards_by_class.setdefault(linked_id, {"label": linked_label, "cards": []})["cards"].append((str(r["subject_name"]).casefold(), shared_card))
         requirement_rows = "".join(
             f"<section class='tt-req-class-group' data-requirement-group><header><b>{esc(group['label'])}</b>"
-            f"<span>{len(group['cards'])} subject(s)</span></header>{''.join(group['cards'])}</section>"
+            f"<span>{len(group['cards'])} subject(s)</span></header>{''.join(card_html for _, card_html in sorted(group['cards'], key=lambda item: item[0]))}</section>"
             for _, group in sorted(requirement_cards_by_class.items(), key=lambda item: item[1]["label"].lower())
         ) or "<div class='tt-req-empty'>No weekly subject requirements configured yet. Use <b>Add subject requirement</b> to begin.</div>"
-        requirement_class_filters = "".join(f"<option value='{int(cid)}' {'selected' if class_id and int(cid)==int(class_id) else ''}>{esc(name)}</option>" for cid,name in sorted({(int(r['class_id']), str(r['class_name'])+' '+str(r['stream'] or '')) for r in requirements}, key=lambda x:x[1].lower()))
+        requirement_class_filters = "".join(f"<option value='{int(cid)}' {'selected' if class_id and int(cid)==int(class_id) else ''}>{esc(group['label'])}</option>" for cid,group in sorted(requirement_cards_by_class.items(), key=lambda x:x[1]['label'].lower()))
         requirement_subject_filters = "".join(f"<option value='{int(sid)}'>{esc(name)}</option>" for sid,name in sorted({(int(r['subject_id']), str(r['subject_name'])) for r in requirements}, key=lambda x:x[1].lower()))
         requirement_teacher_filters = "".join(f"<option value='{int(tid)}'>{esc(name)}</option>" for tid,name in sorted({(int(r['teacher_id']), str(r['teacher_name'])) for r in requirements}, key=lambda x:x[1].lower()))
         class_limit_rows = "".join(
-            f"<tr><td><b>{esc(x['class_name'])} {esc(x['stream'] or '')}</b></td><td><b>{esc(x['initials'] or '—')}</b></td><td>{esc(x['max_lessons_per_week'] if x['max_lessons_per_week'] is not None else 'No limit')}</td><td>{esc(x['max_periods_per_day'] if x['max_periods_per_day'] is not None else 'No limit')}</td><td>{esc(x['notes'] or '—')}</td><td><details><summary>Edit</summary><form method='post' data-native-post='true' action='/app/timetable/setup/class-limits' class='tt-form compact'>{hidden}<input type='hidden' name='class_id' value='{int(x['class_id'])}'><label>Initials<input name='initials' maxlength='12' value='{esc(x['initials'] or '')}' placeholder='e.g. 8B'></label><label>Max lessons / week<input type='number' min='1' max='100' name='max_lessons_per_week' value='{esc(x['max_lessons_per_week'] or '')}'></label><label>Max periods / day<input type='number' min='1' max='30' name='max_periods_per_day' value='{esc(x['max_periods_per_day'] or '')}'></label><label>Notes<input name='notes' value='{esc(x['notes'] or '')}'></label><button class='tt-btn'>Save changes</button></form></details><form method='post' data-native-post='true' action='/app/timetable/setup/row-delete' onsubmit='return confirm(&quot;Delete these class workload limits?&quot;)'>{hidden}<input type='hidden' name='kind' value='class_limit'><input type='hidden' name='row_id' value='{int(x['id'])}'><button class='tt-btn danger'>Delete</button></form></td></tr>"
+            f"<tr><td><b>{esc(x['class_name'])} {esc(x['stream'] or '')}</b></td><td>{esc(x['class_initials'] or '—')}</td><td>{esc(x['max_lessons_per_week'] if x['max_lessons_per_week'] is not None else 'No limit')}</td><td>{esc(x['max_periods_per_day'] if x['max_periods_per_day'] is not None else 'No limit')}</td><td class='tt-actions-cell'><div class='tt-actions'><details><summary>Edit</summary><form method='post' data-native-post='true' action='/app/timetable/setup/class-limits' class='tt-form compact'>{hidden}<input type='hidden' name='class_id' value='{int(x['class_id'])}'><label>Class initials<input name='class_initials' value='{esc(x['class_initials'] or '')}' maxlength='8' placeholder='e.g. 7G'></label><label>Max lessons / week<input type='number' min='1' max='100' name='max_lessons_per_week' value='{esc(x['max_lessons_per_week'] or '')}'></label><label>Max periods / day<input type='number' min='1' max='30' name='max_periods_per_day' value='{esc(x['max_periods_per_day'] or '')}'></label><label>Notes<input name='notes' value='{esc(x['notes'] or '')}'></label><button class='tt-btn'>Save changes</button></form></details><form method='post' data-native-post='true' action='/app/timetable/setup/row-delete' onsubmit='return confirm(&quot;Delete these class workload limits?&quot;)'>{hidden}<input type='hidden' name='kind' value='class_limit'><input type='hidden' name='row_id' value='{int(x['id'])}'><button class='tt-btn danger'>Delete</button></form></div></td></tr>"
             for x in class_limits
-        ) or "<tr><td colspan='6' class='tt-muted'>No class workload limits configured.</td></tr>"
+        ) or "<tr><td colspan='5' class='tt-muted'>No class workload limits configured.</td></tr>"
         class_limit_class_opts = "".join(
             f"<option value='{int(x['id'])}'>{esc(x['name'])} {esc(x['stream'] or '')}{' · existing limit will be updated' if int(x['id']) in {int(y['class_id']) for y in class_limits} else ''}</option>"
             for x in class_records
         )
-        class_limit_form = f"""<section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>08 · CLASS WORKLOAD LIMITS</span><h3>Maximum weekly lessons and daily periods</h3><p>Set a ceiling independently for each class or stream. Double and triple lessons count by their actual period duration toward the daily period ceiling.</p></div></div><div class='tt-split'><form method='post' data-native-post='true' action='/app/timetable/setup/class-limits' class='tt-form compact'>{hidden}<label class='wide'>Class / stream<select name='class_id' required><option value=''>Select class or stream</option>{class_limit_class_opts}</select></label><label>Initials<input name='initials' maxlength='12' placeholder='e.g. 8B'></label><label>Maximum lessons per week<input name='max_lessons_per_week' type='number' min='1' max='100' placeholder='No limit'></label><label>Maximum periods per day<input name='max_periods_per_day' type='number' min='1' max='30' placeholder='No limit'></label><label class='wide'>Notes<input name='notes' maxlength='180' placeholder='Optional workload guidance'></label><button class='tt-btn'>Save class workload limits</button></form><div class='tt-table'><table><tr><th>Class / stream</th><th>Initials</th><th>Max lessons / week</th><th>Max periods / day</th><th>Notes</th><th>Actions</th></tr>{class_limit_rows}</table></div></div></section>"""
-        teacher_color_rows = "".join(
-            f"<tr><td><b>{esc(t['name'])}</b></td><td><form method='post' data-native-post='true' action='/app/timetable/setup/teacher-color' class='tt-teacher-color-form'>{hidden}{teacher_color_tab_field}<input type='hidden' name='teacher_id' value='{int(t['id'])}'><label class='tt-teacher-initials-field'>Initials<input name='teacher_initials' value='{esc(t['teacher_initials'] or '')}' maxlength='12' pattern='[A-Za-z]{{1,12}}' placeholder='e.g. JM' required></label><label class='tt-teacher-colour-field'>Colour<input aria-label='Colour for {esc(t['name'])}' type='color' name='teacher_color' value='{esc(t['teacher_color'] or '#2563EB')}' required></label><span class='tt-teacher-color-code'>{esc(t['teacher_color'] or '#2563EB')}</span><button class='tt-btn'>Save</button></form></td></tr>"
+        class_limit_form = f"""<section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>08 · CLASS WORKLOAD LIMITS</span><h3>Allocation Limits</h3><p>Set a ceiling independently for each class or stream. Double and triple lessons count by their actual period duration toward the daily period ceiling.</p></div></div><div class='tt-split'><form method='post' data-native-post='true' action='/app/timetable/setup/class-limits' class='tt-form compact'>{hidden}<label class='wide'>Class / stream<select name='class_id' required><option value=''>Select class or stream</option>{class_limit_class_opts}</select></label><label>Class initials<input name='class_initials' maxlength='8' placeholder='e.g. 7G'></label><label>Maximum lessons per week<input name='max_lessons_per_week' type='number' min='1' max='100' placeholder='No limit'></label><label>Maximum periods per day<input name='max_periods_per_day' type='number' min='1' max='30' placeholder='No limit'></label><label class='wide'>Notes<input name='notes' maxlength='180' placeholder='Optional workload guidance'></label><button class='tt-btn'>Save class workload limits</button></form><div class='tt-table'><style>.tt-actions-cell{{text-align:center}}.tt-actions{{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}}.tt-actions form{{margin:0}}</style><table><tr><th>Class / stream</th><th>Initials</th><th>Max lessons / week</th><th>Max periods / day</th><th style='text-align:center'>Actions</th></tr>{class_limit_rows}</table></div></div></section>"""
+        # Calculate each teacher's configured weekly workload directly from the
+        # Subject Requirements page. Session durations are counted as periods,
+        # and co-teachers receive credit for the sessions they participate in.
+        # Linked classes share one session record, so they do not inflate the
+        # teacher's workload with duplicate copies of the same lesson.
+        teacher_workloads = {}
+        for req in requirements:
+            lead_teacher_id = int(req["teacher_id"])
+            subject_label = str(req["subject_initial"] or "").strip().upper() or str(req["subject_name"])
+            patterns = requirement_pattern_rows.get(int(req["id"]), [])
+            expected_lead_load = max(0, int(req["lessons_per_week"] or 0)) * max(1, int(req["duration_periods"] or 1))
+            configured_pattern_load = 0
+            for pattern in patterns:
+                duration = max(1, int(pattern["duration_periods"] or 1))
+                configured_pattern_load += duration
+                try:
+                    co_ids = json.loads(pattern["co_teacher_ids_json"] or "[]")
+                except (TypeError, ValueError):
+                    co_ids = []
+                for value in co_ids:
+                    try:
+                        co_teacher_id = int(value)
+                    except (TypeError, ValueError):
+                        continue
+                    if co_teacher_id <= 0 or co_teacher_id == lead_teacher_id:
+                        continue
+                    item = teacher_workloads.setdefault(co_teacher_id, {"total": 0, "subjects": {}})
+                    item["total"] += duration
+                    item["subjects"][subject_label] = item["subjects"].get(subject_label, 0) + duration
+
+            # Keep the lead teacher's full configured target visible even while
+            # the optional single/double session breakdown is only partly saved.
+            lead_load = max(expected_lead_load, configured_pattern_load)
+            if lead_load:
+                item = teacher_workloads.setdefault(lead_teacher_id, {"total": 0, "subjects": {}})
+                item["total"] += lead_load
+                item["subjects"][subject_label] = item["subjects"].get(subject_label, 0) + lead_load
+
+        teacher_palette = [
+            "#1D4ED8", "#2563EB", "#3B82F6", "#0EA5E9", "#0891B2",
+            "#0F766E", "#059669", "#16A34A", "#22C55E", "#65A30D",
+            "#84CC16", "#A3A30A", "#CA8A04", "#EAB308", "#D97706",
+            "#EA580C", "#F97316", "#DC2626", "#EF4444", "#F43F5E",
+            "#E11D48", "#DB2777", "#C026D3", "#A21CAF", "#9333EA",
+            "#7C3AED", "#6D28D9", "#5B21B6", "#4F46E5", "#6366F1",
+            "#4338CA", "#1E40AF", "#075985", "#155E75", "#134E4A",
+            "#065F46", "#166534", "#3F6212", "#4D7C0F", "#854D0E",
+            "#92400E", "#9A3412", "#9F1239", "#881337", "#9D174D",
+            "#86198F", "#701A75", "#6B21A8", "#581C87", "#334155",
+        ]
+        def teacher_color_swatches(current):
+            current = str(current or "#2563EB").upper()
+            return "".join(
+                f"<button type='button' class='tt-colour-swatch{' is-selected' if colour == current else ''}' style='--swatch:{colour}' title='{colour}' aria-label='Select {colour}' aria-pressed='{'true' if colour == current else 'false'}' onclick='const p=this.closest(\".tt-teacher-color-form\").querySelector(\"input[type=color]\");p.value=\"{colour}\";p.dispatchEvent(new Event(\"input\",{{bubbles:true}}));p.dispatchEvent(new Event(\"change\",{{bubbles:true}}));this.parentElement.querySelectorAll(\".tt-colour-swatch\").forEach(s=>{{s.classList.remove(\"is-selected\");s.setAttribute(\"aria-pressed\",\"false\")}});this.classList.add(\"is-selected\");this.setAttribute(\"aria-pressed\",\"true\")'></button>"
+                for colour in teacher_palette
+            )
+        teacher_color_cards = "".join(
+            f"<article class='tt-teacher-label-card' data-teacher-label-card data-search-name='{esc(t['name']).lower()}'><div class='tt-teacher-label-person'><div><b>{esc(t['name'])}</b></div></div><div class='tt-teacher-workload'><strong>{teacher_workloads.get(int(t['id']), {}).get('total', 0)} <span>periods / week</span></strong><small>{' · '.join(esc(subject + ' ' + str(load)) for subject, load in sorted(teacher_workloads.get(int(t['id']), {}).get('subjects', {}).items(), key=lambda item: item[0].casefold())) or 'No subject requirements configured'}</small></div><form method='post' data-native-post='true' action='/app/timetable/setup/teacher-color' class='tt-teacher-color-form'>{hidden}{teacher_color_tab_field}<input type='hidden' name='teacher_id' value='{int(t['id'])}'><label class='tt-teacher-initials-field'>Label initials<input name='teacher_initials' value='{esc(t['teacher_initials'] or '')}' maxlength='12' pattern='[A-Za-z][A-Za-z0-9 .-]{0,11}' placeholder='e.g. JM' required></label><label class='tt-teacher-colour-field'>Colour<input aria-label='Custom colour for {esc(t['name'])}' type='color' name='teacher_color' value='{esc(t['teacher_color'] or '#2563EB')}' required></label><details class='tt-colour-picker'><summary>Choose Color</summary><div class='tt-colour-palette' role='group' aria-label='50 teacher colour choices'>{teacher_color_swatches(t['teacher_color'] or '#2563EB')}</div></details><button class='tt-btn'>Save</button></form></article>"
             for t in teachers
-        ) or "<tr><td colspan='2' class='tt-muted'>No teachers are registered yet.</td></tr>"
+        ) or "<div class='tt-teacher-label-empty'>No teachers are registered yet.</div>"
         teacher_colour_section = f"""
         <section class='tt-section tt-teacher-colours'>
-          <div class='tt-section-title'><div><span class='tt-kicker'>09 · TIMETABLE APPEARANCE</span><h3>Teacher colours</h3><p>Set each teacher’s short initials and colour. The initials appear at the bottom-right of their lesson cells.</p></div></div>
-          <style>.tt-teacher-colours .tt-teacher-color-form{{display:flex;align-items:end;gap:10px;flex-wrap:wrap}}.tt-teacher-initials-field,.tt-teacher-colour-field{{display:grid;gap:4px;font-size:10px;font-weight:800;color:#55705d}}.tt-teacher-initials-field input{{width:72px;height:36px;box-sizing:border-box;border:1px solid #d5e4d7;border-radius:8px;padding:6px;text-transform:uppercase;font-weight:900;letter-spacing:.08em}}.tt-teacher-colours input[type=color]{{width:52px;height:38px;padding:2px;border:1px solid #d5e4d7;border-radius:9px;background:#fff;cursor:pointer}}.tt-teacher-color-code{{font:700 11px ui-monospace,monospace;color:#607669;min-width:65px}}.tt-teacher-colours table{{min-width:360px}}</style>
-          <div class='tt-table'><table><thead><tr><th>Teacher</th><th>Timetable label & colour</th></tr></thead><tbody>{teacher_color_rows}</tbody></table></div>
+          <div class='tt-section-title'><div><span class='tt-kicker'>09 · TIMETABLE APPEARANCE</span><h3>Teacher Labels</h3><p>Set each teacher's label initials and colour. Weekly workload updates automatically from Subject Requirements.</p></div></div>
+          <div class='tt-teacher-label-toolbar'><div><b>{len(teachers)} teachers</b></div><input type='search' class='tt-teacher-label-search' placeholder='Search teachers…' aria-label='Search teachers' oninput="this.closest('.tt-teacher-colours').querySelectorAll('[data-teacher-label-card]').forEach(card=>card.hidden=!card.dataset.searchName.includes(this.value.trim().toLowerCase()))"></div>
+          <div class='tt-teacher-label-grid'>{teacher_color_cards}</div>
+          <style>
+            .tt-teacher-colours .tt-teacher-label-toolbar{{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 13px;padding:12px 14px;border:1px solid #deeadf;border-radius:13px;background:linear-gradient(110deg,#f1f8f1,#fff)}}
+            .tt-teacher-label-toolbar>div{{display:grid;gap:3px}}.tt-teacher-label-toolbar b{{font-size:12px;color:#28553a}}.tt-teacher-label-toolbar small{{font-size:10px;color:#788a7c}}
+            .tt-teacher-label-search{{width:min(100%,260px);height:37px;padding:0 12px;border:1px solid #d6e5d8;border-radius:9px;background:#fff;font-size:11px;outline:none}}.tt-teacher-label-search:focus{{border-color:#57936a;box-shadow:0 0 0 3px #e8f3e9}}
+            .tt-teacher-label-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+            .tt-teacher-label-card{{min-width:0;padding:13px;border:1px solid #e0eae1;border-radius:13px;background:#fff;box-shadow:0 2px 8px rgba(30,75,43,.035)}}
+            .tt-teacher-workload{{display:grid;gap:4px;margin:0 0 10px;padding:9px 11px;border-radius:9px;background:linear-gradient(110deg,#edf6ee,#f8fbf8);border:1px solid #e1ece2}}
+            .tt-teacher-workload>strong{{font-size:18px;line-height:1.2;color:#245d3b}}.tt-teacher-workload>strong span{{font-size:10px;font-weight:700;color:#6c8171}}
+            .tt-teacher-workload>small{{font-size:9px;line-height:1.5;color:#718276}}
+            .tt-teacher-label-person{{display:flex;align-items:center;min-width:0;margin-bottom:12px}}
+            .tt-teacher-label-person>div{{display:grid;gap:3px;min-width:0}}.tt-teacher-label-person b{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#294b35;font-size:12px}}.tt-teacher-label-person small{{color:#829087;font-size:9px}}
+            .tt-teacher-colours .tt-teacher-color-form{{display:flex;align-items:end;gap:9px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #edf2ed}}
+            .tt-teacher-initials-field,.tt-teacher-colour-field{{display:grid;gap:4px;font-size:9px;font-weight:800;color:#55705d}}
+            .tt-teacher-initials-field input{{width:auto;min-width:66px;max-width:min(100%,240px);field-sizing:content;height:34px;box-sizing:border-box;border:1px solid #d5e4d7;border-radius:8px;padding:6px 9px;text-transform:uppercase;font-weight:900;letter-spacing:.08em}}
+            .tt-teacher-colours input[type=color]{{width:43px;height:34px;padding:2px;border:1px solid #d5e4d7;border-radius:8px;background:#fff;cursor:pointer}}
+            .tt-teacher-colour-field{{align-self:start}}.tt-colour-help{{font-size:8px;font-weight:600;color:#829087;white-space:nowrap}}
+            .tt-colour-palette{{display:grid;grid-template-columns:repeat(10,22px);gap:5px;align-self:end;max-width:265px;padding:7px;border:1px solid #e2ece3;border-radius:10px;background:#f8fbf8}}
+            .tt-colour-picker{{position:relative;align-self:end}}.tt-colour-picker summary{{padding:8px 10px;border:1px solid #dce8dd;border-radius:8px;background:#f6faf6;color:#315d3d;font-size:9px;font-weight:800;cursor:pointer;white-space:nowrap}}.tt-colour-picker[open]{{z-index:5}}.tt-colour-picker[open] .tt-colour-palette{{position:absolute;top:calc(100% + 5px);left:0;z-index:10;box-shadow:0 8px 24px rgba(25,65,38,.16)}}
+            .tt-colour-swatch{{width:22px;height:22px;padding:0;border:2px solid #fff;border-radius:6px;background:var(--swatch);box-shadow:0 0 0 1px #d6e2d7;cursor:pointer}}
+            .tt-colour-swatch:hover{{transform:scale(1.12);box-shadow:0 0 0 2px #6c9875}}
+            .tt-colour-swatch.is-selected{{outline:2px solid #1d563b;outline-offset:2px}}
+            @media(max-width:420px){{.tt-colour-palette{{grid-template-columns:repeat(10,20px);gap:4px}}.tt-colour-swatch{{width:20px;height:20px}}}}
+            .tt-teacher-colours .tt-btn{{min-height:33px;padding:7px 12px;font-size:10px}}
+            .tt-teacher-label-empty{{padding:25px;text-align:center;border:1px dashed #cddfce;border-radius:12px;color:#718276;font-size:11px}}
+            @media(max-width:650px){{.tt-teacher-label-grid{{grid-template-columns:1fr}}.tt-teacher-label-toolbar{{align-items:stretch}}.tt-teacher-label-search{{width:100%}}}}
+          </style>
         </section>"""
         # Current allocation monitor: compare the weekly lessons configured for each
         # allocated class/stream with its own workload ceiling before generation.
@@ -648,22 +1031,85 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             (int(r["class_id"]), int(r["subject_id"]), int(r["teacher_id"])): r
             for r in requirements
         }
+        # A linked class has no duplicate row in ds_timetable_class_requirements:
+        # its weekly target is stored against the lead requirement in the linked
+        # requirement settings table, while its shared sessions remain on lead.
+        linked_targets_by_allocation = {}
+        linked_teacher_by_allocation = {}
+        linked_settings_by_key = {
+            (int(item["lead_requirement_id"]), int(item["linked_class_id"])): item
+            for item in linked_requirement_settings_rows
+        }
+        for lead_req in requirements:
+            try:
+                lead_sessions = json.loads(requirement_links_values.get(int(lead_req["id"]), "[]"))
+            except (TypeError, ValueError):
+                lead_sessions = []
+            linked_class_ids = {
+                int(linked_id)
+                for session in lead_sessions if isinstance(session, dict)
+                for linked_id in (session.get("classes") or [])
+                if str(linked_id).isdigit()
+            }
+            for linked_id in linked_class_ids - {int(lead_req["class_id"])}:
+                linked_setting = linked_settings_by_key.get((int(lead_req["id"]), linked_id))
+                linked_target = (
+                    int(linked_setting["lessons_per_week"])
+                    if linked_setting and linked_setting["lessons_per_week"] is not None
+                    else int(lead_req["lessons_per_week"] or 0)
+                )
+                linked_targets_by_allocation[(linked_id, int(lead_req["subject_id"]))] = linked_target
+                linked_teacher_by_allocation[(linked_id, int(lead_req["subject_id"]))] = (
+                    int(lead_req["teacher_id"]), str(lead_req["teacher_name"])
+                )
         limits_by_class = {int(x["class_id"]): x for x in class_limits}
+        # Include linked class-subjects even if their teacher-allocation row is
+        # absent. If a real allocation exists for that class and subject, keep
+        # its teacher row and do not add a duplicate virtual row.
+        monitor_allocations = list(allocations)
+        represented_class_subjects = {
+            (int(a["class_id"]), int(a["subject_id"])) for a in allocations
+        }
+        class_by_id = {int(item["id"]): item for item in class_records}
+        subject_by_id = {int(item["id"]): item for item in subjects}
+        teacher_by_id = {int(item["id"]): item for item in teachers}
+        for (linked_class_id, subject_id), (teacher_id, teacher_name) in linked_teacher_by_allocation.items():
+            key = (linked_class_id, subject_id)
+            linked_class = class_by_id.get(linked_class_id)
+            linked_subject = subject_by_id.get(subject_id)
+            if key in represented_class_subjects or not linked_class or not linked_subject:
+                continue
+            teacher = teacher_by_id.get(teacher_id)
+            monitor_allocations.append({
+                "class_id": linked_class_id, "subject_id": subject_id, "teacher_id": teacher_id,
+                "class_name": linked_class["name"], "stream": linked_class["stream"],
+                "subject_name": linked_subject["name"],
+                "teacher_name": teacher["name"] if teacher else teacher_name,
+            })
+            represented_class_subjects.add(key)
         allocation_groups = {}
-        for a in allocations:
+        for a in monitor_allocations:
             cid = int(a["class_id"])
             group = allocation_groups.setdefault(cid, {
                 "class_name": str(a["class_name"]), "stream": str(a["stream"] or ""),
                 "subjects": [], "total": 0, "configured": 0,
             })
-            req = requirements_by_allocation.get((cid, int(a["subject_id"]), int(a["teacher_id"])))
-            lessons = int(req["lessons_per_week"]) if req else 0
+            allocation_key = (cid, int(a["subject_id"]), int(a["teacher_id"]))
+            req = requirements_by_allocation.get(allocation_key)
+            linked_allocation_key = (cid, int(a["subject_id"]))
+            is_linked_configured = linked_allocation_key in linked_targets_by_allocation
+            lessons = (
+                int(req["lessons_per_week"]) if req
+                else int(linked_targets_by_allocation[linked_allocation_key]) if is_linked_configured
+                else 0
+            )
+            is_configured = req is not None or is_linked_configured
             group["subjects"].append({
                 "subject": str(a["subject_name"]), "teacher": str(a["teacher_name"]),
-                "lessons": lessons, "configured": req is not None,
+                "lessons": lessons, "configured": is_configured,
             })
             group["total"] += lessons
-            group["configured"] += 1 if req is not None else 0
+            group["configured"] += 1 if is_configured else 0
         allocation_monitor_rows = []
         for cid, group in sorted(allocation_groups.items(), key=lambda item: (item[1]["class_name"].lower(), item[1]["stream"].lower())):
             limit = limits_by_class.get(cid)
@@ -868,9 +1314,9 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
           </script>
         """
 
-        create_profile_html = """<section class='tt-card tt-profile-create-card'><span class='tt-kicker'>FIRST STEP</span><h3>Create timetable profile</h3><p>Create a separate main, weekend, remedial or special timetable. Each programme has its own setup and publishing history.</p><a class='tt-btn' href='#tt-profile-create-modal'>＋ Create timetable profile</a><span id='tt-profile-create-close'></span><div class='tt-modal' id='tt-profile-create-modal' role='dialog' aria-modal='true' aria-labelledby='tt-profile-create-title'><div class='tt-modal-dialog'><div class='tt-modal-head'><div><span class='tt-kicker'>FIRST STEP</span><h3 id='tt-profile-create-title'>Create timetable profile</h3><p>Choose the academic year and term for this schedule.</p></div><a class='tt-modal-close' href='#tt-profile-create-close' aria-label='Close'>&times;</a></div><form method='post' data-native-post='true' action='/app/timetable/setup/profile' class='tt-form'><label>Timetable type<select name='profile_type' required><option value='main'>Main School Timetable</option><option value='weekend'>Weekend Lessons</option><option value='remedial'>Weekday Remedials</option><option value='special'>Other / Special Timetable</option></select></label><label>Profile name<input name='name' required maxlength='80' placeholder='e.g. 2027 Term 1 Weekend Lessons'></label><label>Academic year<input name='academic_year' required maxlength='20' placeholder='2027'></label><label>Term / semester<input name='term' required maxlength='40' placeholder='Term 1, Semester 1, Quarter 1…'></label><label>Academic start date<input name='academic_start_date' type='date'></label><label>Academic end date<input name='academic_end_date' type='date'></label><button class='tt-btn' type='submit'>Create profile</button></form></div></div></section>"""
+        create_profile_html = ""
         read_only_html = (
-            f"<div class='tt-alert success'>This profile is {esc(selected['status']).replace('_',' ')} and cannot be edited. Create a new draft revision from <a href='/app/timetable/publishing?profile_id={pid}'>Publishing & Versions</a>.</div>"
+            f"<div class='tt-alert success'>This profile is {esc(selected['status']).replace('_',' ')} and cannot be edited.</div>"
             if selected and selected_status != "draft" else ""
         )
         sections = ""
@@ -879,16 +1325,49 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             # The write handlers independently enforce draft-only edits; hiding the
             # entire workspace here made a valid saved profile look like creation failed.
             sections = f"""
-            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>01 · SCHOOL WEEK</span><h3>School days</h3><p>Set instructional days and their order.</p></div></div><div class='tt-split'><form method='post' data-native-post='true' action='/app/timetable/setup/day' class='tt-form compact'>{hidden}<label>Day name<input name='day_name' required placeholder='Saturday'></label><label>Day code<input name='day_code' required maxlength='8' placeholder='SAT'></label><label>Display order<input name='day_order' required type='number' min='1' max='7' value='6'></label><label class='tt-check'><input type='checkbox' name='instructional' value='1' checked> Instructional day</label><button class='tt-btn'>Save day</button></form><div class='tt-table'><table><tr><th>Order</th><th>Day</th><th>Code</th><th>Type</th><th>Actions</th></tr>{day_rows}</table></div></div></section>
-            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>02 · DAILY STRUCTURE</span><h3>Teaching periods</h3><p>Define period numbering and exact time boundaries.</p></div></div><div class='tt-split'><form method='post' data-native-post='true' action='/app/timetable/setup/period' class='tt-form compact'>{hidden}<label>Period number<input name='period_no' type='number' min='1' max='30' required></label><label>Period label<input name='label' required placeholder='Period 1'></label><label>Start time<input name='start_time' type='time' required value='08:00'></label><label>End time<input name='end_time' type='time' required value='08:40'></label><label>Period type<select name='period_type'><option value='lesson'>Lesson</option><option value='study'>Study</option><option value='assembly'>Assembly</option></select></label><button class='tt-btn'>Save period</button></form><div class='tt-table'><table><tr><th>#</th><th>Period</th><th>Time</th><th>Duration</th><th>Type</th><th>Actions</th></tr>{period_rows}</table></div></div></section>
-            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>03 · AUTOMATIC BREAK DETECTION</span><h3>Break gaps between periods</h3><p>Every positive time gap between consecutive periods is detected automatically. Select a gap, give it a name, and it becomes a break column. Unselected gaps remain available.</p></div></div><div class='tt-split'><div class='tt-table'><table><tr><th>Detected gap</th><th>Time</th><th>Status</th><th>Action</th></tr>{break_candidate_rows}</table></div><div class='tt-table'><h4>Selected breaks</h4><table><tr><th>#</th><th>Break</th><th>Time</th><th>Scope</th><th>Actions</th></tr>{break_rows}</table></div></div></section>
-            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>04 · ACADEMIC CALENDAR</span><h3>Holidays and special dates</h3><p>Mark closures, holidays and exceptional instructional days inside this term.</p></div></div><div class='tt-split'><form method='post' data-native-post='true' action='/app/timetable/setup/calendar-event' class='tt-form compact'>{hidden}<label>Date<input name='exception_date' type='date' required></label><label>Event name<input name='label' required placeholder='National holiday'></label><label>Event type<select name='exception_type'><option value='holiday'>Public / school holiday</option><option value='school_closure'>School closure</option><option value='special_instructional_day'>Special instructional day</option><option value='event'>School event</option></select></label><label>Notes<input name='notes' maxlength='180' placeholder='Optional details'></label><label class='tt-check'><input type='checkbox' name='instructional' value='1'> Instructional day</label><button class='tt-btn'>Save calendar date</button></form><div class='tt-table'><table><tr><th>Date</th><th>Event</th><th>Type</th><th>Day type</th><th>Notes</th><th>Actions</th></tr>{calendar_rows}</table></div></div></section>
-            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>05 · LEARNING SPACES</span><h3>Rooms and facilities</h3><p>Optional setup: register physical spaces only if your school wants room allocation. Leave this section empty if rooms are not needed. Classes and streams are managed separately.</p></div></div><div class='tt-split'><form method='post' data-native-post='true' action='/app/timetable/setup/room' class='tt-form compact'>{hidden}<label>Room code<input name='room_code' required placeholder='LAB-01'></label><label>Room name<input name='name' required placeholder='Science Laboratory'></label><label>Room type<select name='room_type'><option value='classroom'>Classroom</option><option value='laboratory'>Laboratory</option><option value='library'>Library</option><option value='hall'>Hall</option><option value='workshop'>Workshop</option><option value='sports'>Sports facility</option><option value='other'>Other</option></select></label><label>Capacity (optional)<input name='capacity' type='number' min='1' placeholder='Leave blank if unrestricted'></label>{room_policy_fields('shared',None)}<label class='wide'>Description (optional)<input name='description' maxlength='240' placeholder='Location or purpose'></label><label class='wide'>Equipment / resources (optional)<input name='equipment' maxlength='400' placeholder='Projector, computers, lab benches…'></label><label class='wide'>Suitable for (optional)<input name='suitable_for' maxlength='300' placeholder='Science practicals, exams, meetings…'></label><button class='tt-btn'>Save room / facility</button></form><div class='tt-table'><table><tr><th>Code</th><th>Room</th><th>Type</th><th>Capacity</th><th>Allocation</th><th>Equipment / resources</th><th>Actions</th></tr>{room_rows}</table></div></div></section>
-            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>06 · STAFF AVAILABILITY</span><h3>Teacher availability</h3><p>All teachers are available by default. Add a teacher only when you need to set fallback periods or block specific periods.</p></div></div><div class='tt-availability-editor'><form method='post' data-native-post='true' action='/app/timetable/setup/availability-matrix' class='tt-form compact'>{hidden}<label>Teacher<select name='teacher_id' id='tt-availability-teacher' required>{teacher_opts}</select></label><div class='tt-availability-legend'><span><b>✓</b> Available first</span><span><b>Blank</b> Fallback only</span><span><b>X</b> Never place</span></div><div class='tt-table tt-availability-grid'><table><thead><tr><th>Day / Period</th>{matrix_period_headers}</tr></thead><tbody>{matrix_day_rows}</tbody></table></div><p class='tt-muted'>Every cell starts ticked (available). Tap to cycle: ✓ available → blank (fallback only) → X (never place). The generator tries all ticked periods first and uses blank periods only when needed to complete the timetable.</p><button class='tt-btn'>Save teacher availability</button></form><div class='tt-availability-summary'><label class='tt-summary-search'>Search teachers<input type='search' data-availability-search='teacher' placeholder='Find teacher…'></label><div class='tt-table'><h4>Teacher restrictions</h4><table><thead><tr><th>Teacher</th><th title='Total restricted cells'>#</th><th title='Available'>✓</th><th title='Fallback only'>—</th><th title='Unavailable'>X</th><th>Actions</th></tr></thead><tbody>{availability_rows}</tbody></table></div></div></div></section>
+            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>01 · SCHOOL WEEK</span><h3>School Calendar</h3><p>Set instructional days and their order.</p></div></div><div class='tt-split'><form method='post' data-native-post='true' action='/app/timetable/setup/day' class='tt-form compact'>{hidden}<label>Day name<input name='day_name' required placeholder='Saturday'></label><label>Day code<input name='day_code' required maxlength='8' placeholder='SAT'></label><label>Display order<input name='day_order' required type='number' min='1' max='7' value='6'></label><label class='tt-check'><input type='checkbox' name='instructional' value='1' checked> Instructional day</label><button class='tt-btn'>Save day</button></form><div class='tt-table'><table><tr><th>Order</th><th>Day</th><th>Code</th><th>Type</th><th>Actions</th></tr>{day_rows}</table></div></div></section>
+            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>02 · DAILY STRUCTURE</span><h3>Period Structure</h3><p>Define period numbering and exact time boundaries.</p></div></div><div class='tt-split'><form method='post' data-native-post='true' action='/app/timetable/setup/period' class='tt-form compact'>{hidden}<label>Period number<input name='period_no' type='number' min='1' max='30' required></label><label>Period label<input name='label' required placeholder='Period 1'></label><label>Start time<input name='start_time' type='time' required value='08:00'></label><label>End time<input name='end_time' type='time' required value='08:40'></label><label>Period type<select name='period_type'><option value='lesson'>Lesson</option><option value='study'>Study</option><option value='assembly'>Assembly</option></select></label><button class='tt-btn'>Save period</button></form><div class='tt-table'><table><tr><th>#</th><th>Period</th><th>Time</th><th>Duration</th><th>Type</th><th>Actions</th></tr>{period_rows}</table></div></div></section>
+            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>03 · AUTOMATIC BREAK DETECTION</span><h3>Breaks</h3><p>Every positive time gap between consecutive periods is detected automatically. Select a gap, give it a name, and it becomes a break column. Unselected gaps remain available.</p></div></div><div class='tt-split'><div class='tt-table'><table><tr><th>Detected gap</th><th>Time</th><th>Status</th><th>Action</th></tr>{break_candidate_rows}</table></div><div class='tt-table'><h4>Selected breaks</h4><table><tr><th>#</th><th>Break</th><th>Time</th><th>Scope</th><th>Actions</th></tr>{break_rows}</table></div></div></section>
+            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>04 · ACADEMIC CALENDAR</span><h3>Special Dates</h3><p>Mark closures, holidays and exceptional instructional days inside this term.</p></div></div><div class='tt-split'><form method='post' data-native-post='true' action='/app/timetable/setup/calendar-event' class='tt-form compact'>{hidden}<label>Date<input name='exception_date' type='date' required></label><label>Event name<input name='label' required placeholder='National holiday'></label><label>Event type<select name='exception_type'><option value='holiday'>Public / school holiday</option><option value='school_closure'>School closure</option><option value='special_instructional_day'>Special instructional day</option><option value='event'>School event</option></select></label><label>Notes<input name='notes' maxlength='180' placeholder='Optional details'></label><label class='tt-check'><input type='checkbox' name='instructional' value='1'> Instructional day</label><button class='tt-btn'>Save calendar date</button></form><div class='tt-table'><table><tr><th>Date</th><th>Event</th><th>Type</th><th>Day type</th><th>Notes</th><th>Actions</th></tr>{calendar_rows}</table></div></div></section>
+            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>05 · LEARNING SPACES</span><h3>Rooms &amp; Facilities</h3><p>Optional setup: register physical spaces only if your school wants room allocation. Leave this section empty if rooms are not needed. Classes and streams are managed separately.</p><a href='/app/timetable/room-allocation' style='display:inline-flex;margin-top:9px;padding:8px 11px;border:1px solid #cfe2d2;border-radius:9px;background:#f4faf5;color:#286443;font-size:11px;font-weight:850;text-decoration:none'>Manage class-to-room assignments ↗</a></div></div><div class='tt-split'><form method='post' data-native-post='true' action='/app/timetable/setup/room' class='tt-form compact'>{hidden}<label>Room code<input name='room_code' required placeholder='LAB-01'></label><label>Room name<input name='name' required placeholder='Science Laboratory'></label><label>Room type<select name='room_type'><option value='classroom'>Classroom</option><option value='laboratory'>Laboratory</option><option value='library'>Library</option><option value='hall'>Hall</option><option value='workshop'>Workshop</option><option value='sports'>Sports facility</option><option value='other'>Other</option></select></label><label>Capacity (optional)<input name='capacity' type='number' min='1' placeholder='Leave blank if unrestricted'></label>{room_policy_fields('shared',None)}<label class='wide'>Description (optional)<input name='description' maxlength='240' placeholder='Location or purpose'></label><label class='wide'>Equipment / resources (optional)<input name='equipment' maxlength='400' placeholder='Projector, computers, lab benches…'></label><label class='wide'>Suitable for (optional)<input name='suitable_for' maxlength='300' placeholder='Science practicals, exams, meetings…'></label><button class='tt-btn'>Save room / facility</button></form><div class='tt-table'><table><tr><th>Code</th><th>Room</th><th>Type</th><th>Capacity</th><th>Allocation</th><th>Equipment / resources</th><th>Actions</th></tr>{room_rows}</table></div></div></section>
+            <section class='tt-section tt-availability-workspace'>
+              <style>
+                .tt-availability-tabs{{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;padding:6px;background:#f0f6f1;border:1px solid #dce9df;border-radius:13px;width:fit-content;max-width:100%}}
+                .tt-availability-tab{{border:1px solid transparent;border-radius:9px;padding:10px 16px;background:transparent;color:#557064;font-size:12px;font-weight:800;cursor:pointer}}
+                .tt-availability-tab[aria-selected='true']{{background:#176344;color:#fff;box-shadow:0 3px 9px rgba(23,99,68,.16)}}
+                .tt-availability-tab-panel[hidden]{{display:none!important}}
+                @media(max-width:520px){{.tt-availability-tabs{{width:100%}}.tt-availability-tab{{flex:1;padding:10px 9px}}}}
+              </style>
+              <div class='tt-section-title'><div><span class='tt-kicker'>06 · AVAILABILITY</span><h3>Constraint</h3><p>Manage when individual staff members and subjects can be scheduled. Both settings apply to the selected timetable profile.</p></div></div>
+              <div class='tt-availability-tabs' role='tablist' aria-label='Availability settings'>
+                <button type='button' class='tt-availability-tab' role='tab' id='tt-tab-staff-availability' aria-controls='tt-panel-staff-availability' aria-selected='true' data-availability-tab='staff'>Staff availability</button>
+                <button type='button' class='tt-availability-tab' role='tab' id='tt-tab-subject-availability' aria-controls='tt-panel-subject-availability' aria-selected='false' data-availability-tab='subject'>Subject availability</button>
+              </div>
+              <div class='tt-availability-tab-panel' role='tabpanel' id='tt-panel-staff-availability' aria-labelledby='tt-tab-staff-availability' data-availability-panel='staff'>
+<div class='tt-section-title'><div><span class='tt-kicker'>06 · STAFF AVAILABILITY</span><h3>Teacher availability</h3><p>All teachers are available by default. Add a teacher only when you need to set fallback periods or block specific periods.</p></div></div><div class='tt-availability-editor'><form method='post' data-native-post='true' action='/app/timetable/setup/availability-matrix' class='tt-form compact'>{hidden}<label>Teacher<select name='teacher_id' id='tt-availability-teacher' required>{teacher_opts}</select></label><div class='tt-availability-legend'><span><b>✓</b> Available first</span><span><b>Blank</b> Fallback only</span><span><b>X</b> Never place</span></div><div class='tt-table tt-availability-grid'><table><thead><tr><th>Day / Period</th>{matrix_period_headers}</tr></thead><tbody>{matrix_day_rows}</tbody></table></div><p class='tt-muted'>Every cell starts ticked (available). Tap to cycle: ✓ available → blank (fallback only) → X (never place). The generator tries all ticked periods first and uses blank periods only when needed to complete the timetable.</p><button class='tt-btn'>Save teacher availability</button></form><div class='tt-availability-summary'><label class='tt-summary-search'>Search teachers<input type='search' data-availability-search='teacher' placeholder='Find teacher…'></label><div class='tt-table'><h4>Teacher restrictions</h4><table><thead><tr><th>Teacher</th><th title='Total restricted cells'>#</th><th title='Available'>✓</th><th title='Fallback only'>—</th><th title='Unavailable'>X</th><th>Actions</th></tr></thead><tbody>{availability_rows}</tbody></table></div></div></div>
+              </div>
+              <div class='tt-availability-tab-panel' role='tabpanel' id='tt-panel-subject-availability' aria-labelledby='tt-tab-subject-availability' data-availability-panel='subject' hidden>
+<div class='tt-availability-summary tt-subject-restrictions-register'>
+  <label class='tt-summary-search'>Search subjects<input type='search' data-availability-search='subject' placeholder='Find subject…'></label>
+  <div class='tt-table'><h4>Subject restrictions</h4><table><thead><tr><th>Subject</th><th title='Total restricted cells'>#</th><th title='Available'>✓</th><th title='Fallback only'>—</th><th title='Unavailable'>X</th><th>Actions</th></tr></thead><tbody>{subject_availability_rows}</tbody></table></div>
+</div>
+<div class='tt-modal tt-subject-availability-modal' id='tt-subject-availability-modal' role='dialog' aria-modal='true' aria-labelledby='tt-subject-availability-modal-title'>
+  <div class='tt-modal-dialog'>
+    <div class='tt-modal-head'><div><span class='tt-kicker'>SUBJECT RESTRICTIONS</span><h3 id='tt-subject-availability-modal-title'>Edit subject availability</h3><p>Choose the periods this subject may use.</p></div><button type='button' class='tt-modal-close' data-subject-av-close aria-label='Close'>&times;</button></div>
+    <form method='post' data-native-post='true' action='/app/timetable/setup/subject-availability-matrix' class='tt-form compact tt-subject-availability-editor'>{hidden}
+      <label>Subject<select name='subject_id' id='tt-subject-availability' required>{''.join(f"<option value='{int(x['id'])}'>{esc(x['name'])}</option>" for x in subjects)}</select></label>
+      <div class='tt-availability-legend'><span><b>✓</b> Available first</span><span><b>Blank</b> Fallback only</span><span><b>X</b> Never schedule</span></div>
+      <div class='tt-table tt-availability-grid'><table><thead><tr><th>Day / Period</th>{subject_matrix_period_headers}</tr></thead><tbody>{subject_matrix_day_rows}</tbody></table></div>
+      <p class='tt-muted'>Tap each cell to cycle: ✓ available → blank (fallback only) → X (never schedule).</p>
+      <div class='tt-modal-actions'><button type='button' class='tt-btn secondary' data-subject-av-close>Cancel</button><button class='tt-btn'>Save subject restrictions</button></div>
+    </form>
+  </div>
+</div>
+              </div>
+            </section>
             {class_limit_form}
             {teacher_colour_section}
             {allocation_monitor_section}
-            <section class='tt-section'><div class='tt-section-title'><div><span class='tt-kicker'>07 · SUBJECT AVAILABILITY</span><h3>Subject availability</h3><p>All subjects are available in every configured lesson period by default. Add a subject only when you need to make certain periods fallback-only or completely unavailable.</p></div></div><div class='tt-availability-editor'><form method='post' data-native-post='true' action='/app/timetable/setup/subject-availability-matrix' class='tt-form compact'>{hidden}<label>Subject<select name='subject_id' id='tt-subject-availability' required>{''.join(f"<option value='{int(x['id'])}'>{esc(x['name'])}</option>" for x in subjects)}</select></label><div class='tt-availability-legend'><span><b>✓</b> Available first</span><span><b>Blank</b> Fallback only</span><span><b>X</b> Never schedule</span></div><div class='tt-table tt-availability-grid'><table><thead><tr><th>Day / Period</th>{subject_matrix_period_headers}</tr></thead><tbody>{subject_matrix_day_rows}</tbody></table></div><p class='tt-muted'>Every cell starts ticked. Tap to cycle: ✓ available → blank (fallback only) → X (never schedule). The generator tries ticked periods first and uses blank periods only when needed to complete the timetable.</p><button class='tt-btn'>Save subject availability</button></form><div class='tt-availability-summary'><label class='tt-summary-search'>Search subjects<input type='search' data-availability-search='subject' placeholder='Find subject…'></label><div class='tt-table'><h4>Subject restrictions</h4><table><thead><tr><th>Subject</th><th title='Total restricted cells'>#</th><th title='Available'>✓</th><th title='Fallback only'>—</th><th title='Unavailable'>X</th><th>Actions</th></tr></thead><tbody>{subject_availability_rows}</tbody></table></div></div></div></section>
             <section class='tt-section tt-requirements-section' id='tt-subject-requirements'>
  <div class='tt-req-page-head'>
   <div><span class='tt-kicker'>WEEKLY LESSON PLANNING</span><h2>Subject requirements</h2><p>Set each class-subject weekly workload, define its single and double sessions, and review teacher allocations before timetable generation.</p></div>
@@ -896,10 +1375,10 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
  </div>
  {bulk_requirement_form}
  <div class='tt-req-overview'>
-  <div><span>Configured requirements</span><b>{len(requirements)}</b><small>Class · subject allocations</small></div>
-  <div><span>Allocated classes</span><b>{len(set(int(x['class_id']) for x in requirements))}</b><small>With weekly requirements</small></div>
-  <div><span>Weekly periods</span><b>{sum(int(x['lessons_per_week'] or 0)*int(x['duration_periods'] or 1) for x in requirements)}</b><small>Configured period load</small></div>
-  <div><span>Teachers involved</span><b>{len(set(int(x['teacher_id']) for x in requirements))}</b><small>Lead allocations</small></div>
+  <div><span>Configured requirements</span><b>{configured_requirement_count}</b><small>Class · subject allocations, including linked classes</small></div>
+  <div><span>Allocated classes</span><b>{configured_class_count}</b><small>Including linked classes</small></div>
+  <div><span>Weekly periods</span><b>{configured_weekly_periods}</b><small>Configured class period load, including shared classes</small></div>
+  <div><span>Teachers involved</span><b>{configured_teacher_count}</b><small>Across lead and linked requirements</small></div>
  </div>
  <div class='tt-req-main-layout'>
   <div class='tt-req-workspace'>
@@ -908,8 +1387,9 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
     <details class='tt-req-filter'><summary>⚙ Filters <span id='tt-req-filter-count'>All</span></summary><div class='tt-req-filter-panel'><div class='tt-req-filter-head'><strong>Filter requirements</strong><button type='button' class='tt-req-filter-close' aria-label='Close filters' title='Close filters'>×</button></div><label>Class / stream<select id='tt-req-class'><option value=''>All classes</option>{requirement_class_filters}</select></label><label>Subject<select id='tt-req-subject'><option value=''>All subjects</option>{requirement_subject_filters}</select></label><label>Teacher<select id='tt-req-teacher'><option value=''>All teachers</option>{requirement_teacher_filters}</select></label><button type='button' class='tt-btn secondary' id='tt-req-reset'>Clear filters</button></div></details>
     <span class='tt-req-count' id='tt-req-count'></span>
    </div>
-   <div class='tt-req-results-head'><div><h3>Configured weekly requirements</h3><p>Open Manage to edit the weekly target and session pattern.</p></div><span class='tt-req-results-total'>{len(requirements)} records</span></div>
+   <div class='tt-req-results-head'><div><h3>Configured weekly requirements</h3><p>Open Manage to edit the weekly target and session pattern.</p></div><span class='tt-req-results-total'>{configured_requirement_count} records</span></div>
    <div class='tt-req-groups'>{requirement_rows}</div>
+   {''.join(requirement_manage_modals)}
    <div class='tt-req-pagination'><span id='tt-req-page-info'></span><div><button type='button' class='tt-btn secondary' id='tt-req-prev'>← Previous</button><button type='button' class='tt-btn secondary' id='tt-req-next'>Next →</button></div></div>
   </div>
  </div>
@@ -960,6 +1440,11 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         .tt-req-card-action{{display:flex;justify-content:flex-end}}
         .tt-req-manage-button{{border:1px solid #d7e6da;background:#f8fcf8;color:#286443;border-radius:9px;padding:9px 13px;font-size:11px;font-weight:850;white-space:nowrap;cursor:pointer}}
         .tt-req-manage-button:hover{{background:#eaf5ec;border-color:#a9cbb0}}
+        .tt-linked-session-list{{grid-column:1/-1;padding:12px;border:1px solid #e1ebe2;border-radius:11px;background:#f8fbf8;display:grid;gap:8px}}
+        .tt-linked-session-list>b{{font-size:12px;color:#28543a}}
+        .tt-linked-session-list>small{{font-size:10px;color:#718477;line-height:1.5}}
+        .tt-linked-session-option{{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:8px;padding:8px 9px;border:1px solid #e1ebe2;border-radius:8px;background:#fff;font-size:11px!important}}
+        .tt-linked-session-option input{{width:auto!important;margin:0}}
         .tt-req-manage-dialog{{width:min(820px,100%);}}
         .tt-req-manage-content{{max-height:calc(88vh - 115px);overflow:auto;padding-right:3px}}
         .tt-req-manage-content .tt-form{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
@@ -1065,7 +1550,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         .tt-section-content{{padding-top:15px}}
         .tt-section-content[hidden]{{display:none!important}}
         .tt-modal-dialog:has(.tt-availability-grid){{width:min(1100px,96vw)}}
-                 .tt-availability-summary{{min-width:0}}.tt-summary-search{{display:flex;flex-direction:column;gap:5px;margin-bottom:9px;color:#526b5d;font-size:11px;font-weight:800}}.tt-summary-search input{{width:100%;padding:9px 11px;border:1px solid #d5e4d7;border-radius:9px;background:#fbfdfb;color:#234638}}.tt-availability-summary .tt-table table{{min-width:430px}}.tt-availability-summary th:not(:first-child),.tt-availability-summary td:not(:first-child){{text-align:center;padding:8px 7px}}.tt-availability-summary th[title]{{cursor:help}}.tt-availability-summary .tt-btn{{min-height:32px;padding:7px 9px;font-size:10px}}.tt-availability-summary tr[hidden]{{display:none}}
+                 .tt-availability-summary{{min-width:0}}.tt-summary-search{{display:flex;flex-direction:column;gap:5px;margin-bottom:9px;color:#526b5d;font-size:11px;font-weight:800}}.tt-summary-search input{{width:100%;padding:9px 11px;border:1px solid #d5e4d7;border-radius:9px;background:#fbfdfb;color:#234638}}.tt-availability-summary .tt-table table{{min-width:430px}}.tt-availability-summary th:not(:first-child),.tt-availability-summary td:not(:first-child){{text-align:center;padding:8px 7px}}.tt-availability-summary th[title]{{cursor:help}}.tt-availability-summary .tt-btn{{min-height:32px;padding:7px 9px;font-size:10px}}.tt-availability-summary tr[hidden]{{display:none}}.tt-availability-actions{{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}}.tt-availability-actions form{{display:inline-flex;margin:0}}.tt-sub-av-cell{{width:38px;height:34px;border:1px solid #d7e5da;border-radius:8px;background:#fff;color:#234638;font-weight:800;cursor:pointer}}.tt-sub-av-cell[data-status='available']{{background:#dff2e4;border-color:#65a878;color:#176b35}}.tt-sub-av-cell[data-status='unavailable']{{background:#fde7e7;border-color:#d98b8b;color:#a32626}}.tt-subject-availability-editor .tt-availability-grid{{border:1px solid #e1ebe3;border-radius:12px;background:#fff;padding:8px}}.tt-subject-availability-editor .tt-availability-legend{{margin:8px 0 12px}}.tt-subject-availability-modal .tt-modal-dialog{{width:min(900px,calc(100vw - 28px));max-height:90vh;overflow:auto}}.tt-subject-availability-modal .tt-modal-actions{{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}}.tt-subject-restrictions-register{{display:block;min-width:0}}
          .tt-availability-editor{{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:18px;align-items:start}}.tt-availability-legend{{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#526b5d}}.tt-availability-legend b{{display:inline-block;padding:3px 8px;border-radius:7px;background:#edf5ee}}.tt-availability-grid{{overflow:auto;max-width:100%}}.tt-availability-grid table{{min-width:650px}}.tt-availability-grid th{{white-space:nowrap}}.tt-availability-grid th small{{display:block;font-weight:500;color:#718579}}.tt-av-cell{{width:38px;height:34px;border:1px solid #d7e5da;border-radius:8px;background:#fff;color:#234638;font-weight:800;cursor:pointer}}.tt-av-cell[data-status='available']{{background:#dff2e4;border-color:#65a878;color:#176b35}}.tt-av-cell[data-status='unavailable']{{background:#fde7e7;border-color:#d98b8b;color:#a32626}}.tt-availability-grid td{{text-align:center;padding:5px}}@media(max-width:850px){{.tt-availability-editor{{grid-template-columns:1fr}}}}
         .tt-modal{{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,43,30,.48);backdrop-filter:blur(5px)}}.tt-modal.is-open{{display:flex;animation:ttFade .16s ease-out}}.tt-modal:target{{display:flex;animation:ttFade .16s ease-out}}.tt-profile-create-card>.tt-btn{{margin-top:12px;text-decoration:none!important}}.tt-modal-close{{display:grid;place-items:center;text-decoration:none!important}}
         .tt-modal-dialog{{position:relative;width:min(620px,100%);max-height:min(88vh,850px);overflow:auto;padding:25px;background:linear-gradient(145deg,#fff 0%,#f4faf4 100%);border:1px solid #d5e6d8;border-radius:22px;box-shadow:0 24px 70px rgba(18,52,31,.25);animation:ttPop .18s ease-out}}
@@ -1151,10 +1636,37 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
            .tt-section-content{{padding-top:13px}}
          }}
         </style>
-        <div class='tt-wrap'>{notice}{selector}{profile_summary}{read_only_html}{create_profile_html}{sections}</div>
+        <div class='tt-wrap'>{notice}{selector}{read_only_html}{profile_summary if not selected else ''}{create_profile_html}{sections}</div>
         <script>
         (function(){{
           const root=document.querySelector('.tt-wrap'); if(!root) return;
+          // Preserve the exact Configure tab on every native or AJAX form POST.
+          // Read the selected tab from the address bar and active section before
+          // other submit handlers initiate fetches or document navigation.
+          if(!document.documentElement.dataset.ttConfigureReturnBound){{
+            document.documentElement.dataset.ttConfigureReturnBound='1';
+            document.addEventListener('submit',event=>{{
+              const form=event.target;
+              if(!form||!form.matches||!form.matches('form[method="post" i]')) return;
+              const current=new URL(window.location.href);
+              if(current.pathname!=='/app/timetable/setup') return;
+              let tab=current.searchParams.get('tab')||'setup';
+              let section=current.searchParams.get('section')||'';
+              if(tab==='setup'){{
+                const active=document.querySelector('.tt-section.tt-tab-active');
+                const heading=active?.querySelector('h3,h2,h4');
+                if(heading){{
+                  section=heading.textContent.trim().toLowerCase()
+                    .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+                }}
+              }}
+              const action=new URL(form.getAttribute('action')||current.href,window.location.origin);
+              if(action.origin!==window.location.origin||!action.pathname.startsWith('/app/timetable/setup/')) return;
+              action.searchParams.set('tab',tab);
+              if(section) action.searchParams.set('section',section);
+              form.action=action.pathname+action.search+action.hash;
+            }},true);
+          }}
           // The setup workspace lives inside the application's own scrolling
           // container on some devices. Do not lock body overflow for a modal:
           // that can leave the app shell unable to scroll after an AJAX refresh.
@@ -1185,6 +1697,13 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             const form=event.target;
             if(form&&form.matches&&form.matches('form[method="post" i]')) attachTabSession(form);
           }},true);
+          root.querySelectorAll('[data-availability-tab]').forEach(tab=>{{
+            tab.addEventListener('click',()=>{{
+              const target=tab.dataset.availabilityTab;
+              root.querySelectorAll('[data-availability-tab]').forEach(item=>item.setAttribute('aria-selected',item===tab?'true':'false'));
+              root.querySelectorAll('[data-availability-panel]').forEach(panel=>{{panel.hidden=panel.dataset.availabilityPanel!==target;}});
+            }});
+          }});
           const teacherPicker=root.querySelector('#tt-availability-teacher');
           const subjectPicker=root.querySelector('#tt-subject-availability');
           function setAvailabilityCell(button,teacherId){{
@@ -1274,18 +1793,25 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
           root.querySelectorAll('.tt-edit-availability').forEach(button=>button.addEventListener('click',()=>{{
             const picker=button.dataset.kind==='teacher'?teacherPicker:subjectPicker;
             if(!picker) return;
-            // The shared setup initializer moves each editor form into its
-            // section modal. Open that modal before selecting and displaying
-            // the requested teacher/subject; otherwise the control targets a
-            // detached-from-layout form and appears not to respond.
-            const section=button.closest('.tt-section');
-            const modalOpener=section?.querySelector('.tt-add-card button');
-            if(modalOpener) modalOpener.click();
+            if(button.dataset.kind==='subject'){{
+              const modal=root.querySelector('#tt-subject-availability-modal');
+              if(modal){{modal.classList.add('is-open');document.body.classList.add('tt-modal-scroll-locked');}}
+            }}else{{
+              const section=button.closest('.tt-section');
+              const modalOpener=section?.querySelector('.tt-add-card button');
+              if(modalOpener) modalOpener.click();
+            }}
             picker.value=button.dataset.id;
             picker.dispatchEvent(new Event('change',{{bubbles:true}}));
             picker.focus({{preventScroll:true}});
-            picker.scrollIntoView({{behavior:'smooth',block:'center'}});
           }}));
+          const subjectAvailabilityModal=root.querySelector('#tt-subject-availability-modal');
+          if(subjectAvailabilityModal){{
+            const closeSubjectAvailability=()=>{{subjectAvailabilityModal.classList.remove('is-open');releaseTimetableScrollLock();}};
+            subjectAvailabilityModal.querySelectorAll('[data-subject-av-close]').forEach(button=>button.addEventListener('click',closeSubjectAvailability));
+            subjectAvailabilityModal.addEventListener('click',event=>{{if(event.target===subjectAvailabilityModal)closeSubjectAvailability();}});
+            subjectAvailabilityModal.addEventListener('keydown',event=>{{if(event.key==='Escape')closeSubjectAvailability();}});
+          }}
           // Keep one document-level handler so it survives replacing .tt-wrap.
           // Identify supported actions by endpoint, not button text or submitter support.
           if(!document.documentElement.dataset.ttSetupAjaxBound){{
@@ -1351,6 +1877,13 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                   document.body.appendChild(fresh);
                   fresh.remove();
                 }});
+                // The global Configure tab controller lives outside .tt-wrap,
+                // so replacing the workspace removes its generated tab strip.
+                // Re-run it against the new content; it reads the current URL
+                // to restore the exact selected Configure tab and section.
+                if(typeof window.initTimetableSetupTabs==='function'){{
+                  window.initTimetableSetupTabs();
+                }}
                 // Re-open the section the user was editing and restore both
                 // document and application-pane scroll offsets after layout.
                 openSections.forEach(title=>{{
@@ -1498,7 +2031,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         con = get_db()
         cur = con.cursor()
         profiles = cur.execute(
-            "SELECT * FROM ds_timetable_profiles WHERE school_id=? ORDER BY academic_year DESC,term,id DESC",
+            "SELECT * FROM ds_timetable_profiles WHERE school_id=? AND status IN ('draft','pending_approval','published') ORDER BY academic_year DESC,term,id DESC",
             (school_id,),
         ).fetchall()
         selected = next((p for p in profiles if int(p["id"]) == int(profile_id)), None) or next(
@@ -1512,7 +2045,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         days = cur.execute("SELECT id,day_name FROM ds_timetable_days WHERE school_id=? AND profile_id=? ORDER BY day_order", (school_id,pid)).fetchall()
         periods = cur.execute("SELECT id,label FROM ds_timetable_periods WHERE school_id=? AND profile_id=? ORDER BY period_no", (school_id,pid)).fetchall()
         classes = cur.execute("SELECT id,name,stream FROM classes WHERE school_id=? ORDER BY name,stream", (school_id,)).fetchall()
-        teachers = cur.execute("SELECT id,name FROM teachers WHERE school_id=? ORDER BY name", (school_id,)).fetchall()
+        teachers = cur.execute("SELECT id,name FROM teachers WHERE school_id=? AND lower(trim(COALESCE(role, ''))) = 'teacher' ORDER BY name", (school_id,)).fetchall()
         subjects = cur.execute("SELECT id,name FROM subjects WHERE school_id=? ORDER BY name", (school_id,)).fetchall()
         rooms = cur.execute("SELECT id,name FROM ds_timetable_rooms WHERE school_id=? AND is_active=1 ORDER BY name", (school_id,)).fetchall()
         rules = cur.execute(
@@ -1669,6 +2202,13 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             return RedirectResponse("/", 303)
         con = get_db()
         try:
+            if teacher_id:
+                valid_teacher = con.execute(
+                    "SELECT id FROM teachers WHERE id=? AND school_id=? AND lower(trim(COALESCE(role, ''))) = 'teacher'",
+                    (int(teacher_id), int(school["id"])),
+                ).fetchone()
+                if not valid_teacher:
+                    raise TimetableSetupError("Select a staff member designated as Teacher in the Staff List.")
             save_timetable_constraint(
                 con, int(school["id"]), profile_id, name, constraint_type, applies_to, schedule_layer,
                 int(subject_id) if subject_id else None, int(teacher_id) if teacher_id else None,
@@ -1704,6 +2244,21 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             school_id = int(school["id"])
             cur = con.cursor()
             _profile(cur, school_id, profile_id)
+            # Subject availability is a set of per-cell rows. Its register-level
+            # Delete action removes all exceptions for one subject in this profile.
+            if kind == "subject_availability_subject":
+                subject = cur.execute(
+                    "SELECT id FROM subjects WHERE id=? AND school_id=?",
+                    (int(row_id), school_id),
+                ).fetchone()
+                if not subject:
+                    raise TimetableSetupError("That subject was not found in this school.")
+                cur.execute(
+                    "DELETE FROM ds_timetable_subject_availability WHERE school_id=? AND profile_id=? AND subject_id=?",
+                    (school_id, int(profile_id), int(row_id)),
+                )
+                con.commit()
+                return redirect_setup(profile_id, "Subject availability settings deleted.", request=request, tab="availability")
             targets = {
                 "day": ("ds_timetable_days", "profile"),
                 "period": ("ds_timetable_periods", "profile"),
@@ -1772,95 +2327,14 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             con.commit()
             if kind == "requirement":
                 return redirect_setup(profile_id, "Subject requirement deleted.", request=request, tab="requirements", section="subject")
-            return redirect_setup(profile_id, "Setup row deleted.")
+            return redirect_setup(profile_id, "Setup row deleted.", request=request)
         except (TimetableSetupError, ValueError) as exc:
             con.rollback()
             if kind == "requirement":
                 return redirect_setup(profile_id, str(exc), True, request=request, tab="requirements", section="subject")
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
         finally:
             con.close()
-
-    @app.post("/app/timetable/setup/profile/update")
-    def update_timetable_profile(request: Request, profile_id: int = Form(...),
-        name: str = Form(...), academic_year: str = Form(...), term: str = Form(...),
-        academic_start_date: str = Form(""), academic_end_date: str = Form(""),
-        profile_type: str = Form("main")):
-        school = school_for(request)
-        if not school:
-            return RedirectResponse("/", 303)
-        school_id = int(school["id"])
-        name, academic_year, term = name.strip(), academic_year.strip(), term.strip()
-        profile_type = (profile_type or "main").strip().lower()
-        start_date, end_date = (academic_start_date or "").strip(), (academic_end_date or "").strip()
-        try:
-            if not name or not academic_year or not term:
-                raise TimetableSetupError("Profile name, academic year and term are required.")
-            if len(name) > 80 or len(academic_year) > 20 or len(term) > 40:
-                raise TimetableSetupError("One or more profile fields exceed the allowed length.")
-            if profile_type not in {"main", "weekend", "remedial", "special"}:
-                raise TimetableSetupError("Choose a valid timetable programme type.")
-            if bool(start_date) != bool(end_date):
-                raise TimetableSetupError("Enter both academic start and end dates, or leave both blank.")
-            if start_date and end_date:
-                from datetime import date
-                try:
-                    parsed_start, parsed_end = date.fromisoformat(start_date), date.fromisoformat(end_date)
-                except ValueError:
-                    raise TimetableSetupError("Enter valid academic start and end dates.")
-                if parsed_end <= parsed_start:
-                    raise TimetableSetupError("Academic end date must be after the start date.")
-            con = get_db()
-            try:
-                cur = con.cursor()
-                current = cur.execute(
-                    "SELECT id FROM ds_timetable_profiles WHERE id=? AND school_id=?",
-                    (profile_id, school_id),
-                ).fetchone()
-                if not current:
-                    raise TimetableSetupError("The selected timetable profile could not be found.")
-                if profile_type == "main":
-                    duplicate = cur.execute(
-                        """SELECT id FROM ds_timetable_profiles
-                           WHERE school_id=? AND academic_year=? AND term=? AND profile_type='main'
-                             AND status<>'archived' AND id<>? LIMIT 1""",
-                        (school_id, academic_year, term, profile_id),
-                    ).fetchone()
-                else:
-                    duplicate = cur.execute(
-                        """SELECT id FROM ds_timetable_profiles
-                           WHERE school_id=? AND academic_year=? AND term=? AND profile_type=?
-                             AND name=? AND status<>'archived' AND id<>? LIMIT 1""",
-                        (school_id, academic_year, term, profile_type, name, profile_id),
-                    ).fetchone()
-                if duplicate:
-                    raise TimetableSetupError("Another timetable profile already uses this name, programme type, academic year and term.")
-                cur.execute(
-                    """UPDATE ds_timetable_profiles
-                       SET name=?,academic_year=?,term=?,profile_type=?,academic_start_date=?,
-                           academic_end_date=?,updated_at=CURRENT_TIMESTAMP
-                       WHERE id=? AND school_id=?""",
-                    (name, academic_year, term, profile_type, start_date or None,
-                     end_date or None, profile_id, school_id),
-                )
-                con.commit()
-            finally:
-                con.close()
-            return RedirectResponse(
-                f"/app/timetable?profile_id={profile_id}&message=" + quote("Timetable profile updated."),
-                303,
-            )
-        except TimetableSetupError as exc:
-            return RedirectResponse(
-                f"/app/timetable?profile_id={profile_id}&error=1&message=" + quote(str(exc)),
-                303,
-            )
-        except Exception:
-            logger.exception("Failed to update timetable profile %s", profile_id)
-            return RedirectResponse(
-                f"/app/timetable?profile_id={profile_id}&error=1&message=" + quote("The timetable profile could not be saved. Please try again."),
-                303,
-            )
 
     # Compatibility endpoint: older cached setup pages submitted to the page URL.
     # Keep this alias so profile creation cannot fail with 405 on stale markup.
@@ -1872,9 +2346,26 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         con = get_db()
         try:
             pid = create_profile(con, int(school["id"]), name, academic_year, term, request.session.get("email", ""), academic_start_date, academic_end_date, profile_type)
-            return redirect_setup(pid, "Timetable profile created. Configure the school days and periods next.")
+            return redirect_setup(pid, "Timetable profile created. Configure the school days and periods next.", request=request)
         except TimetableSetupError as exc:
-            return redirect_setup(message=str(exc), error=True)
+            return redirect_setup(message=str(exc), error=True, request=request)
+        finally:
+            con.close()
+
+    @app.post("/app/timetable/setup/profile/update")
+    def update_timetable_profile(request: Request, profile_id: int = Form(...), name: str = Form(...), academic_year: str = Form(...), term: str = Form(...), academic_start_date: str = Form(""), academic_end_date: str = Form(""), profile_type: str = Form("main"), ds_tab: str = Form("")):
+        school = school_for(request)
+        if not school: return RedirectResponse("/", 303)
+        con = get_db()
+        try:
+            update_profile(con, int(school["id"]), profile_id, name, academic_year, term, academic_start_date, academic_end_date, profile_type)
+            tab_id = str(request.scope.get("davischool_tab_id") or ds_tab or "")
+            tab_query = "&ds_tab=" + quote(tab_id, safe="") if tab_id else ""
+            return RedirectResponse(f"/app/timetable?profile_id={profile_id}&message=Timetable%20profile%20updated{tab_query}", 303)
+        except TimetableSetupError as exc:
+            tab_id = str(request.scope.get("davischool_tab_id") or ds_tab or "")
+            tab_query = "&ds_tab=" + quote(tab_id, safe="") if tab_id else ""
+            return RedirectResponse(f"/app/timetable?profile_id={profile_id}&error=1&message={quote(str(exc))}{tab_query}", 303)
         finally:
             con.close()
 
@@ -1889,9 +2380,9 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             standard_days = (("SAT","Saturday"),("SUN","Sunday")) if profile_type == "weekend" else (("MON","Monday"),("TUE","Tuesday"),("WED","Wednesday"),("THU","Thursday"),("FRI","Friday"))
             for order, (code, name) in enumerate(standard_days, 1):
                 save_day(con, int(school["id"]), profile_id, code, name, order, True)
-            return redirect_setup(profile_id, "Standard " + ("Saturday–Sunday weekend" if profile_type == "weekend" else "Monday–Friday") + " timetable days saved.")
+            return redirect_setup(profile_id, "Standard " + ("Saturday–Sunday weekend" if profile_type == "weekend" else "Monday–Friday") + " timetable days saved.", request=request)
         except TimetableSetupError as exc:
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
         finally: con.close()
 
     @app.post("/app/timetable/setup/day")
@@ -1901,9 +2392,9 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         con = get_db()
         try:
             save_day(con, int(school["id"]), profile_id, day_code, day_name, day_order, instructional == "1")
-            return redirect_setup(profile_id, "School day saved.")
+            return redirect_setup(profile_id, "School day saved.", request=request)
         except (TimetableSetupError, ValueError) as exc:
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
         finally: con.close()
 
     @app.post("/app/timetable/setup/period")
@@ -1913,9 +2404,9 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         con = get_db()
         try:
             save_period(con, int(school["id"]), profile_id, period_no, label, start_time, end_time, period_type, period_id=period_id)
-            return redirect_setup(profile_id, "Teaching period saved.")
+            return redirect_setup(profile_id, "Teaching period saved.", request=request)
         except (TimetableSetupError, ValueError) as exc:
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
         finally: con.close()
 
     @app.post("/app/timetable/setup/break-gap")
@@ -1946,9 +2437,9 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                 (int(school["id"]), profile_id),
             ).fetchone()[0])
             save_break(con, int(school["id"]), profile_id, next_no, label, start_time, end_time, "all")
-            return redirect_setup(profile_id, "Detected break gap selected. Other gaps remain available.")
+            return redirect_setup(profile_id, "Detected break gap selected. Other gaps remain available.", request=request)
         except (TimetableSetupError, ValueError) as exc:
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
         finally:
             con.close()
 
@@ -1959,9 +2450,9 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         con = get_db()
         try:
             save_break(con, int(school["id"]), profile_id, break_no, label, start_time, end_time, applies_to)
-            return redirect_setup(profile_id, "Break saved.")
+            return redirect_setup(profile_id, "Break saved.", request=request)
         except (TimetableSetupError, ValueError) as exc:
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
         finally: con.close()
 
     @app.post("/app/timetable/setup/calendar-event")
@@ -1971,9 +2462,9 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         con = get_db()
         try:
             save_calendar_exception(con, int(school["id"]), profile_id, exception_date, label, exception_type, notes, instructional == "1")
-            return redirect_setup(profile_id, "Academic calendar date saved.")
+            return redirect_setup(profile_id, "Academic calendar date saved.", request=request)
         except (TimetableSetupError, ValueError) as exc:
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
         finally: con.close()
 
     @app.post("/app/timetable/setup/room")
@@ -1983,9 +2474,9 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         con = get_db()
         try:
             save_room(con, int(school["id"]), room_code, name, room_type, int(capacity) if capacity.strip() else None, description, equipment, suitable_for, allocation_mode, int(assigned_class_id) if assigned_class_id.strip() else None)
-            return redirect_setup(profile_id, "Room or facility saved.")
+            return redirect_setup(profile_id, "Room or facility saved.", request=request)
         except (TimetableSetupError, ValueError) as exc:
-            return redirect_setup(message=str(exc), error=True)
+            return redirect_setup(message=str(exc), error=True, request=request)
         finally: con.close()
 
     @app.post("/app/timetable/setup/availability-matrix")
@@ -1994,7 +2485,7 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         if not school: return RedirectResponse("/", 303)
         con = get_db()
         try:
-            teacher = con.execute("SELECT id FROM teachers WHERE id=? AND school_id=?", (teacher_id, int(school["id"]))).fetchone()
+            teacher = con.execute("SELECT id FROM teachers WHERE id=? AND school_id=? AND lower(trim(COALESCE(role, ''))) = 'teacher'", (teacher_id, int(school["id"]))).fetchone()
             if not teacher:
                 raise TimetableSetupError("Select a valid teacher.")
             configured_days = {int(r["id"]) for r in con.execute("SELECT id FROM ds_timetable_days WHERE school_id=? AND profile_id=?", (int(school["id"]), profile_id)).fetchall()}
@@ -2017,10 +2508,10 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                     (int(school["id"]), profile_id, teacher_id, day_id, period_id, stored_status),
                 )
             con.commit()
-            return redirect_setup(profile_id, "Teacher availability matrix saved.")
+            return redirect_setup(profile_id, "Teacher availability matrix saved.", request=request)
         except (TimetableSetupError, ValueError) as exc:
             con.rollback()
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
         finally:
             con.close()
 
@@ -2055,10 +2546,10 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                         (int(school["id"]), profile_id, subject_id, day_id, period_id, stored_status),
                     )
             con.commit()
-            return redirect_setup(profile_id, "Subject availability matrix saved.")
+            return redirect_setup(profile_id, "Subject availability matrix saved.", request=request, tab="availability")
         except (TimetableSetupError, ValueError) as exc:
             con.rollback()
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request, tab="availability")
         finally:
             con.close()
 
@@ -2068,10 +2559,16 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         if not school: return RedirectResponse("/", 303)
         con = get_db()
         try:
+            valid_teacher = con.execute(
+                "SELECT id FROM teachers WHERE id=? AND school_id=? AND lower(trim(COALESCE(role, ''))) = 'teacher'",
+                (teacher_id, int(school["id"])),
+            ).fetchone()
+            if not valid_teacher:
+                raise TimetableSetupError("Select a staff member designated as Teacher in the Staff List.")
             save_teacher_availability(con, int(school["id"]), profile_id, teacher_id, day_id, period_id, availability, reason)
-            return redirect_setup(profile_id, "Teacher availability saved.")
+            return redirect_setup(profile_id, "Teacher availability saved.", request=request)
         except (TimetableSetupError, ValueError) as exc:
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
         finally: con.close()
 
     @app.post("/app/timetable/setup/requirements/bulk")
@@ -2107,7 +2604,8 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
     @app.post("/app/timetable/setup/class-limits")
     def create_class_timetable_limits(request: Request, profile_id: int = Form(...),
         class_id: int = Form(...), max_lessons_per_week: str = Form(""),
-        max_periods_per_day: str = Form(""), notes: str = Form(""), initials: str = Form("")):
+        max_periods_per_day: str = Form(""), notes: str = Form(""),
+        class_initials: str = Form("")):
         school = school_for(request)
         if not school: return RedirectResponse("/", 303)
         con = get_db()
@@ -2116,11 +2614,11 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
                 con, int(school["id"]), profile_id, class_id,
                 int(max_lessons_per_week) if max_lessons_per_week.strip() else None,
                 int(max_periods_per_day) if max_periods_per_day.strip() else None,
-                notes, initials,
+                notes, class_initials,
             )
-            return redirect_setup(profile_id, "Class workload limits and timetable initials saved.")
+            return redirect_setup(profile_id, "Class workload limits saved.", request=request)
         except (TimetableSetupError, ValueError) as exc:
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
         finally:
             con.close()
 
@@ -2136,11 +2634,11 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         if not school:
             return RedirectResponse("/", 303)
         color = teacher_color.strip().upper()
-        initials = teacher_initials.strip().upper()
-        if not re.fullmatch(r"[A-Z]{1,12}", initials):
-            return redirect_setup(profile_id, "Enter 1–12 letters for teacher initials.", True)
+        initials = " ".join(teacher_initials.strip().upper().split())
+        if not re.fullmatch(r"[A-Z][A-Z0-9 .-]{0,11}", initials):
+            return redirect_setup(profile_id, "Enter 1–12 letters for teacher initials.", True, request=request)
         if len(color) != 7 or not color.startswith("#") or not all(ch in "0123456789ABCDEF" for ch in color[1:]):
-            return redirect_setup(profile_id, "Choose a valid teacher colour.", True)
+            return redirect_setup(profile_id, "Choose a valid teacher colour.", True, request=request)
         con = get_db()
         try:
             result = con.execute(
@@ -2150,10 +2648,151 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             if result.rowcount != 1:
                 raise TimetableSetupError("The selected teacher could not be found.")
             con.commit()
-            return redirect_setup(profile_id, "Teacher timetable colour saved.")
+            return redirect_setup(profile_id, "Teacher timetable colour saved.", request=request)
         except (TimetableSetupError, ValueError) as exc:
             con.rollback()
-            return redirect_setup(profile_id, str(exc), True)
+            return redirect_setup(profile_id, str(exc), True, request=request)
+        finally:
+            con.close()
+
+    @app.post("/app/timetable/setup/requirement-linked")
+    def save_linked_timetable_requirement(
+        request: Request, profile_id: int = Form(...),
+        lead_requirement_id: int = Form(...), linked_class_id: int = Form(...),
+        lessons_per_week: int = Form(...), max_lessons_per_day: str = Form(""),
+        linked_session_indices: list[int] = Form([]),
+        weekly_pattern: str = Form(""), weekly_links: str = Form(""),
+        pattern_mode: str = Form("replace"),
+    ):
+        school = school_for(request)
+        if not school:
+            return RedirectResponse("/", 303)
+        con = get_db()
+        try:
+            if not 1 <= int(lessons_per_week) <= 30:
+                raise TimetableSetupError("Weekly period target must be between 1 and 30.")
+            max_day = int(max_lessons_per_day) if max_lessons_per_day.strip() else None
+            if max_day is not None and not 1 <= max_day <= 10:
+                raise TimetableSetupError("Maximum lessons per day must be between 1 and 10.")
+            lead = con.execute(
+                """SELECT id,class_id,lessons_per_week FROM ds_timetable_class_requirements
+                   WHERE id=? AND school_id=? AND profile_id=?""",
+                (lead_requirement_id, int(school["id"]), profile_id),
+            ).fetchone()
+            if not lead:
+                raise TimetableSetupError("The lead subject requirement could not be found.")
+
+            # The linked popup uses the same full session editor as the lead
+            # popup. Session durations, preferred starts and sharing remain
+            # stored on the single lead requirement; only this linked class's
+            # target and daily limit are saved independently.
+            if weekly_pattern.strip():
+                try:
+                    session_links = json.loads(weekly_links or "[]")
+                except (TypeError, ValueError):
+                    raise TimetableSetupError("Session links are invalid.")
+                if not isinstance(session_links, list):
+                    raise TimetableSetupError("Session links must be a list.")
+                sessions = []
+                for session_index, item in enumerate(weekly_pattern.split(",")):
+                    token = item.strip()
+                    if not token:
+                        continue
+                    if "@" in token:
+                        duration_text, period_text = token.split("@", 1)
+                        duration, period_no = int(duration_text.strip()), int(period_text.strip())
+                        period = con.execute(
+                            "SELECT id FROM ds_timetable_periods WHERE school_id=? AND profile_id=? AND period_no=? AND period_type='lesson'",
+                            (int(school["id"]), profile_id, period_no),
+                        ).fetchone()
+                        if not period:
+                            raise TimetableSetupError("A preferred start period does not exist or is not a teaching period.")
+                        preferred_period_id = int(period["id"])
+                    else:
+                        duration, preferred_period_id = int(token), None
+                    if not 1 <= duration <= 4:
+                        raise TimetableSetupError("Session duration must be between one and four periods.")
+                    links = session_links[session_index] if session_index < len(session_links) and isinstance(session_links[session_index], dict) else {}
+                    class_ids = [int(value) for value in links.get("classes", [])]
+                    # In the linked-class popup, selecting the lead class means
+                    # "share this occurrence with this linked class". Translate
+                    # that UI marker back to the actual linked class ID before
+                    # saving the shared lead session pattern.
+                    if int(lead["class_id"]) in class_ids:
+                        class_ids = [value for value in class_ids if value != int(lead["class_id"])]
+                        if int(linked_class_id) not in class_ids:
+                            class_ids.append(int(linked_class_id))
+                    teacher_ids = [int(value) for value in links.get("teachers", [])]
+                    sessions.append({
+                        "duration_periods": duration,
+                        "preferred_period_id": preferred_period_id,
+                        "linked_class_ids": class_ids,
+                        "co_teacher_ids": teacher_ids,
+                    })
+                lead_used = sum(int(item["duration_periods"]) for item in sessions)
+                linked_used = sum(
+                    int(item["duration_periods"])
+                    for item in sessions
+                    if int(linked_class_id) in item["linked_class_ids"]
+                )
+                if lead_used > int(lead["lessons_per_week"] or 0):
+                    raise TimetableSetupError(
+                        f"These sessions use {lead_used} periods, exceeding the lead class weekly target of {int(lead['lessons_per_week'] or 0)}."
+                    )
+                if linked_used > int(lessons_per_week):
+                    raise TimetableSetupError(
+                        f"Sessions linked to this class use {linked_used} periods, exceeding its weekly target of {int(lessons_per_week)}."
+                    )
+                save_requirement_session_pattern(
+                    con, int(school["id"]), profile_id, int(lead_requirement_id), sessions
+                )
+            else:
+                # Backward compatibility for older forms that only submitted
+                # the per-class keep/unlink checkboxes.
+                patterns = con.execute(
+                    """SELECT id,session_no,duration_periods,linked_class_ids_json
+                       FROM ds_timetable_requirement_patterns
+                       WHERE school_id=? AND profile_id=? AND requirement_id=? ORDER BY session_no""",
+                    (int(school["id"]), profile_id, lead_requirement_id),
+                ).fetchall()
+                kept = {int(value) for value in linked_session_indices}
+                active_periods = 0
+                found = False
+                for pattern in patterns:
+                    classes = json.loads(pattern["linked_class_ids_json"] or "[]")
+                    if int(linked_class_id) not in [int(value) for value in classes]:
+                        continue
+                    found = True
+                    session_index = int(pattern["session_no"]) - 1
+                    if session_index in kept:
+                        active_periods += int(pattern["duration_periods"] or 1)
+                    else:
+                        classes = [int(value) for value in classes if int(value) != int(linked_class_id)]
+                        con.execute(
+                            "UPDATE ds_timetable_requirement_patterns SET linked_class_ids_json=? WHERE id=? AND school_id=?",
+                            (json.dumps(classes), int(pattern["id"]), int(school["id"])),
+                        )
+                if not found:
+                    raise TimetableSetupError("This class is no longer linked to the selected lead requirement.")
+                if int(lessons_per_week) < active_periods:
+                    raise TimetableSetupError(
+                        f"The weekly target cannot be less than the {active_periods} periods still linked to this class."
+                    )
+
+            con.execute(
+                """INSERT INTO ds_timetable_linked_requirement_settings
+                   (school_id,profile_id,lead_requirement_id,linked_class_id,lessons_per_week,max_lessons_per_day)
+                   VALUES(?,?,?,?,?,?)
+                   ON CONFLICT(school_id,profile_id,lead_requirement_id,linked_class_id)
+                   DO UPDATE SET lessons_per_week=excluded.lessons_per_week,
+                                 max_lessons_per_day=excluded.max_lessons_per_day""",
+                (int(school["id"]), profile_id, lead_requirement_id, linked_class_id, int(lessons_per_week), max_day),
+            )
+            con.commit()
+            return redirect_setup(profile_id, "Linked class requirement saved.", request=request, tab="requirements", section="subject")
+        except (TimetableSetupError, ValueError, TypeError) as exc:
+            con.rollback()
+            return redirect_setup(profile_id, str(exc), True, request=request, tab="requirements", section="subject")
         finally:
             con.close()
 
@@ -2171,8 +2810,10 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
             else:
                 class_id, teacher_id, subject_id = int(class_id or 0), int(teacher_id or 0), int(subject_id or 0)
             valid_allocation = con.execute(
-                """SELECT 1 FROM teacher_allocations
-                   WHERE school_id=? AND class_id=? AND teacher_id=? AND subject_id=? LIMIT 1""",
+                """SELECT 1 FROM teacher_allocations ta
+                   JOIN teachers t ON t.id=ta.teacher_id AND t.school_id=ta.school_id
+                   WHERE ta.school_id=? AND ta.class_id=? AND ta.teacher_id=? AND ta.subject_id=?
+                     AND lower(trim(COALESCE(t.role, ''))) = 'teacher' LIMIT 1""",
                 (int(school["id"]), class_id, teacher_id, subject_id),
             ).fetchone()
             if not valid_allocation:

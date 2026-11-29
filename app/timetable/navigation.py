@@ -12,21 +12,20 @@ def timetable_workspace(request, body):
     profile_qs = ("?profile_id=" + escape(profile_id, quote=True)) if profile_id.isdigit() and int(profile_id) > 0 else ""
     links = [
         ("/app/timetable", "Overview", "overview"),
-        ("/app/timetable/setup", "Configure", "setup"),
-        ("/app/timetable/setup?tab=requirements", "Requirements", "requirements"),
+        ("/app/timetable/setup", "Configure", "configuration"),
+        ("/app/timetable/setup?tab=requirements", "Schedule", "setup-requirements"),
+        ("/app/timetable/automatic", "Auto-Builder", "automatic"),
         ("/app/timetable/builder", "Manual Builder", "builder"),
-        ("/app/timetable/automatic", "Generate", "automatic"),
-        ("/app/timetable/room-allocation", "Room Allocation", "room-allocation"),
-        ("/app/timetable/views", "Views", "views"),
+        ("/app/timetable/views", "Review", "review"),
         ("/app/timetable/publishing", "Publish", "publishing"),
     ]
     active = {
         "/app/timetable": "overview",
-        "/app/timetable/setup": "requirements" if str(request.query_params.get("tab", "")) == "requirements" else "setup",
+        "/app/timetable/setup": "setup-requirements" if str(request.query_params.get("tab", "")) == "requirements" else "configuration",
+        "/app/timetable/room-allocation": "configuration",
         "/app/timetable/builder": "builder",
         "/app/timetable/automatic": "automatic",
-        "/app/timetable/room-allocation": "room-allocation",
-        "/app/timetable/views": "views",
+        "/app/timetable/views": "review",
         "/app/timetable/publishing": "publishing",
     }.get(path, "")
     nav_items = []
@@ -47,6 +46,9 @@ def timetable_workspace(request, body):
         ".tt-global-tabs a[aria-current='page']{background:#2e7548;color:#fff;box-shadow:0 3px 9px rgba(36,103,61,.16)}"
         "@media(max-width:600px){.tt-global-tabs{margin-left:-3px;margin-right:-3px}.tt-global-tabs a{min-height:38px;padding:8px 11px;font-size:10px}}"
         "</style>"
+        + """
+
+        """
     )
     if path != "/app/timetable/setup":
         return global_nav + body
@@ -56,15 +58,18 @@ def timetable_workspace(request, body):
     marker = ("<span class='tt-workspace-state' data-requested-tab='" + escape(requested, quote=True) +
               "' data-requested-section='" + escape(requested_section, quote=True) + "' hidden></span>")
     intro = """
-      <div class='tt-workflow-intro'><span>▦</span><div>
-        <b>TIMETABLE CONFIGURATION</b>
-        <p>Choose a section below to configure each part of your school's timetable.</p>
-      </div></div>
+      <header class='tt-workflow-intro'>
+        <div><span>SMART TIMETABLE · CONFIGURATION</span><h1>Configure Timetable</h1>
+        <p>Set up the timetable structure, availability and teaching requirements.</p></div>
+      </header>
       <style>
-        .tt-workflow-intro{display:flex;align-items:center;gap:12px;margin:0 0 13px;padding:13px 16px;border:1px solid #dceade;border-radius:13px;background:linear-gradient(110deg,#f7fbf7,#edf6ef)}
-        .tt-workflow-intro>span{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:11px;background:#e0f0e3;color:#267347;font-size:17px}
-        .tt-workflow-intro b{display:block;font-size:10px;letter-spacing:.11em;color:#398052}
-        .tt-workflow-intro p{margin:4px 0 0;font-size:11px;line-height:1.45;color:#718276}
+        .tt-workflow-intro{margin:0 0 14px;padding:8px 2px 12px;border-bottom:1px solid #e1ebe2}
+        .tt-workflow-intro>div{display:grid;gap:4px}
+        .tt-workflow-intro span{font-size:9px;letter-spacing:.13em;font-weight:850;color:#398052}
+        .tt-workflow-intro h1{margin:0;color:#204a34;font-size:clamp(21px,2.5vw,28px);letter-spacing:-.55px}
+        .tt-workflow-intro p{margin:0;color:#718276;font-size:11px;line-height:1.5}
+        /* Keep the raw stacked sections out of view until the horizontal tab controller is ready. */
+        .tt-wrap:not(.tt-tabs-ready) .tt-section{display:none!important}
         .tt-wrap .tt-section[hidden]{display:none!important}
         .tt-setup-tabs{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding:7px;margin:0 0 16px;border:1px solid #d9e8dc;border-radius:15px;background:#f8fcf8;scrollbar-width:thin}
         .tt-setup-tabs button{flex:0 0 auto;min-height:42px;padding:10px 15px;border:1px solid transparent;border-radius:10px;background:transparent;color:#52705b;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
@@ -78,11 +83,19 @@ def timetable_workspace(request, body):
       function initTimetableSetupTabs(){
         const root=document.querySelector('.tt-wrap');
         if(!root)return;
+        // Hide the workspace while rebuilding, and remove any tab strip left by
+        // an earlier initialization. This makes the controller safe to rerun.
+        root.classList.remove('tt-tabs-ready');
+        root.querySelectorAll(':scope > .tt-setup-tabs').forEach(existing=>existing.remove());
         const sections=[...root.querySelectorAll('.tt-section')];
         if(!sections.length)return;
         const state=document.querySelector('.tt-workspace-state');
-        const requested=state?.getAttribute('data-requested-tab')||'setup';
-        const requestedSection=state?.getAttribute('data-requested-section')||'';
+        // AJAX saves replace .tt-wrap without replacing this outer marker.
+        // Always read the live URL so a newly initialised tab strip follows
+        // the section the user selected immediately before saving.
+        const liveParams=new URL(window.location.href).searchParams;
+        const requested=liveParams.get('tab')||state?.getAttribute('data-requested-tab')||'setup';
+        const requestedSection=liveParams.get('section')||state?.getAttribute('data-requested-section')||'';
         const nav=document.createElement('nav');
         nav.className='tt-setup-tabs';
         nav.setAttribute('role','tablist');
@@ -95,8 +108,11 @@ def timetable_workspace(request, body):
         // Tracking and Subject Requirements. Never expose a separate requirements-only page.
         const keep = allLabels.map(label=>{
           if(requested==='requirements') return /track class lesson allocations|subject requirements/i.test(label);
-          if(requested==='availability') return /teacher availability|subject availability/i.test(label);
-          if(requested==='setup') return !/teacher availability|subject availability|requirement|workload|allocation/i.test(label);
+          // Availability is a section inside the Configure workspace. Keep every
+          // Configure section in the tab strip so users can still navigate away;
+          // the availability workspace itself is selected below.
+          if(requested==='availability') return true;
+          if(requested==='setup') return !/teacher availability|subject availability|requirement|workload/i.test(label) && (!/allocation/i.test(label) || /^allocation limits$/i.test(label));
           return true;
         });
         const visibleSections=sections.filter((section,index)=>keep[index]);
@@ -105,15 +121,23 @@ def timetable_workspace(request, body):
         if(!visibleSections.length)return;
         const sectionsForTabs=visibleSections;
         const labels=visibleLabels;
+        const sectionKey=label=>String(label||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
         let initial=0;
+        if(requested==='setup' && requestedSection){
+          const match=labels.findIndex(label=>sectionKey(label)===requestedSection);
+          if(match>=0)initial=match;
+        }
         if(requested==='requirements'){
           const wanted=requestedSection==='tracking'
             ? /track class lesson allocations/i
             : /subject requirements/i;
           const match=labels.findIndex(label=>wanted.test(label));
           initial=match>=0?match:Math.max(0,labels.findIndex(label=>/subject requirements/i.test(label)));
+        }else if(requested==='availability'){
+          const match=labels.findIndex(label=>/staff and subject availability|teacher availability/i.test(label));
+          initial=match>=0?match:0;
         }
-        function activate(index){
+        function activate(index, updateAddress=true){
           sectionsForTabs.forEach((section,i)=>{
             section.hidden=i!==index;
             section.classList.toggle('tt-tab-active',i===index);
@@ -122,6 +146,24 @@ def timetable_workspace(request, body):
             button.setAttribute('aria-selected',String(i===index));
             button.tabIndex=i===index?0:-1;
           });
+          if(requested==='setup'){
+            const selectedSection=sectionKey(labels[index]);
+            if(updateAddress){
+              const url=new URL(window.location.href);
+              url.searchParams.set('tab','setup');
+              url.searchParams.set('section',selectedSection);
+              window.history.replaceState({},'',url.pathname+url.search+url.hash);
+            }
+            const picker=wrap.querySelector(':scope > .tt-select');
+            if(picker){
+              let tabField=picker.querySelector('input[name="tab"]');
+              if(!tabField){tabField=document.createElement('input');tabField.type='hidden';tabField.name='tab';picker.append(tabField);}
+              tabField.value='setup';
+              let sectionField=picker.querySelector('input[name="section"]');
+              if(!sectionField){sectionField=document.createElement('input');sectionField.type='hidden';sectionField.name='section';picker.append(sectionField);}
+              sectionField.value=selectedSection;
+            }
+          }
         }
         sectionsForTabs.forEach((section,index)=>{
           const button=document.createElement('button');
@@ -142,8 +184,37 @@ def timetable_workspace(request, body):
           nav.append(button);
         });
         sectionsForTabs[0].parentNode.insertBefore(nav,sectionsForTabs[0]);
-        activate(initial);
+        // Keep the existing profile switcher and save feedback, but place them
+        // below the section tabs so the Configure page opens directly on its tabs.
+        const wrap=sectionsForTabs[0].parentNode;
+        const profilePicker=wrap.querySelector(':scope > .tt-select');
+        const alerts=[...wrap.querySelectorAll(':scope > .tt-alert')];
+        if(profilePicker) nav.insertAdjacentElement('afterend',profilePicker);
+        let anchor=profilePicker||nav;
+        alerts.forEach(alert=>{anchor.insertAdjacentElement('afterend',alert);anchor=alert;});
+        activate(initial,false);
+        // Keep the selected Configure section when any setup form posts.
+        if(!root.dataset.ttSetupTabsSubmitBound){
+          root.dataset.ttSetupTabsSubmitBound='1';
+          root.addEventListener('submit',event=>{
+          const form=event.target;
+          if(!(form instanceof HTMLFormElement))return;
+          const activeIndex=sectionsForTabs.findIndex(section=>section.classList.contains('tt-tab-active'));
+          const activeLabel=labels[activeIndex>=0?activeIndex:initial];
+          const url=new URL(form.action || window.location.href,window.location.href);
+          if(requested==='setup'){
+            url.searchParams.set('tab','setup');
+            url.searchParams.set('section',sectionKey(activeLabel));
+            form.action=url.pathname+url.search+url.hash;
+          }
+          },true);
+        }
+        // Reveal only after the requested section and its matching tab are ready.
+        root.classList.add('tt-tabs-ready');
       }
+      // Expose the initializer so the AJAX save/delete refresh can rebuild
+      // the in-page tabs after replacing the timetable content.
+      window.initTimetableSetupTabs=initTimetableSetupTabs;
       if(document.readyState==='loading'){
         document.addEventListener('DOMContentLoaded',initTimetableSetupTabs,{once:true});
       }else{

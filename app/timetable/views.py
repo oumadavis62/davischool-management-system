@@ -1,6 +1,7 @@
 """Read-only school, class, teacher and room timetable views."""
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from app.timetable.setup import TimetableSetupError
@@ -69,13 +70,26 @@ def get_timetable_view(connection: Any, school_id: int, profile_id: int, view_ty
         title = str(target["name"]) + " — learner timetable"
     elif view_type == "teacher":
         target = cur.execute(
-            "SELECT id,name FROM teachers WHERE id=? AND school_id=?",
+            """SELECT id,name FROM teachers
+               WHERE id=? AND school_id=?
+                 AND lower(trim(COALESCE(role,'')))='teacher'""",
             (target_id, school_id),
         ).fetchone()
         if not target:
-            raise TimetableSetupError("Select a teacher belonging to this school.")
-        where = " AND l.teacher_id=?"
-        params.append(target_id)
+            raise TimetableSetupError("Select a staff member designated as Teacher in the Staff List.")
+        where = """ AND (
+            l.teacher_id=?
+            OR l.co_teacher_ids_json=?
+            OR l.co_teacher_ids_json LIKE ?
+            OR l.co_teacher_ids_json LIKE ?
+            OR l.co_teacher_ids_json LIKE ?
+        )"""
+        teacher_token = str(int(target_id))
+        params.extend((
+            target_id, "[" + teacher_token + "]",
+            "[" + teacher_token + ",%", "%," + teacher_token + ",%",
+            "%," + teacher_token + "]",
+        ))
         title = str(target["name"]) + " — teacher timetable"
     elif view_type == "room":
         target = cur.execute(
@@ -89,7 +103,7 @@ def get_timetable_view(connection: Any, school_id: int, profile_id: int, view_ty
         title = str(target["name"]) + " — room timetable"
 
     lessons = cur.execute(
-        """SELECT l.*,c.name class_name,c.stream,cl.initials timetable_class_initials,s.name subject_name,s.initial subject_initial,
+        """SELECT l.*,c.name class_name,c.stream,c.initials class_initials,s.name subject_name,s.initial subject_initial,
                   t.name teacher_name,t.teacher_color,t.teacher_initials,
                   rm.name room_name,p.period_no,p.label period_label,p.start_time,p.end_time,d.day_name
            FROM ds_timetable_lessons l
@@ -97,7 +111,6 @@ def get_timetable_view(connection: Any, school_id: int, profile_id: int, view_ty
            JOIN subjects s ON s.id=l.subject_id AND s.school_id=l.school_id
            JOIN teachers t ON t.id=l.teacher_id AND t.school_id=l.school_id
            LEFT JOIN ds_timetable_rooms rm ON rm.id=l.room_id AND rm.school_id=l.school_id
-           LEFT JOIN ds_timetable_class_limits cl ON cl.school_id=l.school_id AND cl.profile_id=l.profile_id AND cl.class_id=l.class_id
            JOIN ds_timetable_periods p ON p.id=l.period_id AND p.profile_id=l.profile_id
            JOIN ds_timetable_days d ON d.id=l.day_id AND d.profile_id=l.profile_id
            WHERE l.school_id=? AND l.profile_id=? AND l.status='scheduled'""" + where +
@@ -107,6 +120,35 @@ def get_timetable_view(connection: Any, school_id: int, profile_id: int, view_ty
     # Normalize database rows to mappings: the view renderer uses .get()
     # for optional lesson fields, which sqlite3.Row does not implement.
     lessons = [dict(row) for row in lessons]
+    if lessons:
+        lesson_teacher_ids = {}
+        all_teacher_ids = set()
+        for lesson in lessons:
+            try:
+                co_ids = [int(value) for value in json.loads(lesson.get("co_teacher_ids_json") or "[]")]
+            except (TypeError, ValueError):
+                co_ids = []
+            ids = list(dict.fromkeys([int(lesson["teacher_id"]), *[value for value in co_ids if value > 0]]))
+            lesson_teacher_ids[int(lesson["id"])] = ids
+            all_teacher_ids.update(ids)
+        if all_teacher_ids:
+            marks = ",".join("?" for _ in all_teacher_ids)
+            teacher_rows = cur.execute(
+                "SELECT id,name,teacher_initials FROM teachers WHERE school_id=? AND id IN (" + marks + ")",
+                (school_id, *sorted(all_teacher_ids)),
+            ).fetchall()
+            names = {int(row["id"]): str(row["name"]) for row in teacher_rows}
+            initials = {}
+            for row in teacher_rows:
+                value = str(row["teacher_initials"] or "").strip().upper()
+                if not value:
+                    parts = [part for part in str(row["name"] or "").split() if part]
+                    value = "".join(part[0] for part in (parts[:1] + (parts[-1:] if len(parts) > 1 else []))).upper()[:4] or "—"
+                initials[int(row["id"])] = value
+            for lesson in lessons:
+                ids = lesson_teacher_ids[int(lesson["id"])]
+                lesson["teacher_name"] = ", ".join(names[teacher_id] for teacher_id in ids if teacher_id in names) or str(lesson.get("teacher_name") or "")
+                lesson["teacher_initials"] = "/".join(initials[teacher_id] for teacher_id in ids if teacher_id in initials) or str(lesson.get("teacher_initials") or "—")
     advanced_sessions = _load_advanced_sessions(connection, cur, school_id, profile_id, view_type, target_id)
     weekend_sessions = [row for row in advanced_sessions if row["is_weekend"]]
     remedial_sessions = [row for row in advanced_sessions if row["is_remedial"]]
@@ -130,16 +172,15 @@ def get_timetable_view(connection: Any, school_id: int, profile_id: int, view_ty
         "breaks": breaks,
         "lessons": lessons,
         "allocation_classes": cur.execute(
-            """SELECT DISTINCT ta.class_id,c.name class_name,c.stream,cl.initials
+            """SELECT DISTINCT ta.class_id,c.name class_name,c.stream,c.initials class_initials
                FROM teacher_allocations ta
                JOIN classes c ON c.id=ta.class_id AND c.school_id=ta.school_id
                JOIN ds_timetable_class_requirements r
                  ON r.school_id=ta.school_id AND r.class_id=ta.class_id
                 AND r.subject_id=ta.subject_id AND r.teacher_id=ta.teacher_id
                 AND r.profile_id=?
-               LEFT JOIN ds_timetable_class_limits cl ON cl.school_id=ta.school_id AND cl.profile_id=? AND cl.class_id=ta.class_id
                WHERE ta.school_id=? ORDER BY c.name,c.stream""",
-            (profile_id, profile_id, school_id),
+            (profile_id, school_id),
         ).fetchall(),
         "advanced_sessions": advanced_sessions,
         "weekend_sessions": weekend_sessions,

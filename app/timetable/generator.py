@@ -1,7 +1,7 @@
 """Constraint-based automatic timetable generation (v1)."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from app.timetable.time_utils import now_eat
 from bisect import bisect_left, insort
 import json
 import time
@@ -25,7 +25,7 @@ def _check_generation_deadline(deadline: float) -> None:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return now_eat()
 
 
 def _overlap(a_start: str, a_end: str, b_start: str, b_end: str) -> bool:
@@ -235,9 +235,44 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
         for r in requirements
         if (int(r["class_id"]), int(r["subject_id"]), int(r["teacher_id"])) not in normalized_coverage
     }
+    # A legacy linked-class session is stored against its lead requirement,
+    # but it still covers a distinct class/subject/teacher allocation for
+    # every linked class. Keep those allocation keys separate from the lead
+    # key so completeness checks do not mistake the linked allocation for a
+    # missing weekly requirement.
+    linked_allocation_keys = set()
+    for requirement in requirements:
+        linked_patterns = cur.execute(
+            """SELECT linked_class_ids_json FROM ds_timetable_requirement_patterns
+               WHERE school_id=? AND profile_id=? AND requirement_id=?""",
+            (school_id, profile_id, int(requirement["id"])),
+        ).fetchall()
+        for pattern in linked_patterns:
+            try:
+                linked_class_ids = json.loads(pattern["linked_class_ids_json"] or "[]")
+            except (TypeError, ValueError):
+                linked_class_ids = []
+            for linked_class_id in linked_class_ids if isinstance(linked_class_ids, list) else []:
+                try:
+                    linked_key = (
+                        int(linked_class_id),
+                        int(requirement["subject_id"]),
+                        int(requirement["teacher_id"]),
+                    )
+                except (TypeError, ValueError):
+                    continue
+                if linked_key[0] > 0 and linked_key != (
+                    int(requirement["class_id"]),
+                    int(requirement["subject_id"]),
+                    int(requirement["teacher_id"]),
+                ):
+                    linked_allocation_keys.add(linked_key)
+    # Only recognise a linked requirement as satisfying completeness when
+    # the matching class/subject/teacher allocation actually exists.
+    linked_allocation_keys.intersection_update(allocation_keys)
     if not requirements and not normalized_coverage:
         raise TimetableSetupError("Configure at least one weekly lesson requirement or shared instructional session before automatic generation.")
-    missing_requirements = allocation_keys - requirement_keys if is_main_profile else set()
+    missing_requirements = allocation_keys - requirement_keys - linked_allocation_keys if is_main_profile else set()
     stale_requirements = requirement_keys - allocation_keys if is_main_profile else set()
     if missing_requirements:
         raise TimetableSetupError(
@@ -780,17 +815,6 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
         by_task = defaultdict(list)
         rank_terms_by_task = defaultdict(list)
         objective_terms = []
-        diagnostic_assumptions = {}
-
-        def assumption_for(group_key, description):
-            existing = diagnostic_assumptions.get(group_key)
-            if existing is not None:
-                return existing[0]
-            literal = model.NewBoolVar("diagnose_" + group_key)
-            model.AddAssumption(literal)
-            diagnostic_assumptions[group_key] = (literal, description)
-            return literal
-
         for task_index, task in enumerate(tasks):
             class_ids = sorted({int(v) for v in task.get("class_ids", [task["class_id"]])})
             teacher_ids = sorted({int(v) for v in task.get("teacher_ids", [task["teacher_id"]])})
@@ -887,11 +911,10 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
                     if room_id is not None:
                         cost += int(room_id) % 7
                     objective_terms.append((var, cost))
-            coverage_literal = assumption_for(
-                "lesson_coverage",
-                "Every required lesson occurrence must receive exactly one slot",
-            )
-            model.Add(sum(by_task[task_index]) == 1).OnlyEnforceIf(coverage_literal)
+            if not by_task[task_index]:
+                model.AddBoolOr([])
+            else:
+                model.Add(sum(by_task[task_index]) == 1)
 
         # Break permutations of identical weekly occurrences. Their candidate
         # domains are interchangeable, so require later occurrences to use a
@@ -913,22 +936,33 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
                 next_rank = sum(rank * var for var, rank in rank_terms_by_task[next_index])
                 model.Add(previous_rank <= next_rank)
 
-        conflict_groups = (
-            (by_class_period, "class_clashes", "A class cannot have overlapping lessons"),
-            (by_teacher_period, "teacher_clashes", "A teacher cannot teach overlapping lessons"),
-            (by_room_period, "room_clashes", "A room cannot host overlapping lessons"),
-            (by_subject_day, "one_subject_per_day", "A class cannot repeat the same subject on one day"),
-            (by_schoolwide_block_period, "schoolwide_block_clashes", "Multi-period blocks cannot overlap school-wide"),
-        )
-        for group, group_key, description in conflict_groups:
-            literal = assumption_for(group_key, description)
+        for group in (by_class_period, by_teacher_period, by_room_period, by_subject_day, by_schoolwide_block_period):
             for values in group.values():
                 if len(values) > 1:
-                    model.Add(sum(values) <= 1).OnlyEnforceIf(literal)
+                    model.Add(sum(values) <= 1)
 
-        # No extra transition gap is imposed between different subjects
-        # taught by the same teacher to the same class; normal teacher clash
-        # constraints already prevent simultaneous teaching.
+        # Different subjects taught by the same teacher to the same class
+        # cannot occupy adjacent periods. Same-subject double/triple blocks
+        # remain consecutive because they share one subject key.
+        teacher_class_period_subjects = defaultdict(lambda: defaultdict(list))
+        for (class_id, teacher_id, day_id, period_no, subject_id), values in by_teacher_class_period_subject.items():
+            teacher_class_period_subjects[(class_id, teacher_id, day_id, period_no)][subject_id].extend(values)
+        teacher_class_keys = {
+            (class_id, teacher_id, day_id)
+            for class_id, teacher_id, day_id, _period_no in teacher_class_period_subjects
+        }
+        for class_id, teacher_id, day_id in teacher_class_keys:
+            period_numbers = sorted(
+                period_no for cid, tid, day, period_no in teacher_class_period_subjects
+                if cid == class_id and tid == teacher_id and day == day_id
+            )
+            for period_no in period_numbers:
+                current_subjects = teacher_class_period_subjects[(class_id, teacher_id, day_id, period_no)]
+                next_subjects = teacher_class_period_subjects.get((class_id, teacher_id, day_id, period_no + 1), {})
+                for subject_id, current_vars in current_subjects.items():
+                    for next_subject_id, next_vars in next_subjects.items():
+                        if subject_id != next_subject_id:
+                            model.Add(sum(current_vars) + sum(next_vars) <= 1)
 
         for key, values in by_subject_teacher_day.items():
             class_id, subject_id, teacher_id, day_id = key
@@ -936,59 +970,80 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
                         if int(task["class_id"]) == class_id and int(task["subject_id"]) == subject_id
                         and int(task["teacher_id"]) == teacher_id and task.get("max_lessons_per_day")), None)
             if cap is not None:
-                literal = assumption_for(
-                    "configured_subject_daily_cap",
-                    "Configured maximum lessons per subject/class/teacher per day",
-                )
-                model.Add(sum(values) + int(fixed_subject_day_count.get(key, 0)) <= cap).OnlyEnforceIf(literal)
+                model.Add(sum(values) + int(fixed_subject_day_count.get(key, 0)) <= cap)
 
         for class_id, values in by_class_week.items():
             limit = class_limits.get(class_id)
             if limit is not None and limit["max_lessons_per_week"] is not None:
-                literal = assumption_for(
-                    "class_weekly_lesson_limit",
-                    "Configured maximum lessons per class per week",
-                )
-                model.Add(sum(values) + int(fixed_class_week.get(class_id, 0)) <= int(limit["max_lessons_per_week"])).OnlyEnforceIf(literal)
+                model.Add(sum(values) + int(fixed_class_week.get(class_id, 0)) <= int(limit["max_lessons_per_week"]))
 
         for (class_id, day_id), values in by_class_day_periods.items():
             limit = class_limits.get(class_id)
             if limit is not None and limit["max_periods_per_day"] is not None:
-                literal = assumption_for(
-                    "class_daily_period_limit",
-                    "Configured maximum teaching periods per class per day",
-                )
                 model.Add(
                     sum(var * duration for var, duration in values)
                     + int(fixed_class_day_periods.get((class_id, day_id), 0))
                     <= int(limit["max_periods_per_day"])
-                ).OnlyEnforceIf(literal)
+                )
 
         # Discourage a class from studying the same subject in the same
         # period on multiple weekdays (e.g. Mathematics in Period 6 every day).
-        # This is a soft objective: availability, manual placements, linked
-        # classes, double/triple spans and all conflict rules remain intact.
+        # Consecutive instructional days receive a much stronger penalty so
+        # the generator actively spreads a subject across the week. These are
+        # soft objectives: fixed lessons and hard resource constraints remain
+        # authoritative, and a valid timetable is still possible when options
+        # are limited.
         variable_days_by_subject_period = defaultdict(lambda: defaultdict(list))
         for (class_id, subject_id, period_no, day_id), values in by_class_subject_period_day.items():
             variable_days_by_subject_period[(class_id, subject_id, period_no)][day_id].extend(values)
+        ordered_instructional_days = [
+            int(day["id"]) for day in sorted(days, key=lambda item: day_order[int(item["id"])])
+        ]
         subject_period_keys = set(fixed_subject_period_days) | set(variable_days_by_subject_period)
         for key in subject_period_keys:
             fixed_days = set(fixed_subject_period_days.get(key, set()))
             day_variables = variable_days_by_subject_period.get(key, {})
+            presence_by_day = {}
             repeated_days = []
             for day_id, values in day_variables.items():
                 if day_id in fixed_days:
                     continue
                 presence = model.NewBoolVar("subject{}_class{}_period{}_day{}_present".format(key[1], key[0], key[2], day_id))
                 model.Add(presence == sum(values))
+                presence_by_day[day_id] = presence
                 repeated_days.append(presence)
             if repeated_days:
                 total_days = len(fixed_days) + sum(repeated_days)
                 repeats = model.NewIntVar(0, len(days), "subject{}_class{}_period{}_repeat".format(key[1], key[0], key[2]))
                 model.AddMaxEquality(repeats, [total_days - 1, 0])
-                # Stronger than the ordinary period-order preference, but
-                # deliberately weaker than any hard scheduling constraint.
+                # Retain the weekly spread preference, but make adjacent-day
+                # repetition the dominant distribution objective.
                 objective_terms.append((repeats, 300))
+
+            # Penalize every pair of consecutive instructional days on which
+            # this class has the same subject in the same period. This also
+            # accounts for manually fixed lessons on either side of the pair.
+            for previous_day, next_day in zip(
+                ordered_instructional_days, ordered_instructional_days[1:]
+            ):
+                previous_fixed = previous_day in fixed_days
+                next_fixed = next_day in fixed_days
+                previous_presence = presence_by_day.get(previous_day)
+                next_presence = presence_by_day.get(next_day)
+                if previous_fixed and next_presence is not None:
+                    objective_terms.append((next_presence, 25000))
+                elif next_fixed and previous_presence is not None:
+                    objective_terms.append((previous_presence, 25000))
+                elif previous_presence is not None and next_presence is not None:
+                    adjacent_repeat = model.NewBoolVar(
+                        "subject{}_class{}_period{}_adjacent_{}_{}".format(
+                            key[1], key[0], key[2], previous_day, next_day
+                        )
+                    )
+                    model.Add(adjacent_repeat <= previous_presence)
+                    model.Add(adjacent_repeat <= next_presence)
+                    model.Add(adjacent_repeat >= previous_presence + next_presence - 1)
+                    objective_terms.append((adjacent_repeat, 25000))
 
         # Balance daily teaching loads across the week. These are soft costs:
         # class, teacher, availability and room constraints remain hard.
@@ -1042,18 +1097,17 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
                 objective_terms.append((deviation, 20))
 
         # Keep fallback availability as a last resort, not as an equal choice.
-        return model, variables, variable_meta, objective_terms, diagnostic_assumptions
+        return model, variables, variable_meta, objective_terms
 
     remaining_seconds = max(0.1, deadline - time.monotonic())
     strict_budget = max(0.1, remaining_seconds * 0.55)
-    model, variables, variable_meta, objective_terms, diagnostic_assumptions = build_cp_model(False)
+    model, variables, variable_meta, objective_terms = build_cp_model(False)
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = strict_budget
     solver.parameters.num_search_workers = max(1, min(8, __import__("os").cpu_count() or 1))
     solver.parameters.random_seed = 17
     solver.parameters.log_search_progress = False
     strict_status = solver.Solve(model)
-    failure_solver = solver
     strict_nodes = int(solver.NumBranches())
     strict_stop_reason = solver.StatusName(strict_status).lower()
     solution_values = None
@@ -1065,14 +1119,13 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
     else:
         remaining_seconds = max(0.1, deadline - time.monotonic())
         if remaining_seconds > 0.15:
-            model, variables, variable_meta, objective_terms, diagnostic_assumptions = build_cp_model(True)
+            model, variables, variable_meta, objective_terms = build_cp_model(True)
             fallback_solver = cp_model.CpSolver()
             fallback_solver.parameters.max_time_in_seconds = remaining_seconds
             fallback_solver.parameters.num_search_workers = max(1, min(8, __import__("os").cpu_count() or 1))
             fallback_solver.parameters.random_seed = 29
             fallback_solver.parameters.log_search_progress = False
             fallback_status = fallback_solver.Solve(model)
-            failure_solver = fallback_solver
             fallback_nodes = int(fallback_solver.NumBranches())
             fallback_stop_reason = fallback_solver.StatusName(fallback_status).lower()
             if fallback_status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
@@ -1183,17 +1236,6 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
             "SELECT id,name FROM teachers WHERE school_id=?", (school_id,)
         ).fetchall()}
         requirement_diagnostics = []
-        assumption_core = []
-        if status_text == "INFEASIBLE":
-            try:
-                core_indices = set(failure_solver.SufficientAssumptionsForInfeasibility())
-                assumption_core = [
-                    {"rule": description, "group": group_key}
-                    for group_key, (literal, description) in diagnostic_assumptions.items()
-                    if literal.Index() in core_indices or -literal.Index() - 1 in core_indices
-                ]
-            except Exception:
-                assumption_core = []
         for task_index, task in enumerate(tasks):
             key = (int(task["class_id"]), int(task["subject_id"]), int(task["teacher_id"]))
             counts = rejection_by_requirement.get(key, {})
@@ -1212,71 +1254,6 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
                 "blocked_by_existing_shared_sessions": int(blocked_candidate_counts.get(task_index, 0)),
                 "rejections": counts,
             })
-        # Aggregate demand at class/subject level. The one-subject-per-day
-        # rule applies across all teachers, so occurrence-level candidate
-        # counts alone can hide a simple weekly-capacity contradiction.
-        subject_day_diagnostics = []
-        grouped_subject_tasks = {}
-        for task in tasks:
-            group_key = (int(task["class_id"]), int(task["subject_id"]))
-            grouped_subject_tasks.setdefault(group_key, []).append(task)
-        instructional_day_ids = {int(day["id"]) for day in days}
-        for (class_id, subject_id), subject_tasks in grouped_subject_tasks.items():
-            occupied_days = {
-                int(day_id)
-                for fixed_class_id, fixed_subject_id, day_id in fixed_subject_days
-                if int(fixed_class_id) == class_id and int(fixed_subject_id) == subject_id
-                and int(day_id) in instructional_day_ids
-            }
-            occupied_days.update(
-                int(session["day_id"])
-                for session in existing_sessions
-                if session.get("day_id") is not None
-                and session.get("schedule_layer") == "instructional"
-                and session.get("subject_id") is not None
-                and int(session["subject_id"]) == subject_id
-                and class_id in session.get("classes", set())
-                and int(session["day_id"]) in instructional_day_ids
-            )
-            remaining_days = max(0, len(instructional_day_ids) - len(occupied_days))
-            required_occurrences = len(subject_tasks)
-            daily_limits = sorted({
-                int(task["max_lessons_per_day"])
-                for task in subject_tasks
-                if task.get("max_lessons_per_day") is not None
-            })
-            capacity_conflict = required_occurrences > remaining_days
-            subject_day_diagnostics.append({
-                "class": class_names.get(class_id, "Class ID " + str(class_id)),
-                "class_id": class_id,
-                "subject": subject_names.get(subject_id, "Subject ID " + str(subject_id)),
-                "subject_id": subject_id,
-                "unscheduled_occurrences": required_occurrences,
-                "instructional_days": len(instructional_day_ids),
-                "days_already_occupied_by_fixed_same_subject": len(occupied_days),
-                "remaining_days_for_subject": remaining_days,
-                "one_subject_per_class_per_day_capacity": remaining_days,
-                "configured_teacher_daily_limits": daily_limits,
-                "exceeds_one_per_day_capacity": capacity_conflict,
-                "teachers": sorted({
-                    teacher_names.get(int(task["teacher_id"]), "Teacher ID " + str(task["teacher_id"]))
-                    for task in subject_tasks
-                }),
-            })
-        subject_day_diagnostics.sort(
-            key=lambda item: (
-                not item["exceeds_one_per_day_capacity"],
-                -(item["unscheduled_occurrences"] - item["remaining_days_for_subject"]),
-                item["class"], item["subject"],
-            )
-        )
-        capacity_warning_lines = [
-            item["class"] + " / " + item["subject"] + ": "
-            + str(item["unscheduled_occurrences"]) + " unscheduled occurrence(s) across "
-            + str(item["remaining_days_for_subject"]) + " remaining day(s)"
-            + (" — exceeds the one-subject-per-class-per-day limit" if item["exceeds_one_per_day_capacity"] else "")
-            for item in subject_day_diagnostics[:8]
-        ]
         requirement_diagnostics.sort(
             key=lambda item: (item["candidate_slots_before_conflicts"], -sum(item["rejections"].values()))
         )
@@ -1319,20 +1296,12 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
                 + " Most constrained lessons: " + (" | ".join(diagnostic_lines) if diagnostic_lines else "No lesson-level rejection was recorded.")
                 + " Search: " + str(strict_nodes) + " strict nodes, " + str(fallback_nodes)
                 + " fallback nodes, " + str(round(time.monotonic() - search_started_at, 3)) + " seconds."
-                + (" Subject/day capacity checks: " + " | ".join(capacity_warning_lines) + "." if capacity_warning_lines else "")
-                + (" Constraint groups in the infeasibility core: " + "; ".join(item["rule"] for item in assumption_core) + "." if assumption_core else "")
             ),
             "diagnostic_details": diagnostic_lines,
-            "subject_day_capacity_diagnostics": subject_day_diagnostics,
-            "subject_day_capacity_warnings": [
-                item for item in subject_day_diagnostics if item["exceeds_one_per_day_capacity"]
-            ],
             "failure_cause": cause,
             "recommended_action": next_step,
             "failure_code": stop_reason,
             "most_constrained_lessons": requirement_diagnostics[:12],
-            "infeasibility_constraint_groups": assumption_core,
-            "diagnostic_method": "CP-SAT sufficient assumption core; core groups identify a sufficient conflicting set, not necessarily a unique or minimal explanation",
             "constraint_rejection_totals": rejection_counts,
             "candidate_slot_count_min": min((x["candidate_slots_before_conflicts"] for x in requirement_diagnostics), default=0),
             "candidate_slot_count_max": max((x["candidate_slots_before_conflicts"] for x in requirement_diagnostics), default=0),
@@ -1431,34 +1400,48 @@ def generate_timetable(connection: Any, school_id: int, profile_id: int, created
            WHERE school_id=? AND profile_id=? AND generation_run_id IS NULL AND status='scheduled'""",
         (school_id, profile_id),
     )
-    for placement in generated:
+    for placement_index, placement in enumerate(generated, 1):
         now = _now()
-        cur.execute(
-            """INSERT INTO ds_timetable_lessons
-               (school_id,profile_id,class_id,subject_id,teacher_id,room_id,day_id,period_id,duration_periods,generation_run_id,status,created_by,created_at,updated_at)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (
-                school_id, profile_id, placement["class_id"], placement["subject_id"], placement["teacher_id"],
-                placement["room_id"], placement["day_id"], placement["period_id"], placement["duration"],
-                run_id, "scheduled", created_by, now, now,
-            ),
-        )
-        lesson_id = int(cur.lastrowid or 0)
-        if not lesson_id:
-            row = cur.execute(
-                """SELECT id FROM ds_timetable_lessons
-                   WHERE school_id=? AND profile_id=? AND generation_run_id=? AND class_id=? AND subject_id=?
-                     AND teacher_id=? AND day_id=? AND period_id=? ORDER BY id DESC LIMIT 1""",
-                (school_id, profile_id, run_id, placement["class_id"], placement["subject_id"], placement["teacher_id"], placement["day_id"], placement["period_id"]),
-            ).fetchone()
-            lesson_id = int(row["id"])
-        after = cur.execute("SELECT * FROM ds_timetable_lessons WHERE id=? AND school_id=?", (lesson_id, school_id)).fetchone()
-        cur.execute(
-            """INSERT INTO ds_timetable_change_log
-               (school_id,profile_id,lesson_id,action,before_json,after_json,changed_by,changed_at)
-               VALUES(?,?,?,?,?,?,?,?)""",
-            (school_id, profile_id, lesson_id, "AUTO_GENERATE", None, json.dumps(dict(after), default=str, sort_keys=True), created_by, _now()),
-        )
+        # Persist one timetable row for each participating class. Rows from
+        # the same solver placement share lesson_group so the UI can show the
+        # lesson in every linked class while validation still recognises it
+        # as one teacher/room booking.
+        participating_class_ids = sorted({
+            int(value) for value in placement.get("class_ids", [placement["class_id"]])
+            if int(value) > 0
+        })
+        if not participating_class_ids:
+            participating_class_ids = [int(placement["class_id"])]
+        lesson_group = "auto:%s:%s" % (int(run_id), placement_index) if len(participating_class_ids) > 1 else None
+        for participating_class_id in participating_class_ids:
+            cur.execute(
+                """INSERT INTO ds_timetable_lessons
+                   (school_id,profile_id,class_id,subject_id,teacher_id,room_id,day_id,period_id,duration_periods,lesson_group,co_teacher_ids_json,generation_run_id,status,created_by,created_at,updated_at)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    school_id, profile_id, participating_class_id, placement["subject_id"], placement["teacher_id"],
+                    placement["room_id"], placement["day_id"], placement["period_id"], placement["duration"],
+                    lesson_group,
+                    json.dumps([int(value) for value in placement.get("teacher_ids", []) if int(value) > 0 and int(value) != int(placement["teacher_id"])]),
+                    run_id, "scheduled", created_by, now, now,
+                ),
+            )
+            lesson_id = int(cur.lastrowid or 0)
+            if not lesson_id:
+                row = cur.execute(
+                    """SELECT id FROM ds_timetable_lessons
+                       WHERE school_id=? AND profile_id=? AND generation_run_id=? AND class_id=? AND subject_id=?
+                         AND teacher_id=? AND day_id=? AND period_id=? ORDER BY id DESC LIMIT 1""",
+                    (school_id, profile_id, run_id, participating_class_id, placement["subject_id"], placement["teacher_id"], placement["day_id"], placement["period_id"]),
+                ).fetchone()
+                lesson_id = int(row["id"])
+            after = cur.execute("SELECT * FROM ds_timetable_lessons WHERE id=? AND school_id=?", (lesson_id, school_id)).fetchone()
+            cur.execute(
+                """INSERT INTO ds_timetable_change_log
+                   (school_id,profile_id,lesson_id,action,before_json,after_json,changed_by,changed_at)
+                   VALUES(?,?,?,?,?,?,?,?)""",
+                (school_id, profile_id, lesson_id, "AUTO_GENERATE", None, json.dumps(dict(after), default=str, sort_keys=True), created_by, _now()),
+            )
     # Do not commit a generated schedule that collides with another active
     # timetable programme for the same school and overlapping academic dates.
     from app.timetable.publishing import _cross_profile_conflicts
