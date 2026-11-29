@@ -7096,12 +7096,37 @@ def school_settings_page(request: Request):
     school_name=val("name") or "School name not set"
     school_type=val("school_type") or "Institution type not set"
     saved_notice="<div class='ss-saved' role='status'>✓ School settings saved successfully.</div>" if request.query_params.get("saved")=="1" else ""
+    password_notice=""
+    password_status=request.query_params.get("password")
+    if password_status=="updated":
+        password_notice="<div class='ss-password-success' role='status'>✓ Your password has been updated successfully.</div>"
+    elif password_status=="invalid":
+        password_notice="<div class='ss-password-error' role='alert'>The current password is incorrect. Please try again.</div>"
+    elif password_status=="mismatch":
+        password_notice="<div class='ss-password-error' role='alert'>The new password and confirmation do not match.</div>"
+    elif password_status=="weak":
+        password_notice="<div class='ss-password-error' role='alert'>Use at least 8 characters, including at least one letter and one number.</div>"
+    elif password_status=="same":
+        password_notice="<div class='ss-password-error' role='alert'>Choose a new password different from your current password.</div>"
+    elif password_status=="error":
+        password_notice="<div class='ss-password-error' role='alert'>We could not update your password. Please sign in again and retry.</div>"
+    password_panel="""
+    <section class='ss-password-panel' aria-labelledby='ss-password-title'>
+      <div class='ss-password-heading'><span class='ss-password-icon'>⌑</span><div><h2 id='ss-password-title'>Change Password</h2><p>Update the password you use to sign in as School Admin.</p></div></div>
+      <form method='post' action='/app/school-settings/password' class='ss-password-form' autocomplete='off'>
+        <label class='ss-password-field'>Current password<input type='password' name='current_password' autocomplete='current-password' required></label>
+        <label class='ss-password-field'>New password<input type='password' name='new_password' autocomplete='new-password' minlength='8' required></label>
+        <label class='ss-password-field'>Confirm new password<input type='password' name='confirm_password' autocomplete='new-password' minlength='8' required></label>
+        <div class='ss-password-foot'><small>Use at least 8 characters, including a letter and a number. Your current session will remain active.</small><button type='submit' class='ss-save'>Update Password <span>→</span></button></div>
+      </form>
+    </section>""" if str(request.session.get("role") or "").lower()=="school_admin" else ""
     body=f"""<main class='page ss-page'>
       <section class='ss-hero'>
         <div><span class='ss-eyebrow'>ADMINISTRATION · SCHOOL IDENTITY</span><h1>School Settings</h1><p>View and update your institution's official details.</p></div>
         <div class='ss-hero-code'><small>SCHOOL CODE</small><b>{val("code") or "Not assigned"}</b></div>
       </section>
       {saved_notice}
+      {password_notice}
       <form class='ss-form' method='post' action='/app/school-settings' enctype='multipart/form-data'>
         <div class='ss-summary-head'><div><b>Institution profile</b><small>Choose a section to edit. Your changes are saved together.</small></div><span class='ss-account'>● {val("status") or "Active"}</span></div>
         <div class='ss-summary-grid'>
@@ -7151,8 +7176,18 @@ def school_settings_page(request: Request):
           </div>
         </section>
       </form>
+      {password_panel}
     </main>
     <style>
+    .ss-password-panel{{margin-top:18px;padding:19px;border:1px solid #dce9de;border-radius:14px;background:#fff;box-shadow:0 4px 14px #234a2f08}}
+    .ss-password-heading{{display:flex;align-items:center;gap:11px;margin-bottom:14px}}.ss-password-icon{{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#eaf4eb;color:#286a40;font-size:21px;font-weight:900}}
+    .ss-password-heading h2{{margin:0;color:#31563c;font-size:14px}}.ss-password-heading p{{margin:4px 0 0;color:#829087;font-size:10px}}
+    .ss-password-form{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}}
+    .ss-password-field{{display:block;min-width:0;color:#496252;font-size:10px;font-weight:800}}.ss-password-field input{{display:block;box-sizing:border-box;width:100%;height:41px;margin-top:6px;padding:0 11px;border:1px solid #d9e5db;border-radius:9px;background:#fff;color:#294b35;font:500 12px Arial,sans-serif;outline:none}}
+    .ss-password-field input:focus{{border-color:#5c9a6e;box-shadow:0 0 0 3px #4a8b5b1f}}
+    .ss-password-foot{{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:2px}}.ss-password-foot small{{color:#829087;font-size:9px;line-height:1.5}}
+    .ss-password-success,.ss-password-error{{margin:12px 0;padding:10px 13px;border-radius:9px;font-size:11px;font-weight:750}}.ss-password-success{{border:1px solid #b9ddc2;background:#edf8ef;color:#21633a}}.ss-password-error{{border:1px solid #f1c6c6;background:#fff5f5;color:#9b3030}}
+    @media(max-width:850px){{.ss-password-form{{grid-template-columns:1fr}}.ss-password-foot{{grid-column:auto;align-items:flex-start;flex-direction:column}}.ss-password-foot .ss-save{{width:100%;justify-content:center}}}}
     .ss-page{{max-width:1240px;margin:0 auto;padding:20px 18px 35px;color:#244531}}
     .ss-hero{{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:20px 24px;border:1px solid #cfe2d3;border-radius:16px;background:linear-gradient(115deg,#e2f0e4,#f8fbf8 58%,#d9eadc);box-shadow:0 5px 18px #254b3210}}
     .ss-eyebrow{{font-size:9px;font-weight:900;letter-spacing:1.2px;color:#477b55}}.ss-hero h1{{font-size:25px;margin:7px 0 4px;color:#19472d;font-weight:900}}.ss-hero p{{font-size:11px;color:#718477;margin:0}}
@@ -7184,6 +7219,39 @@ def school_settings_page(request: Request):
     @media(max-width:540px){{.ss-page{{padding:12px 10px 25px}}.ss-hero{{padding:16px}}.ss-hero h1{{font-size:22px}}.ss-summary-card{{padding:13px;min-height:105px}}.ss-savebar{{align-items:flex-start;flex-direction:column}}.ss-save{{width:100%;justify-content:center}}.ss-pop{{padding:10px;align-items:center}}.ss-pop-panel{{padding:16px;border-radius:14px;max-height:calc(100vh - 20px)}}.ss-pop-fields{{grid-template-columns:1fr}}.ss-full{{grid-column:auto}}.ss-brand-upload{{align-items:flex-start;flex-direction:column}}}}
     </style>"""
     return _school_page(request,"School Settings",body)
+
+
+@router.post("/app/school-settings/password")
+def school_settings_change_password(request: Request, current_password: str = Form(...), new_password: str = Form(...), confirm_password: str = Form(...)):
+    sid=_school_session(request)
+    if not sid or str(request.session.get("role") or "").lower()!="school_admin":
+        return HTMLResponse("Only the School Admin can change this account password.",403)
+    user_id=request.session.get("user_id")
+    if not user_id:
+        return RedirectResponse("/app/school-settings?password=error",303)
+    if new_password != confirm_password:
+        return RedirectResponse("/app/school-settings?password=mismatch",303)
+    if len(new_password)<8 or not any(ch.isalpha() for ch in new_password) or not any(ch.isdigit() for ch in new_password):
+        return RedirectResponse("/app/school-settings?password=weak",303)
+    from app.main import hash_password, verify_password
+    con=_db()
+    try:
+        cur=con.cursor()
+        user=cur.execute("SELECT id,password FROM users WHERE id=? AND school_id=? AND role='school_admin' LIMIT 1",(int(user_id),int(sid))).fetchone()
+        if not user:
+            return RedirectResponse("/app/school-settings?password=error",303)
+        valid,_legacy=verify_password(current_password,str(user["password"] or ""))
+        if not valid:
+            return RedirectResponse("/app/school-settings?password=invalid",303)
+        same,_legacy_new=verify_password(new_password,str(user["password"] or ""))
+        if same:
+            return RedirectResponse("/app/school-settings?password=same",303)
+        cur.execute("UPDATE users SET password=?,must_change_password=0,temporary_password=NULL WHERE id=? AND school_id=? AND role='school_admin'",(hash_password(new_password),int(user_id),int(sid)))
+        _audit(cur,sid,request,"SCHOOL_ADMIN_PASSWORD_CHANGE","School Admin changed their own sign-in password.")
+        con.commit()
+    finally:
+        con.close()
+    return RedirectResponse("/app/school-settings?password=updated",303)
 
 
 @router.post("/app/school-settings")
