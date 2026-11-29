@@ -22298,7 +22298,7 @@ def admission_letter_print(request: Request, application_id: int):
           <div class='letter-meta'><span>OFFICIAL SCHOOL COMMUNICATION</span><span>DATE: {escape(letter_date)}</span></div>
         </header>
         <h2>NOTICE OF ADMISSION</h2>
-        <p>Dear <strong>{escape(parent_name)}</strong>,</p>
+        <p>Dear <strong>Parent/Guardian</strong>,</p>
         <p>{admission_intro}</p>
         <p>At <strong>{escape(school_name)}</strong>, we are committed to providing a supportive and engaging learning environment that nurtures academic achievement, good character, confidence and personal development. We look forward to working together with your family throughout the learner’s educational journey.</p>
         <p>As part of our <strong>{escape(school_level)}</strong> programme, we kindly request your continued cooperation in helping the learner observe school expectations, attend lessons regularly, remain prepared for learning and participate actively in academic and co-curricular activities.</p>
