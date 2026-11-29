@@ -18,7 +18,7 @@ def _central_route_permission(path, method, role):
     role = str(role or "").lower()
     if path == "/app":
         return {"teacher": "teacher_portal.view", "parent": "parent_portal.view",
-                "student": "student_portal.view", "accountant": "accountant_portal.view"}.get(role)
+                "student": "parent_portal.view", "accountant": "accountant_portal.view", "ict_officer": "ict_portal.view", "support_staff": "support_staff_portal.view"}.get(role)
     if path.startswith("/app/portals"):
         return "settings.manage"
     if path.startswith("/app/academics/marks-corrections") or path.endswith("/academics/marks/request-correction"):
@@ -7211,7 +7211,7 @@ def parent_portal(request: Request):
             ON CONFLICT(school_id,user_id,student_id) DO NOTHING""",
             (sid, student_id, datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%Y-%m-%d %H:%M:%S"),
              sid, str(request.session.get("email") or "")))
-        parent_user = cur.execute("SELECT id,username FROM users WHERE school_id=? AND lower(username)=lower(?) AND lower(role)='parent'",
+        parent_user = cur.execute("SELECT id,username FROM users WHERE school_id=? AND lower(username)=lower(?) AND lower(role) IN ('parent','student')",
             (sid, str(request.session.get("email") or ""))).fetchone()
         if parent_user:
             parent_user_id = int(parent_user["id"])
@@ -15100,7 +15100,7 @@ def users_edit_page(request: Request, uid: int):
 <form method='post' action='/app/users/edit/{uid}' class='edit-user-form'>
 <input name='full_name' required value="{escape(str(user['full_name'] or ''))}" placeholder='Full name' class='field'><input name='email' type='email' required value="{escape(str(user['email'] or ''))}" placeholder='Email' class='field'>
 <input name='password' type='password' minlength='8' placeholder='New password (optional)' class='field'><input name='password_confirm' type='password' minlength='8' placeholder='Confirm new password' class='field'>
-<label class='edit-user-designation'>Designation<select name='teacher_designation' class='field'>{''.join(f"<option value='{escape(x,quote=True)}' {'selected' if current_designation==x else ''}>{escape(x)}</option>" for x in STAFF_DESIGNATION_OPTIONS)}</select></label><label>Account portal<select name='role' class='field'><option value='teacher' {'selected' if user['role']=='teacher' else ''}>Teacher portal</option><option value='parent' {'selected' if user['role']=='parent' else ''}>Parent portal</option><option value='student' {'selected' if user['role']=='student' else ''}>Student portal</option><option value='accountant' {'selected' if user['role']=='accountant' else ''}>Accountant portal</option><option value='registrar' {'selected' if user['role']=='registrar' else ''}>Registrar portal</option></select></label>
+<label class='edit-user-designation'>Designation<select name='teacher_designation' class='field'>{''.join(f"<option value='{escape(x,quote=True)}' {'selected' if current_designation==x else ''}>{escape(x)}</option>" for x in STAFF_DESIGNATION_OPTIONS)}</select></label><label>Account portal<select name='role' class='field'><option value='teacher' {'selected' if user['role']=='teacher' else ''}>Teacher portal</option><option value='parent' {'selected' if user['role']=='parent' else ''}>Parent portal</option><option value='student' {'selected' if user['role']=='student' else ''}>Student portal</option><option value='accountant' {'selected' if user['role']=='accountant' else ''}>Accountant / Bursar portal</option><option value='ict_officer' {'selected' if user['role']=='ict_officer' else ''}>ICT / Systems Officer portal</option><option value='support_staff' {'selected' if user['role']=='support_staff' else ''}>Support Staff portal</option><option value='registrar' {'selected' if user['role']=='registrar' else ''}>Registrar portal</option></select></label>
 <select name='teacher_id' class='field'><option value=''>Link teacher (optional)</option>{topts}</select><select name='class_id' class='field'><option value=''>Link class (for Class Teacher)</option>{classopts}</select><select name='student_id' class='field'><option value=''>Link student (optional)</option>{sopts}</select>
 <div class='edit-user-actions'><a href='/app/users' class='edit-cancel'>Cancel</a><button class='edit-save' type='submit'>💾 Save Changes</button></div></form>
 <div class='edit-delete-zone'><div><strong>Delete this account</strong><div class='edit-note'>This permanently removes the user's sign-in account.</div></div>{delete_control}</div>
@@ -16409,7 +16409,12 @@ def roles_page(request: Request):
             ("Accounting","Cashbook","accountant_portal.cashbook","View cashbook totals"),
         ],
         "student":[
-            ("Portal access","Student Portal","student_portal.view","Student Portal page is not yet implemented in this application"),
+            ("Shared learner workspace","Academics","parent_portal.academics","View examination results, marks and grades"),
+            ("Shared learner workspace","Attendance","parent_portal.attendance","View learner attendance"),
+            ("Shared learner workspace","Fees","parent_portal.fees","View fee statement and payments"),
+            ("Shared learner workspace","Notices","parent_portal.notices","Read school announcements"),
+            ("Shared learner workspace","Messages","parent_portal.message","Send messages to the school and read replies"),
+            ("Shared learner workspace","School Contact","parent_portal.contact","View school contact information"),
         ],
     }
     permission_groups={}
@@ -16427,7 +16432,7 @@ def roles_page(request: Request):
     for rule in rows:
         role_rule_state.setdefault((str(rule["role"]),str(rule["permission"])),bool(rule["enabled"]))
     role_matrix=[]
-    for matrix_role in ("teacher","parent","student","accountant"):
+    for matrix_role in ("teacher","parent","student","accountant","ict_officer","support_staff"):
         portal_role=matrix_role
         group_markup=[]
         role_features=portal_catalog.get(portal_role,[])
@@ -16447,13 +16452,13 @@ def roles_page(request: Request):
                      portal_role,escape(feature),next_value,action_label)
                 )
             group_markup.append("<section class='rp-matrix-group'><h3>%s</h3>%s</section>"%(escape(group_name),"".join(feature_rows)))
-        portal_key={"teacher":"teacher_portal.view","parent":"parent_portal.view","student":"student_portal.view","accountant":"accountant_portal.view"}[matrix_role]
+        portal_key={"teacher":"teacher_portal.view","parent":"parent_portal.view","student":"parent_portal.view","accountant":"accountant_portal.view","ict_officer":"ict_portal.view","support_staff":"support_staff_portal.view"}[matrix_role]
         portal_enabled=role_rule_state.get((portal_role,portal_key),True)
         portal_toggle_html=(
             "<div class='rp-matrix-row rp-portal-toggle'><div class='rp-matrix-copy'><strong>Entire portal access</strong><small>Block or restore access to this whole portal</small></div><span class='rp-status %s'>%s</span><form method='post' action='/app/roles/add'><input type='hidden' name='role' value='%s'><input type='hidden' name='permission' value='%s'><input type='hidden' name='enabled' value='%s'><button class='rp-btn rp-btn-light' type='submit'>%s</button></form></div>" %
             ("is-on" if portal_enabled else "is-off","Allowed" if portal_enabled else "Blocked",portal_role,portal_key,0 if portal_enabled else 1,"Disable portal" if portal_enabled else "Enable portal")
         )
-        role_label={"teacher":"Teacher Portal","parent":"Parent Portal","student":"Student Portal","accountant":"Accountant Portal"}[matrix_role]
+        role_label={"teacher":"Teacher Portal","parent":"Parent Portal","student":"Student Access (Shared Parent Portal)","accountant":"Accountant / Bursar Portal","ict_officer":"ICT / Systems Officer Portal","support_staff":"Support Staff Portal"}[matrix_role]
         role_note="No separate student portal page is currently implemented." if matrix_role=="student" else ""
         if matrix_role=="student":
             group_markup=["<section class='rp-matrix-group'><p class='rp-feature-note'>Student login accounts can be created, but this codebase does not currently provide a student-facing portal page or feature tabs. This entry controls only the portal-level permission until that portal is implemented.</p></section>"]
@@ -16485,7 +16490,7 @@ def roles_page(request: Request):
         selected_role=str(selected_account["role"] or "")
         catalog_role="teacher" if selected_role=="class_teacher" else selected_role
         selected_features=portal_catalog.get(catalog_role,[])
-        portal_permission={"teacher":"teacher_portal.view","parent":"parent_portal.view","student":"student_portal.view","accountant":"accountant_portal.view"}.get(catalog_role)
+        portal_permission={"teacher":"teacher_portal.view","parent":"parent_portal.view","student":"parent_portal.view","accountant":"accountant_portal.view","ict_officer":"ict_portal.view","support_staff":"support_staff_portal.view"}.get(catalog_role)
         if portal_permission:
             portal_default=role_rule_state.get((catalog_role,portal_permission),True)
             portal_override=selected_override_map.get(portal_permission)
@@ -16496,7 +16501,7 @@ def roles_page(request: Request):
             portal_status="Enabled" if portal_effective else "Disabled"
             portal_status_class="is-on" if portal_effective else "is-off"
             portal_form=("<form method='post' action='/app/roles/user-override' class='rp-inline-control'><input type='hidden' name='user_id' value='%s'><input type='hidden' name='permission' value='%s'><input type='hidden' name='enabled' value='%s'><input type='hidden' name='return_to' value='/app/roles?account_id=%s'><button class='rp-btn rp-btn-light' type='submit'>%s</button></form>"%(selected_user_id,portal_permission,portal_action,selected_user_id,portal_action_label))
-            portal_title={"teacher":"Teacher portal access","parent":"Parent portal access","student":"Student portal access","accountant":"Accountant portal access"}.get(catalog_role,"Portal access")
+            portal_title={"teacher":"Teacher portal access","parent":"Parent portal access","student":"Shared Parent & Student portal access","accountant":"Accountant / Bursar portal access","ict_officer":"ICT / Systems Officer portal access","support_staff":"Support Staff portal access"}.get(catalog_role,"Portal access")
             portal_markup="<div class='rp-account-portal'><div><span class='rp-mini-label'>WHOLE PORTAL</span><strong>%s</strong><small>%s</small></div><span class='rp-status %s'>%s</span>%s</div>"%(portal_title,portal_source,portal_status_class,portal_status,portal_form)
         else:
             portal_markup="<div class='rp-account-empty'>No separate portal access switch is configured for this account role.</div>"
