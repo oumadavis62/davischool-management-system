@@ -509,8 +509,9 @@ def _allocated_student_subject_pairs(cur, school_id, exam_ids):
     if legacy_exam_ids:
         legacy_ph=",".join("?" for _ in legacy_exam_ids)
         legacy_rows=cur.execute(
-            "SELECT DISTINCT exam_id,class_id,subject_id,student_id FROM marks "
-            "WHERE school_id=? AND exam_id IN ("+legacy_ph+")",
+            "SELECT DISTINCT m.exam_id,COALESCE(NULLIF(m.class_id,0),st.class_id,0) AS class_id,m.subject_id,m.student_id "
+            "FROM marks m JOIN students st ON st.id=m.student_id AND st.school_id=m.school_id "
+            "WHERE m.school_id=? AND m.exam_id IN ("+legacy_ph+")",
             [school_id]+legacy_exam_ids
         ).fetchall()
         result.update((int(x["exam_id"]),int(x["class_id"]),int(x["subject_id"]),int(x["student_id"])) for x in legacy_rows)
@@ -4527,9 +4528,11 @@ def _student_result_for_assessments(cur, school_id, student_id, exam_ids, gradin
         "JOIN subjects sub ON sub.id=m.subject_id "
         "JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id "
         "WHERE m.school_id=? AND m.student_id=? AND m.exam_id IN (" + placeholders + ") "
-        "AND EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
+        "AND (EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
         "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id "
         "AND a.subject_id=m.subject_id AND a.student_id=m.student_id) "
+        "OR NOT EXISTS (SELECT 1 FROM student_subject_allocation_registers r "
+        "WHERE r.school_id=m.school_id AND r.academic_year=CAST(e.year AS TEXT))) "
         "ORDER BY sub.name,m.exam_id",
         [school_id, student_id] + ids
     ).fetchall()
@@ -4579,9 +4582,11 @@ def _bulk_student_results_for_assessments(cur, school_id, students, exam_ids, gr
         "JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id "
         "WHERE m.school_id=? AND m.student_id IN (" + student_ph + ") "
         "AND m.exam_id IN (" + exam_ph + ") "
-        "AND EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
+        "AND (EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
         "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id "
         "AND a.subject_id=m.subject_id AND a.student_id=m.student_id) "
+        "OR NOT EXISTS (SELECT 1 FROM student_subject_allocation_registers r "
+        "WHERE r.school_id=m.school_id AND r.academic_year=CAST(e.year AS TEXT))) "
         "ORDER BY m.student_id,sub.name,m.exam_id",
         [school_id] + student_ids + ids
     ).fetchall()
@@ -13755,9 +13760,11 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
         rows=cur.execute("""SELECT sub.id subject_id,sub.name,m.marks FROM marks m
           JOIN subjects sub ON sub.id=m.subject_id JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id
           WHERE m.school_id=? AND m.student_id=? AND m.exam_id=?
-            AND EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id
+            AND (EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id
               AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id
               AND a.subject_id=m.subject_id AND a.student_id=m.student_id)
+              OR NOT EXISTS (SELECT 1 FROM student_subject_allocation_registers r
+                WHERE r.school_id=m.school_id AND r.academic_year=CAST(e.year AS TEXT)))
           ORDER BY sub.name""",(sid,stid,eid)).fetchall()
         # A report is final only when every subject with a mark for this student
         # has been finalized for the student's class.
@@ -13831,8 +13838,9 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
         _ensure_student_subject_allocations_table(cur)
         q=("SELECT m.student_id,m.marks FROM marks m JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id "
            "WHERE m.school_id=? AND m.exam_id IN (%s) AND m.student_id IN (SELECT id FROM students WHERE school_id=? AND class_id=?) "
-           "AND m.marks IS NOT NULL AND EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
-           "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id AND a.subject_id=m.subject_id AND a.student_id=m.student_id)") % ",".join("?" for _ in selected_exam_ids)
+           "AND m.marks IS NOT NULL AND (EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
+           "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id AND a.subject_id=m.subject_id AND a.student_id=m.student_id) "
+           "OR NOT EXISTS (SELECT 1 FROM student_subject_allocation_registers r WHERE r.school_id=m.school_id AND r.academic_year=CAST(e.year AS TEXT)))") % ",".join("?" for _ in selected_exam_ids)
         cm_rows=cur.execute(q,[sid]+selected_exam_ids+[sid,int(st["class_id"] or 0)]).fetchall()
         by_student={}
         for mr in cm_rows: by_student.setdefault(int(mr["student_id"]),[]).append(float(mr["marks"] or 0))
@@ -13847,9 +13855,11 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
         _ensure_student_subject_allocations_table(cur)
         perf_rows=cur.execute("SELECT m.exam_id,m.marks FROM marks m JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id "
                               "WHERE m.school_id=? AND m.student_id=? AND m.exam_id IN ("+ph+") AND m.marks IS NOT NULL "
-                              "AND EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
+                              "AND (EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
                               "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id "
-                              "AND a.subject_id=m.subject_id AND a.student_id=m.student_id)",[sid,stid]+selected_exam_ids).fetchall()
+                              "AND a.subject_id=m.subject_id AND a.student_id=m.student_id) "
+                              "OR NOT EXISTS (SELECT 1 FROM student_subject_allocation_registers r "
+                              "WHERE r.school_id=m.school_id AND r.academic_year=CAST(e.year AS TEXT)))",[sid,stid]+selected_exam_ids).fetchall()
         perf_by_exam={}
         for pr in perf_rows:
             try: perf_by_exam.setdefault(int(pr["exam_id"]),[]).append(float(pr["marks"]))
@@ -17351,7 +17361,7 @@ def _msa_load_rows(cur, school_id, exam_ids):
                 ORDER BY cfg.id DESC LIMIT 1) AS configured_out_of
         FROM marks m
         JOIN students st ON st.id=m.student_id AND st.school_id=m.school_id
-        JOIN classes c ON c.id=COALESCE(m.class_id,st.class_id) AND c.school_id=m.school_id
+        JOIN classes c ON c.id=COALESCE(NULLIF(m.class_id,0),st.class_id) AND c.school_id=m.school_id
         JOIN subjects sub ON sub.id=m.subject_id AND sub.school_id=m.school_id
         JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id
         WHERE m.school_id=? AND m.exam_id IN (""" + placeholders + """)
@@ -17805,14 +17815,14 @@ def class_marksheet_analysis(
             exam_placeholders = ",".join("?" for _ in selected_exam_ids)
             classes = cur.execute(
                 "SELECT DISTINCT c.name FROM marks m "
-                "JOIN classes c ON c.id=m.class_id AND c.school_id=m.school_id "
+                "JOIN classes c ON c.id=COALESCE(NULLIF(m.class_id,0),(SELECT st.class_id FROM students st WHERE st.id=m.student_id AND st.school_id=m.school_id)) AND c.school_id=m.school_id "
                 "WHERE m.school_id=? AND m.exam_id IN (" + exam_placeholders + ") "
                 "AND m.marks IS NOT NULL ORDER BY c.name",
                 [sid] + selected_exam_ids
             ).fetchall()
             streams = cur.execute(
                 "SELECT DISTINCT c.stream FROM marks m "
-                "JOIN classes c ON c.id=m.class_id AND c.school_id=m.school_id "
+                "JOIN classes c ON c.id=COALESCE(NULLIF(m.class_id,0),(SELECT st.class_id FROM students st WHERE st.id=m.student_id AND st.school_id=m.school_id)) AND c.school_id=m.school_id "
                 "WHERE m.school_id=? AND m.exam_id IN (" + exam_placeholders + ") "
                 "AND m.marks IS NOT NULL AND COALESCE(c.stream,'')<>'' ORDER BY c.stream",
                 [sid] + selected_exam_ids
