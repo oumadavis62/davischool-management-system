@@ -128,7 +128,7 @@ def _pdf_route_error(request, route_name, exc):
 TERM_OPTIONS = ("Term 1", "Term 2", "Term 3")
 
 # One canonical designation list shared by staff records and account creation.
-STAFF_DESIGNATION_OPTIONS = ('School Administrator', 'Teacher', 'Registrar', 'Accountant / Bursar', 'Librarian', 'ICT / Systems Officer', 'Parent', 'Student', 'Support Staff')
+STAFF_DESIGNATION_OPTIONS = ('School Administrator', 'Teacher', 'Registrar', 'Accountant / Bursar', 'ICT / Systems Officer', 'Support Staff')
 YEAR_OPTIONS = tuple(str(y) for y in range(datetime.now(ZoneInfo("Africa/Nairobi")).year, datetime.now(ZoneInfo("Africa/Nairobi")).year + 5))
 
 def _parse_assessment_ids(exam_ids="", exam_id=""):
@@ -14951,7 +14951,7 @@ def users_page(request: Request):
 {credential_modal}<div class='users-toolbar'><div><div class='muted'>Manage sign-in access and linked school profiles.</div></div><button type='button' class='users-primary' id='openCreateUser'>＋ Create User</button></div><div id='createUserModal' class='users-modal' aria-hidden='true'><div class='users-modal-panel' role='dialog' aria-modal='true' aria-labelledby='createUserTitle'><div class='users-modal-head'><div><h2 id='createUserTitle' style='margin:0'>Create user account</h2><div class='muted'>Set up access and link the account to an existing school record.</div></div><button type='button' class='users-close' id='closeCreateUser' aria-label='Close'>×</button></div>
 <form method='post' action='/app/users/add' class='create-user-form' id='createUserForm'>
 <div class='create-user-section-title'><span class='create-user-step'>01</span><div><b>Account access</b><small>Choose which portal this person will use.</small></div></div>
-<label class='create-user-field create-user-role'>Role / designation<select id='userRoleChoice' class='field' required>{''.join((f"<option value='parent' {'selected' if x=='Parent' else ''}>{escape(x)}</option>" if x=='Parent' else f"<option value='student' {'selected' if x=='Student' else ''}>{escape(x)}</option>" if x=='Student' else f"<option value='staff|{escape(x,quote=True)}' {'selected' if x=='Teacher' else ''} {'disabled' if registrar_exists and x=='Registrar' else ''}>{escape(x)}</option>") for x in STAFF_DESIGNATION_OPTIONS)}</select><small class='role-choice-hint'>Choose one of the nine standard designations. Portal access and linked profile are selected automatically.</small></label><input type='hidden' name='role' id='newRole' value='teacher'><input type='hidden' name='teacher_designation' id='teacherDesignation' value='Teacher'>
+<label class='create-user-field create-user-role'>Role / designation<select id='userRoleChoice' class='field' required>{''.join((f"<option value='parent' {'selected' if x=='Parent' else ''}>{escape(x)}</option>" if x=='Parent' else f"<option value='student' {'selected' if x=='Student' else ''}>{escape(x)}</option>" if x=='Student' else f"<option value='staff|{escape(x,quote=True)}' {'selected' if x=='Teacher' else ''} {'disabled' if registrar_exists and x=='Registrar' else ''}>{escape(x)}</option>") for x in STAFF_DESIGNATION_OPTIONS)}</select><small class='role-choice-hint'>Choose a portal role or one of the six staff designations. Portal access and linked profile are selected automatically.</small></label><input type='hidden' name='role' id='newRole' value='teacher'><input type='hidden' name='teacher_designation' id='teacherDesignation' value='Teacher'>
 <div id='staffProfileFields' class='create-user-profile-block'>
 <div class='create-user-section-title'><span class='create-user-step'>02</span><div><b>Staff profile</b><small>Choose the matching staff record for this role.</small></div></div>
 <label class='create-user-field'>Staff member<select name='teacher_id' id='newTeacher' class='field'><option value=''>Select a designation first</option>{topts}</select></label>
@@ -15093,7 +15093,7 @@ def users_edit(request: Request, uid: int, full_name:str=Form(...), email:str=Fo
     tid=int(teacher_id) if teacher_id.isdigit() else None
     stid=int(student_id) if student_id.isdigit() else None
     designation_value=str(teacher_designation or "").strip()
-    if designation_value not in STAFF_DESIGNATION_OPTIONS: con.close(); return HTMLResponse("Invalid designation. Please choose one of the nine standard designations.",400)
+    if designation_value not in STAFF_DESIGNATION_OPTIONS: con.close(); return HTMLResponse("Invalid designation. Please choose one of the six standard staff designations.",400)
     if tid and not cur.execute("SELECT id FROM teachers WHERE id=? AND school_id=?",(tid,sid)).fetchone(): con.close(); return HTMLResponse("Selected teacher does not belong to this school. <a href='/app/users'>Back</a>",400)
     if stid and not cur.execute("SELECT id FROM students WHERE id=? AND school_id=?",(stid,sid)).fetchone(): con.close(); return HTMLResponse("Selected student does not belong to this school. <a href='/app/users'>Back</a>",400)
     if role=="teacher" and not tid: con.close(); return HTMLResponse("Teacher accounts must be linked to a teacher profile. <a href='/app/users'>Back</a>",400)
