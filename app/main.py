@@ -2493,6 +2493,10 @@ def del_teacher(tid: int, request: Request):
                 cur.execute("DELETE FROM users WHERE school_id=? AND lower(role) IN ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','bursar') AND lower(trim(COALESCE(email,'')))=lower(trim(?))", (school["id"], staff["email"]))
             except Exception:
                 pass
+            try:
+                cur.execute("DELETE FROM users WHERE school_id=? AND lower(role) IN ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','bursar') AND lower(trim(COALESCE(username,'')))=lower(trim(?))", (school["id"], staff["email"]))
+            except Exception:
+                pass
     cur.execute("DELETE FROM teachers WHERE id=? AND school_id=?", (tid, school["id"]))
     con.commit(); con.close()
     return RedirectResponse("/school/teachers",303)
