@@ -387,7 +387,11 @@ def _get_pool(database_url: str, connect_timeout: int = 10) -> ConnectionPool:
                 conninfo=pool_conninfo,
                 min_size=min_size,
                 max_size=max_size,
-                timeout=connect_timeout,
+                # Pool acquisition timeout must outlast a slow Supavisor
+                # connection handshake. The previous 10s limit could expire
+                # while the pool's worker was still opening an additional
+                # connection during cold starts, even with capacity remaining.
+                timeout=max(connect_timeout, 30),
                 max_idle=30,
                 kwargs={
                     "row_factory": _row_factory,
