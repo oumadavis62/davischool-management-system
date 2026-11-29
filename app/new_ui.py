@@ -7248,7 +7248,12 @@ def school_settings_change_password(request: Request, current_password: str = Fo
         same,_legacy_new=verify_password(new_password,str(user["password"] or ""))
         if same:
             return RedirectResponse("/app/school-settings?password=same",303)
-        cur.execute("UPDATE users SET password=?,must_change_password=0,temporary_password=NULL WHERE id=? AND school_id=? AND role='school_admin'",(hash_password(new_password),int(user_id),int(sid)))
+        new_hash=hash_password(new_password)
+        cur.execute("UPDATE users SET password=?,must_change_password=0,temporary_password=NULL WHERE id=? AND school_id=? AND role='school_admin'",(new_hash,int(user_id),int(sid)))
+        updated=cur.execute("SELECT password FROM users WHERE id=? AND school_id=? AND role='school_admin' LIMIT 1",(int(user_id),int(sid))).fetchone()
+        if not updated or not verify_password(new_password,str(updated["password"] or ""))[0]:
+            con.rollback()
+            return RedirectResponse("/app/school-settings?password=error",303)
         _audit(cur,sid,request,"SCHOOL_ADMIN_PASSWORD_CHANGE","School Admin changed their own sign-in password.")
         con.commit()
     finally:
