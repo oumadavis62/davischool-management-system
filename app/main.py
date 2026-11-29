@@ -528,6 +528,43 @@ async def students_page_swipe_scroll(request: Request, call_next):
     return response
 
 @app.middleware("http")
+async def smooth_document_navigation(request: Request, call_next):
+    """Keep same-origin page navigations visually continuous across all portals.
+
+    Cross-document View Transitions retain a snapshot of the outgoing page while
+    the destination is prepared, avoiding the white blank between full-page
+    navigations in supported browsers. The early inline CSS also sets the
+    document canvas before page-specific stylesheets are parsed.
+    """
+    response = await call_next(request)
+    content_type = response.headers.get("content-type", "").lower()
+    if not content_type.startswith("text/html"):
+        return response
+    try:
+        body = getattr(response, "body", None)
+        if not body or b"</head>" not in body or b"id='mabale-navigation-transition'" in body:
+            return response
+        css = (
+            b"<style id='mabale-navigation-transition'>"
+            b"html{background-color:#EAF3E8}"
+            b"@view-transition{navigation:auto}"
+            b"::view-transition-old(root){animation:mabale-page-old .12s ease both}"
+            b"::view-transition-new(root){animation:mabale-page-new .18s ease both}"
+            b"@keyframes mabale-page-old{to{opacity:.98}}"
+            b"@keyframes mabale-page-new{from{opacity:.96}to{opacity:1}}"
+            b"@media(prefers-reduced-motion:reduce){"
+            b"::view-transition-old(root),::view-transition-new(root){animation:none!important}"
+            b"}"
+            b"</style>"
+        )
+        body = body.replace(b"</head>", css + b"</head>", 1)
+        response.body = body
+        response.headers["content-length"] = str(len(body))
+    except Exception as exc:
+        print("MABALE NAVIGATION TRANSITION INJECTION WARNING:", repr(exc), flush=True)
+    return response
+
+@app.middleware("http")
 async def super_admin_landing_redirect(request: Request, call_next):
     """
     Send platform-level Super Admin sessions to the redesigned platform
