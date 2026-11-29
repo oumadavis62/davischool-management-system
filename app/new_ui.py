@@ -18,7 +18,7 @@ def _central_route_permission(path, method, role):
     role = str(role or "").lower()
     if path == "/app":
         return {"teacher": "teacher_portal.view", "parent": "parent_portal.view",
-                "student": "parent_portal.view", "accountant": "accountant_portal.view", "ict_officer": "ict_portal.view", "support_staff": "support_staff_portal.view", "hr_officer": "hr_portal.view"}.get(role)
+                "student": "parent_portal.view", "accountant": "accountant_portal.view", "ict_officer": "ict_portal.view", "support_staff": "support_staff_portal.view", "hr_officer": "hr_portal.view", "librarian": "librarian_portal.view"}.get(role)
     if path.startswith("/app/portals"):
         return "settings.manage"
     if path.startswith("/app/academics/marks-corrections") or path.endswith("/academics/marks/request-correction"):
@@ -49,6 +49,9 @@ class SchoolPermissionRoute(APIRoute):
             if role in ("ict_officer", "support_staff"):
                 if (method, path) not in {("GET", "/app"), ("GET", "/app/staff-portal")}:
                     return HTMLResponse("This page is outside your staff portal permissions.",403)
+            elif role == "librarian":
+                if not (path in ("/app", "/app/librarian-portal") or path.startswith("/app/library/")):
+                    return HTMLResponse("This page is outside the Librarian Portal permissions.",403)
             elif role == "hr_officer":
                 if not path.startswith("/app/staff"):
                     return HTMLResponse("This page is outside your HR Officer portal permissions.",403)
@@ -1801,7 +1804,7 @@ def _require_permission(request, school_id, permission):
     portal_gate={"teacher":"teacher_portal.view","class_teacher":"teacher_portal.view",
                  "parent":"parent_portal.view","student":"parent_portal.view",
                  "accountant":"accountant_portal.view","ict_officer":"ict_portal.view",
-                 "support_staff":"support_staff_portal.view","hr_officer":"hr_portal.view"}.get(role)
+                 "support_staff":"support_staff_portal.view","hr_officer":"hr_portal.view","librarian":"librarian_portal.view"}.get(role)
     portal_feature_prefix={"teacher":"teacher_portal.","class_teacher":"teacher_portal.",
                            "parent":"parent_portal.","student":"parent_portal.",
                            "accountant":"accountant_portal.","hr_officer":"hr_portal."}.get(role,"")
@@ -1809,6 +1812,8 @@ def _require_permission(request, school_id, permission):
     if role in ("teacher","class_teacher") and permission in ("marks.view","class_teacher.view"):
         portal_feature=True
     if role == "hr_officer" and permission == "staff.view":
+        portal_feature=True
+    if role == "librarian" and str(permission).startswith("library."):
         portal_feature=True
     if portal_gate and portal_feature and str(permission)!=portal_gate:
         if not _require_permission(request,school_id,portal_gate):
@@ -7232,6 +7237,16 @@ function toggleOverviewHealth(card){{
 </script>"""
 
 
+@router.get("/app/librarian-portal")
+def librarian_portal_home(request: Request):
+    if "email" not in request.session or str(request.session.get("role") or "").lower() != "librarian":
+        return RedirectResponse("/login", 303)
+    sid = int(request.session.get("school_id") or 0)
+    if not sid or not _require_permission(request, sid, "librarian_portal.view"):
+        return HTMLResponse("Librarian Portal access has been disabled for this account.", 403)
+    return RedirectResponse("/app/library/catalogue", 303)
+
+
 @router.get("/app/staff-portal", response_class=HTMLResponse)
 def staff_portal_home(request: Request):
     role=str(request.session.get("role") or "").lower()
@@ -7737,6 +7752,8 @@ def app_home(request: Request):
         return RedirectResponse("/app/accounting", status_code=303)
     if str(request.session.get("role") or "") in ("ict_officer", "support_staff"):
         return RedirectResponse("/app/staff-portal", status_code=303)
+    if str(request.session.get("role") or "") == "librarian":
+        return RedirectResponse("/app/librarian-portal", status_code=303)
     if str(request.session.get("role") or "") == "student":
         if not _require_permission(request,int(request.session.get("school_id") or 0),"parent_portal.view"):
             return HTMLResponse("Shared Parent & Student Portal access has been disabled for this account.",403)
@@ -15116,7 +15133,7 @@ def users_page(request: Request):
    status.textContent='Profile linked';email.value=p.email||'';
  }}
  function updateRole(){{
-   const r=role.value,needsStaff=['teacher','registrar','accountant','ict_officer','support_staff','hr_officer'].includes(r),needsStudent=['parent','student'].includes(r);
+   const r=role.value,needsStaff=['teacher','registrar','accountant','ict_officer','support_staff','hr_officer','librarian'].includes(r),needsStudent=['parent','student'].includes(r);
    staffWrap.style.display=needsStaff?'grid':'none';studentWrap.style.display=needsStudent?'grid':'none';
    teacherExtra.style.display=(r==='teacher'||r==='registrar')?'grid':'none';
    if(!needsStaff){{teacher.value='';designation.value='';email.value='';clearAllocations();updateProfile();}}
@@ -15186,7 +15203,7 @@ def users_edit_page(request: Request, uid: int):
 <form method='post' action='/app/users/edit/{uid}' class='edit-user-form'>
 <input name='full_name' required value="{escape(str(user['full_name'] or ''))}" placeholder='Full name' class='field'><input name='email' type='email' required value="{escape(str(user['email'] or ''))}" placeholder='Email' class='field'>
 <input name='password' type='password' minlength='8' placeholder='New password (optional)' class='field'><input name='password_confirm' type='password' minlength='8' placeholder='Confirm new password' class='field'>
-<label class='edit-user-designation'>Designation<select name='teacher_designation' class='field'>{''.join(f"<option value='{escape(x,quote=True)}' {'selected' if current_designation==x else ''}>{escape(x)}</option>" for x in STAFF_DESIGNATION_OPTIONS)}</select></label><label>Account portal<select name='role' class='field'><option value='teacher' {'selected' if user['role']=='teacher' else ''}>Teacher portal</option><option value='parent' {'selected' if user['role']=='parent' else ''}>Parent portal</option><option value='student' {'selected' if user['role']=='student' else ''}>Student portal</option><option value='accountant' {'selected' if user['role']=='accountant' else ''}>Accountant / Bursar portal</option><option value='ict_officer' {'selected' if user['role']=='ict_officer' else ''}>ICT / Systems Officer portal</option><option value='support_staff' {'selected' if user['role']=='support_staff' else ''}>Support Staff portal</option><option value='hr_officer' {'selected' if user['role']=='hr_officer' else ''}>HR Officer portal</option><option value='registrar' {'selected' if user['role']=='registrar' else ''}>Registrar portal</option></select></label>
+<label class='edit-user-designation'>Designation<select name='teacher_designation' class='field'>{''.join(f"<option value='{escape(x,quote=True)}' {'selected' if current_designation==x else ''}>{escape(x)}</option>" for x in STAFF_DESIGNATION_OPTIONS)}</select></label><label>Account portal<select name='role' class='field'><option value='teacher' {'selected' if user['role']=='teacher' else ''}>Teacher portal</option><option value='parent' {'selected' if user['role']=='parent' else ''}>Parent portal</option><option value='student' {'selected' if user['role']=='student' else ''}>Student portal</option><option value='accountant' {'selected' if user['role']=='accountant' else ''}>Accountant / Bursar portal</option><option value='ict_officer' {'selected' if user['role']=='ict_officer' else ''}>ICT / Systems Officer portal</option><option value='support_staff' {'selected' if user['role']=='support_staff' else ''}>Support Staff portal</option><option value='hr_officer' {'selected' if user['role']=='hr_officer' else ''}>HR Officer portal</option><option value='librarian' {'selected' if user['role']=='librarian' else ''}>Librarian portal</option><option value='registrar' {'selected' if user['role']=='registrar' else ''}>Registrar portal</option></select></label>
 <select name='teacher_id' class='field'><option value=''>Link teacher (optional)</option>{topts}</select><select name='class_id' class='field'><option value=''>Link class (for Class Teacher)</option>{classopts}</select><select name='student_id' class='field'><option value=''>Link student (optional)</option>{sopts}</select>
 <div class='edit-user-actions'><a href='/app/users' class='edit-cancel'>Cancel</a><button class='edit-save' type='submit'>💾 Save Changes</button></div></form>
 <div class='edit-delete-zone'><div><strong>Delete this account</strong><div class='edit-note'>This permanently removes the user's sign-in account.</div></div>{delete_control}</div>
