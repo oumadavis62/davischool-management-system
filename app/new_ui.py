@@ -7184,7 +7184,7 @@ def staff_portal_home(request: Request):
 @router.get("/app/parent", response_class=HTMLResponse)
 def parent_portal(request: Request):
     """Read-only parent workspace, restricted to the learner linked to this login."""
-    if "email" not in request.session or str(request.session.get("role") or "") != "parent":
+    if "email" not in request.session or str(request.session.get("role") or "") not in ("parent", "student"):
         return RedirectResponse("/login", status_code=303)
     sid = int(request.session.get("school_id") or 0)
     if not sid or not _require_permission(request,sid,"parent_portal.view"):
@@ -7519,7 +7519,7 @@ main{{width:min(1100px,92%);margin:28px auto 50px}}.welcome{{margin-bottom:20px}
 
 @router.post("/app/parent/message")
 def parent_send_message(request: Request, student_id: int = Form(...), subject: str = Form(...), message: str = Form(...)):
-    if "email" not in request.session or str(request.session.get("role") or "") != "parent":
+    if "email" not in request.session or str(request.session.get("role") or "") not in ("parent", "student"):
         return RedirectResponse("/login",303)
     sid=int(request.session.get("school_id") or 0)
     if not sid:return RedirectResponse("/login",303)
@@ -16379,7 +16379,7 @@ def roles_page(request: Request):
         FROM user_permissions p JOIN users u ON u.id=p.user_id AND u.school_id=p.school_id
         WHERE p.school_id=? ORDER BY u.role,u.full_name,p.permission""",(sid,)).fetchall()
     con.close()
-    role_labels={"school_admin":"School Administrator","registrar":"Registrar","teacher":"Teacher","class_teacher":"Class Teacher","parent":"Parent","student":"Student","accountant":"Accountant"}
+    role_labels={"school_admin":"School Administrator","registrar":"Registrar","teacher":"Teacher","class_teacher":"Class Teacher","parent":"Parent","student":"Student","accountant":"Accountant / Bursar","ict_officer":"ICT / Systems Officer","support_staff":"Support Staff"}
     portal_catalog={
         "teacher":[
             ("Workspace","Overview","teacher_portal.overview","Teacher home and school workspace summary"),
