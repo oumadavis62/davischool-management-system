@@ -203,7 +203,10 @@ def _initialize_database_background():
     # Hosting DNS and managed-pooler connections can fail briefly during
     # replica startup. Retry transient connection failures so a short DNS
     # outage does not permanently leave this process with DB_INIT_READY=False.
-    # Allow a managed-host DNS/pooler incident to recover without forcing a\n    # failed replica restart after only two minutes. The pool itself is reused\n    # across attempts, so retries do not create additional pools or sessions.\n    retry_delays = (5, 10, 20, 30, 30, 30, 30, 30, 30, 30, 30, 30)
+    # Allow a managed-host DNS/pooler incident to recover without forcing a
+    # failed replica restart after only two minutes. The pool itself is reused
+    # across attempts, so retries do not create additional pools or sessions.
+    retry_delays = (5, 10, 20, 30, 30, 30, 30, 30, 30, 30, 30, 30)
     for attempt in range(len(retry_delays) + 1):
         try:
             init_db()
