@@ -1402,7 +1402,7 @@ def change_password(request: Request,current_password:str=Form(...),new_password
     con=get_db(); cur=con.cursor(); u=cur.execute("SELECT * FROM users WHERE id=?",(request.session.get('user_id',0),)).fetchone()
     if not u: u=cur.execute("SELECT * FROM users WHERE lower(email)=lower(?)",(request.session.get('email',''),)).fetchone()
     if not u or not verify_password(current_password,u['password'])[0]: con.close(); return HTMLResponse("Current password is incorrect. <a href='/account/change-password'>Back</a>",403)
-    cur.execute("UPDATE users SET password=? WHERE id=?",(hash_password(new_password),u['id']))
+    cur.execute("UPDATE users SET password=?,must_change_password=0,temporary_password=NULL WHERE id=?",(hash_password(new_password),u['id']))
     if str(request.session.get("role") or "") == "parent":
         try:
             cur.execute("UPDATE users SET must_change_password=0 WHERE id=?", (u["id"],))
@@ -1413,10 +1413,10 @@ def change_password(request: Request,current_password:str=Form(...),new_password
         except Exception:
             pass
     ts=datetime.now(ZoneInfo('Africa/Nairobi')).strftime('%Y-%m-%d %H:%M:%S'); cur.execute("INSERT INTO system_audit(school_id,user_email,action,details,timestamp) VALUES(?,?,?,?,?)",(u['school_id'] or 0,u['email'],'PASSWORD_CHANGE','Password changed',ts)); con.commit(); con.close()
+    request.session["must_change_password"] = False
     if str(request.session.get("role") or "") == "parent":
-        request.session["must_change_password"] = False
         return RedirectResponse("/app/parent", 303)
-    return RedirectResponse('/account/change-password',303)
+    return RedirectResponse('/app',303)
 
 @app.get("/logout")
 def logout(request: Request):
