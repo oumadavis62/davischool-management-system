@@ -15125,11 +15125,9 @@ def users_page(request: Request):
         creator_role=str(u["created_by_role"] or "") if "created_by_role" in u.keys() else ""
         if role_name=="school_admin":
             actions="<span style='display:inline-block;padding:6px 9px;border-radius:7px;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:700'>🔒 Super Admin</span>"
-        elif role_name=="registrar":
-            actions="<span style='display:inline-block;padding:6px 9px;border-radius:7px;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:700'>🔒 Managed by Super Admin</span>"
         else:
             actions=f"<a href='/app/users/edit/{int(u['id'])}' style='display:inline-block;padding:7px 11px;border-radius:8px;background:#e6f1e8;color:#20543a;text-decoration:none;font-size:11px;font-weight:800;border:1px solid #c9dfce'>✏️ Edit</a>"
-        display_password = "—" if role_name in ("school_admin","registrar") else str(u["temporary_password"] or "—")
+        display_password = "—" if role_name == "school_admin" else str(u["temporary_password"] or "—")
         must_change = bool(u["must_change_password"]) if "must_change_password" in u.keys() else False
         password_status = "First Login Pending" if must_change else "Password Changed / Active"
         rows += f"<tr><td class='user-name-cell'>{name_profile_html}</td><td>{escape(str(u['username'] or u['email'] or ''))}</td><td>{escape(display_password)}</td><td>{escape(password_status)}</td><td>{escape(str(u['email'] or ''))}</td><td>{escape(role_name)}</td><td>{actions}</td></tr>"
@@ -15298,9 +15296,6 @@ def users_edit_page(request: Request, uid: int):
     assigned_class=cur.execute("SELECT class_id FROM class_teacher_assignments WHERE school_id=? AND teacher_id=? ORDER BY id DESC LIMIT 1",(sid,int(user["teacher_id"] or 0))).fetchone() if user["teacher_id"] else None
     con.close()
     if not user:return HTMLResponse("User account not found. <a href='/app/users'>Back</a>",404)
-    current_role=str(request.session.get("role") or "")
-    if str(user["role"] or "")=="registrar" and current_role!="school_admin":
-        return HTMLResponse("Registrar accounts can only be managed by the School Admin.",403)
     if str(user["role"] or "")=="school_admin":
         return HTMLResponse("School Admin accounts can only be edited by the Super Admin. <a href='/app/users'>Back</a>",403)
     topts="".join(f"<option value='{t['id']}' {'selected' if user['teacher_id'] and int(user['teacher_id'])==int(t['id']) else ''}>{escape(str(t['name']))}</option>" for t in teachers)
@@ -15331,9 +15326,6 @@ def users_edit(request: Request, uid: int, full_name:str=Form(...), email:str=Fo
     con=_db();cur=con.cursor()
     user=cur.execute("SELECT * FROM users WHERE id=? AND school_id=?",(uid,sid)).fetchone()
     if not user: con.close(); return HTMLResponse("User account not found. <a href='/app/users'>Back</a>",404)
-    current_role=str(request.session.get("role") or "")
-    if str(user["role"] or "")=="registrar" and current_role!="school_admin":
-        con.close(); return HTMLResponse("Registrar accounts can only be managed by the School Admin. <a href='/app/users'>Back</a>",403)
     if str(user["role"] or "")=="school_admin": con.close(); return HTMLResponse("School Admin accounts can only be edited by the Super Admin. <a href='/app/users'>Back</a>",403)
     if role not in allowed: con.close(); return HTMLResponse("Invalid role. <a href='/app/users'>Back</a>",400)
     email_v=email.strip().lower()
@@ -15411,9 +15403,6 @@ def users_delete(request: Request, uid: int):
     con=_db();cur=con.cursor()
     user=cur.execute("SELECT id,role,email,full_name FROM users WHERE id=? AND school_id=?",(uid,sid)).fetchone()
     if not user: con.close(); return HTMLResponse("User account not found. <a href='/app/users'>Back</a>",404)
-    current_role=str(request.session.get("role") or "")
-    if str(user["role"] or "")=="registrar" and current_role!="school_admin":
-        con.close(); return HTMLResponse("Registrar accounts can only be managed by the School Admin. <a href='/app/users'>Back</a>",403)
     if str(user["role"] or "")=="school_admin":
         con.close(); return HTMLResponse("School Admin accounts can only be deleted by the Super Admin. <a href='/app/users'>Back</a>",403)
     if int(uid)==int(request.session.get("user_id") or 0):
