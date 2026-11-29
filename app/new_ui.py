@@ -15301,8 +15301,6 @@ def users_edit_page(request: Request, uid: int):
     current_role=str(request.session.get("role") or "")
     if str(user["role"] or "")=="school_admin":
         return HTMLResponse("School Admin accounts can only be edited by the Super Admin. <a href='/app/users'>Back</a>",403)
-    if str(user["role"] or "")=="registrar":
-        return HTMLResponse("This Registrar account is managed by the Super Admin and cannot be edited from the School Admin side. <a href='/app/users'>Back</a>",403)
     topts="".join(f"<option value='{t['id']}' {'selected' if user['teacher_id'] and int(user['teacher_id'])==int(t['id']) else ''}>{escape(str(t['name']))}</option>" for t in teachers)
     sopts="".join(f"<option value='{s['id']}' {'selected' if user['student_id'] and int(user['student_id'])==int(s['id']) else ''}>{escape(str(s['name']))} ({escape(str(s['admission_no'] or ''))})</option>" for s in students)
     classopts="".join(f"<option value='{x['id']}' {'selected' if assigned_class and int(assigned_class['class_id'])==int(x['id']) else ''}>{escape(str(x['name']))}{(' — '+escape(str(x['stream'] or ''))) if x['stream'] else ''}</option>" for x in classes)
@@ -15333,8 +15331,6 @@ def users_edit(request: Request, uid: int, full_name:str=Form(...), email:str=Fo
     if not user: con.close(); return HTMLResponse("User account not found. <a href='/app/users'>Back</a>",404)
     current_role=str(request.session.get("role") or "")
     if str(user["role"] or "")=="school_admin": con.close(); return HTMLResponse("School Admin accounts can only be edited by the Super Admin. <a href='/app/users'>Back</a>",403)
-    if str(user["role"] or "")=="registrar":
-        con.close(); return HTMLResponse("This Registrar account is managed by the Super Admin and cannot be edited from the School Admin side. <a href='/app/users'>Back</a>",403)
     if role not in allowed: con.close(); return HTMLResponse("Invalid role. <a href='/app/users'>Back</a>",400)
     email_v=email.strip().lower()
     duplicate=cur.execute("SELECT id FROM users WHERE lower(email)=? AND id<>?",(email_v,uid)).fetchone()
@@ -15347,7 +15343,7 @@ def users_edit(request: Request, uid: int, full_name:str=Form(...), email:str=Fo
     if stid and not cur.execute("SELECT id FROM students WHERE id=? AND school_id=?",(stid,sid)).fetchone(): con.close(); return HTMLResponse("Selected student does not belong to this school. <a href='/app/users'>Back</a>",400)
     if role in ("teacher","accountant","ict_officer","support_staff","hr_officer","librarian") and not tid: con.close(); return HTMLResponse("Teacher accounts must be linked to a teacher profile. <a href='/app/users'>Back</a>",400)
     if role in ("student","parent") and not stid: con.close(); return HTMLResponse("Student and parent accounts must be linked to a student profile. <a href='/app/users'>Back</a>",400)
-    if role not in ("teacher","student","parent","accountant","ict_officer","support_staff","hr_officer") and (tid or stid): con.close(); return HTMLResponse("This role cannot be linked to a teacher or student profile. <a href='/app/users'>Back</a>",400)
+    if role not in ("teacher","registrar","student","parent","accountant","ict_officer","support_staff","hr_officer","librarian") and (tid or stid): con.close(); return HTMLResponse("This role cannot be linked to a teacher or student profile. <a href='/app/users'>Back</a>",400)
     from app.main import hash_password
     if password and len(password)<8: con.close(); return HTMLResponse("Password must be at least 8 characters. <a href='/app/users'>Back</a>",400)
     if password and password != password_confirm: con.close(); return HTMLResponse("New password and confirmation do not match. <a href='/app/users'>Back</a>",400)
@@ -15411,8 +15407,6 @@ def users_delete(request: Request, uid: int):
     current_role=str(request.session.get("role") or "")
     if str(user["role"] or "")=="school_admin":
         con.close(); return HTMLResponse("School Admin accounts can only be deleted by the Super Admin. <a href='/app/users'>Back</a>",403)
-    if str(user["role"] or "")=="registrar":
-        con.close(); return HTMLResponse("This Registrar account is managed by the Super Admin and cannot be removed from the School Admin side. <a href='/app/users'>Back</a>",403)
     if int(uid)==int(request.session.get("user_id") or 0):
         con.close(); return HTMLResponse("You cannot delete your own active account. <a href='/app/users'>Back</a>",400)
     try:
@@ -15551,9 +15545,10 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
 
         # Staff portal credentials follow the agreed Mabale_ICT convention:
         # username = registered staff email; initial password = Firstname@current EAT year.
-        # Registrar retains its separate existing credential workflow.
-        staff_portal_roles=("teacher","accountant","ict_officer","support_staff","hr_officer","librarian")
-        if role in staff_portal_roles or role == "registrar":
+        # Registrar is a normal school-created staff account and follows the
+        # same first-login credentials as other staff portals.
+        staff_portal_roles=("teacher","registrar","accountant","ict_officer","support_staff","hr_officer","librarian")
+        if role in staff_portal_roles:
             if not email_v:
                 return HTMLResponse("The selected staff member must have an email address before an account can be created. Please add the email in Teachers Records and try again. <a href='/app/users'>Back</a>",400)
             existing_email_account=cur.execute(
@@ -15637,13 +15632,8 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
         if role in ("teacher","accountant","ict_officer","support_staff","hr_officer","librarian","registrar"):
             if not email_v:
                 return HTMLResponse("The selected staff member must have an email address before a portal account can be created. Please add the email in Staff Records and try again. <a href='/app/users'>Back</a>",400)
-            if role == "registrar":
-                # Preserve the existing Registrar credential workflow.
-                first_name=re.sub(r"[^A-Za-z0-9]", "", full_name.split()[0] if full_name.split() else "Registrar")
-                generated_password=first_name + str(secrets.randbelow(100)).zfill(2) + "@" + str(datetime.now(ZoneInfo("Africa/Nairobi")).year)
-            else:
-                first_name=re.sub(r"[^A-Za-z0-9]", "", full_name.split()[0] if full_name.split() else "Staff")
-                generated_password=first_name+"@"+str(datetime.now(ZoneInfo("Africa/Nairobi")).year)
+            first_name=re.sub(r"[^A-Za-z0-9]", "", full_name.split()[0] if full_name.split() else "Staff")
+            generated_password=first_name+"@"+str(datetime.now(ZoneInfo("Africa/Nairobi")).year)
             username=email_v
         else:
             generated_password="DS-"+secrets.token_urlsafe(8)
