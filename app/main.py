@@ -431,6 +431,17 @@ def healthz():
 
 
 @app.middleware("http")
+async def require_first_login_password_change(request: Request, call_next):
+    # Newly provisioned accounts must finish their password change before
+    # opening any portal page or submitting other application actions.
+    if request.session.get("must_change_password"):
+        path = request.url.path
+        allowed = path in {"/account/change-password", "/logout", "/healthz", "/favicon.ico"} or path.startswith("/static/")
+        if not allowed:
+            return RedirectResponse("/account/change-password?first_login=1", status_code=303)
+    return await call_next(request)
+
+@app.middleware("http")
 async def same_origin_guard(request: Request, call_next):
     # Defense-in-depth CSRF protection for browser state-changing requests.
     # Requests without Origin/Referer are allowed for compatibility with
