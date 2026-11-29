@@ -137,7 +137,7 @@ def _pdf_route_error(request, route_name, exc):
 TERM_OPTIONS = ("Term 1", "Term 2", "Term 3")
 
 # One canonical designation list shared by staff records and account creation.
-STAFF_DESIGNATION_OPTIONS = ('School Administrator', 'Teacher', 'Registrar', 'Accountant / Bursar', 'ICT / Systems Officer', 'Support Staff', 'HR Officer')
+STAFF_DESIGNATION_OPTIONS = ('School Administrator', 'Teacher', 'Registrar', 'Accountant / Bursar', 'ICT / Systems Officer', 'Support Staff', 'HR Officer', 'Librarian')
 YEAR_OPTIONS = tuple(str(y) for y in range(datetime.now(ZoneInfo("Africa/Nairobi")).year, datetime.now(ZoneInfo("Africa/Nairobi")).year + 5))
 
 def _parse_assessment_ids(exam_ids="", exam_id=""):
@@ -16625,7 +16625,7 @@ def roles_page(request: Request):
         selected_role=str(selected_account["role"] or "")
         catalog_role="teacher" if selected_role=="class_teacher" else selected_role
         selected_features=portal_catalog.get(catalog_role,[])
-        portal_permission={"teacher":"teacher_portal.view","parent":"parent_portal.view","student":"parent_portal.view","accountant":"accountant_portal.view","ict_officer":"ict_portal.view","support_staff":"support_staff_portal.view","hr_officer":"hr_portal.view"}.get(catalog_role)
+        portal_permission={"teacher":"teacher_portal.view","parent":"parent_portal.view","student":"parent_portal.view","accountant":"accountant_portal.view","ict_officer":"ict_portal.view","support_staff":"support_staff_portal.view","hr_officer":"hr_portal.view","librarian":"librarian_portal.view"}.get(catalog_role)
         if portal_permission:
             portal_default=role_rule_state.get((catalog_role,portal_permission),True)
             portal_override=selected_override_map.get(portal_permission)
