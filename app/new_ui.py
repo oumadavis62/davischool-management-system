@@ -21252,7 +21252,7 @@ def _admission_ui_enhancements():
         boxes.forEach(box=>{box.checked=selection.ids.has(box.value);if(box.checked)selection.urls[box.value]=box.dataset.letterUrl;});
         const button=page.querySelector('.adm-export-trigger');if(button)button.textContent='Export ('+selection.ids.size+' selected)';
         const selectAll=table.querySelector('.adm-select-all-letters');
-        if(selectAll){const eligible=boxes.filter(b=>!b.disabled);selectAll.checked=eligible.length>0&&eligible.every(b=>b.checked);selectAll.indeterminate=eligible.some(b=>b.checked)&&!selectAll.checked;}
+        if(selectAll){const eligible=boxes.filter(b=>!b.disabled&&!b.closest('tr').hidden);selectAll.checked=eligible.length>0&&eligible.every(b=>b.checked);selectAll.indeterminate=eligible.some(b=>b.checked)&&!selectAll.checked;}
         saveSelection();
       }
       function openExport(){
@@ -21309,7 +21309,7 @@ def _admission_ui_enhancements():
           });
           const selectAll=document.createElement('input');selectAll.type='checkbox';selectAll.className='adm-select-all-letters';selectAll.setAttribute('aria-label','Select all eligible letters on this page');
           const th=table.querySelector('thead th');if(th){th.textContent='';th.appendChild(selectAll);}
-          selectAll.addEventListener('change',()=>{table.querySelectorAll('.admission-letter-select').forEach(box=>{box.checked=selectAll.checked;if(box.checked){selection.ids.add(box.value);selection.urls[box.value]=box.dataset.letterUrl;}else{selection.ids.delete(box.value);delete selection.urls[box.value];}});updateSelectionUI();});
+          selectAll.addEventListener('change',()=>{table.querySelectorAll('.admission-letter-select').forEach(box=>{if(box.closest('tr').hidden)return;box.checked=selectAll.checked;if(box.checked){selection.ids.add(box.value);selection.urls[box.value]=box.dataset.letterUrl;}else{selection.ids.delete(box.value);delete selection.urls[box.value];}});updateSelectionUI();});
           updateSelectionUI();
         }
         table.parentElement.parentElement.insertBefore(bar,table.parentElement);
