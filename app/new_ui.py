@@ -21272,10 +21272,10 @@ def _admission_ui_enhancements():
         const search=bar.querySelector('input'), count=bar.querySelector('.adm-filter-count'), sourceFilter=bar.querySelector('select');
         if(isLettersPage){
           const storageKey='mabale_admission_letter_selection';
-          let selected=new Set();try{selected=new Set(JSON.parse(sessionStorage.getItem(storageKey)||'[]').map(String));}catch(_e){}
+          let selected=new Set(),urlMap={};try{const saved=JSON.parse(sessionStorage.getItem(storageKey)||'{}');selected=new Set((saved.ids||[]).map(String));urlMap=saved.urls||{};}catch(_e){}
           const boxes=[...table.querySelectorAll('.admission-letter-select')];
-          const updateExport=()=>{exportButton.textContent='Export ('+selected.size+' selected)';sessionStorage.setItem(storageKey,JSON.stringify([...selected]));boxes.forEach(box=>box.checked=selected.has(box.value));};
-          boxes.forEach(box=>box.addEventListener('change',()=>{if(box.checked)selected.add(box.value);else selected.delete(box.value);updateExport();}));
+          const updateExport=()=>{exportButton.textContent='Export ('+selected.size+' selected)';sessionStorage.setItem(storageKey,JSON.stringify({ids:[...selected],urls:urlMap}));boxes.forEach(box=>box.checked=selected.has(box.value));};
+          boxes.forEach(box=>{if(selected.has(box.value))urlMap[box.value]=box.dataset.letterUrl;box.addEventListener('change',()=>{if(box.checked){selected.add(box.value);urlMap[box.value]=box.dataset.letterUrl;}else{selected.delete(box.value);delete urlMap[box.value];}updateExport();});});
           const selectAll=document.createElement('input');selectAll.type='checkbox';selectAll.setAttribute('aria-label','Select all eligible letters on this page');selectAll.style.margin='0 5px 0 0';
           const firstHeader=table.querySelector('thead th');if(firstHeader){firstHeader.textContent='';firstHeader.appendChild(selectAll);selectAll.addEventListener('change',()=>{boxes.forEach(box=>{box.checked=selectAll.checked;if(box.checked)selected.add(box.value);else selected.delete(box.value);});updateExport();});}
           updateExport();
@@ -21284,7 +21284,7 @@ def _admission_ui_enhancements():
             mode='export';title.textContent='Export admission letters';desc.textContent=selected.size+' selected learner(s). Choose whether to print or save the combined letters as a PDF.'; 
             fields.innerHTML="<div style='display:grid;gap:10px'><button type='button' id='adm-bulk-print' class='adm-popup-apply'>Print selected letters</button><button type='button' id='adm-bulk-pdf' class='adm-popup-apply'>Download combined PDF</button><small style='color:#617866'>The PDF option opens the print dialog; choose “Save as PDF” on your device. Each letter is placed on a separate page.</small></div>";
             apply.textContent='Close';backdrop.classList.add('is-open');
-            const urls=boxes.filter(b=>selected.has(b.value)).map(b=>b.dataset.letterUrl);
+            const urls=[...selected].map(id=>urlMap[id]).filter(Boolean);
             const openCombined=()=>{
               const win=window.open('about:blank','_blank');if(!win){alert('Please allow pop-ups to export the selected letters.');return;}
               win.document.write("<!doctype html><html><head><title>Mabale_ICT Admission Letters</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0}iframe{display:block;width:210mm;height:297mm;border:0;page-break-after:always}iframe:last-child{page-break-after:auto}</style></head><body>"+urls.map(u=>"<iframe src='"+u+"?bulk=1'></iframe>").join('')+"</body></html>");win.document.close();
@@ -21298,14 +21298,15 @@ def _admission_ui_enhancements():
           const q=search.value.trim().toLowerCase(), source=sourceFilter?.value||'';let visible=0;
           table.querySelectorAll('tbody tr').forEach(row=>{
             const text=row.innerText.toLowerCase(), status=(row.cells[6]?.innerText||'').trim(), klass=(row.cells[4]?.innerText||'').trim();
-            const sourceText=(row.cells[0]?.innerText||'').trim();
-            const sourceMatch=!source||(source==='students_list'?sourceText==='Students List':sourceText!=='Students List');
+            const sourceText=row.querySelector('.admission-letter-select')?.value||'';
+            const isDirect=sourceText.startsWith('-');
+            const sourceMatch=!source||(source==='students_list'?isDirect:!isDirect);
             const show=(!q||text.includes(q))&&sourceMatch&&(!filterState.status||status===filterState.status)&&(!filterState.klass||klass===filterState.klass);
             row.style.display=show?'':'none';if(show)visible++;
           });
           count.textContent=visible+' record(s)';
         };
-        search.addEventListener('input',applyFilter);if(sourceFilter)sourceFilter.addEventListener('change',applyFilter);bar.querySelector('button').addEventListener('click',openFilter);applyFilter();
+        search.addEventListener('input',applyFilter);if(sourceFilter)sourceFilter.addEventListener('change',applyFilter);const advancedFilterButton=bar.querySelector('button:not(.adm-export-trigger)');if(advancedFilterButton)advancedFilterButton.addEventListener('click',openFilter);applyFilter();
       }
       page.querySelectorAll("form[method='post']:not([data-skip-submit-confirm])").forEach(form=>{
         form.addEventListener('submit',e=>{
