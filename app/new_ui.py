@@ -18,7 +18,7 @@ def _central_route_permission(path, method, role):
     role = str(role or "").lower()
     if path == "/app":
         return {"teacher": "teacher_portal.view", "parent": "parent_portal.view",
-                "student": "parent_portal.view", "accountant": "accountant_portal.view", "ict_officer": "ict_portal.view", "support_staff": "support_staff_portal.view"}.get(role)
+                "student": "parent_portal.view", "accountant": "accountant_portal.view", "ict_officer": "ict_portal.view", "support_staff": "support_staff_portal.view", "hr_officer": "hr_portal.view"}.get(role)
     if path.startswith("/app/portals"):
         return "settings.manage"
     if path.startswith("/app/academics/marks-corrections") or path.endswith("/academics/marks/request-correction"):
@@ -49,6 +49,9 @@ class SchoolPermissionRoute(APIRoute):
             if role in ("ict_officer", "support_staff"):
                 if (method, path) not in {("GET", "/app"), ("GET", "/app/staff-portal")}:
                     return HTMLResponse("This page is outside your staff portal permissions.",403)
+            elif role == "hr_officer":
+                if not path.startswith("/app/staff"):
+                    return HTMLResponse("This page is outside your HR Officer portal permissions.",403)
             elif role == "teacher":
                 # The Academics sidebar entry is a workspace landing route for
                 # school administrators. Teachers must land directly on their
@@ -131,7 +134,7 @@ def _pdf_route_error(request, route_name, exc):
 TERM_OPTIONS = ("Term 1", "Term 2", "Term 3")
 
 # One canonical designation list shared by staff records and account creation.
-STAFF_DESIGNATION_OPTIONS = ('School Administrator', 'Teacher', 'Registrar', 'Accountant / Bursar', 'ICT / Systems Officer', 'Support Staff')
+STAFF_DESIGNATION_OPTIONS = ('School Administrator', 'Teacher', 'Registrar', 'Accountant / Bursar', 'ICT / Systems Officer', 'Support Staff', 'HR Officer')
 YEAR_OPTIONS = tuple(str(y) for y in range(datetime.now(ZoneInfo("Africa/Nairobi")).year, datetime.now(ZoneInfo("Africa/Nairobi")).year + 5))
 
 def _parse_assessment_ids(exam_ids="", exam_id=""):
@@ -1798,12 +1801,14 @@ def _require_permission(request, school_id, permission):
     portal_gate={"teacher":"teacher_portal.view","class_teacher":"teacher_portal.view",
                  "parent":"parent_portal.view","student":"parent_portal.view",
                  "accountant":"accountant_portal.view","ict_officer":"ict_portal.view",
-                 "support_staff":"support_staff_portal.view"}.get(role)
+                 "support_staff":"support_staff_portal.view","hr_officer":"hr_portal.view"}.get(role)
     portal_feature_prefix={"teacher":"teacher_portal.","class_teacher":"teacher_portal.",
                            "parent":"parent_portal.","student":"parent_portal.",
-                           "accountant":"accountant_portal."}.get(role,"")
+                           "accountant":"accountant_portal.","hr_officer":"hr_portal."}.get(role,"")
     portal_feature=(str(permission).startswith(portal_feature_prefix) if portal_feature_prefix else False)
     if role in ("teacher","class_teacher") and permission in ("marks.view","class_teacher.view"):
+        portal_feature=True
+    if role == "hr_officer" and permission == "staff.view":
         portal_feature=True
     if portal_gate and portal_feature and str(permission)!=portal_gate:
         if not _require_permission(request,school_id,portal_gate):
@@ -15035,7 +15040,7 @@ def users_page(request: Request):
    status.textContent='Profile linked';email.value=p.email||'';
  }}
  function updateRole(){{
-   const r=role.value,needsStaff=['teacher','registrar','accountant','ict_officer','support_staff'].includes(r),needsStudent=['parent','student'].includes(r);
+   const r=role.value,needsStaff=['teacher','registrar','accountant','ict_officer','support_staff','hr_officer'].includes(r),needsStudent=['parent','student'].includes(r);
    staffWrap.style.display=needsStaff?'grid':'none';studentWrap.style.display=needsStudent?'grid':'none';
    teacherExtra.style.display=(r==='teacher'||r==='registrar')?'grid':'none';
    if(!needsStaff){{teacher.value='';designation.value='';email.value='';clearAllocations();updateProfile();}}
@@ -15057,7 +15062,7 @@ def users_page(request: Request):
      cc.value=Array.from(cs.selectedOptions).map(o=>o.value).join(',');sc.value=Array.from(ss.selectedOptions).map(o=>o.value).join(',');renderAssignmentSummary(cs,classSummary,classCount,'classes or streams');renderAssignmentSummary(ss,subjectSummary,subjectCount,'subjects');if(typeDisplay)typeDisplay.textContent=({{subject_teacher:'Subject teacher',class_teacher:'Class teacher',both:'Class teacher + subject teacher'}}[data.teacher_type||type.value]||'Teaching assignment');
    }}catch(err){{console.error('Teacher allocation load failed',err);}}
  }}
- function syncRoleChoice(){{const selected=roleChoice.value||'staff|Teacher';if(selected.startsWith('staff|')){{const job=selected.slice(6);designation.value=job;const roleByDesignation={{'School Administrator':'school_admin','Teacher':'teacher','Registrar':'registrar','Accountant / Bursar':'accountant','ICT / Systems Officer':'ict_officer','Support Staff':'support_staff'}};role.value=roleByDesignation[job]||'support_staff';}}else{{designation.value='';role.value=selected;}}teacher.value='';filterProfiles();updateRole();}}
+ function syncRoleChoice(){{const selected=roleChoice.value||'staff|Teacher';if(selected.startsWith('staff|')){{const job=selected.slice(6);designation.value=job;const roleByDesignation={{'School Administrator':'school_admin','Teacher':'teacher','Registrar':'registrar','Accountant / Bursar':'accountant','ICT / Systems Officer':'ict_officer','Support Staff':'support_staff','HR Officer':'hr_officer'}};role.value=roleByDesignation[job]||'support_staff';}}else{{designation.value='';role.value=selected;}}teacher.value='';filterProfiles();updateRole();}}
  designation.addEventListener('change',()=>{{teacher.value='';filterProfiles();clearAllocations();}});
  teacher.addEventListener('change',()=>{{updateProfile();loadTeacherLinks();}});
  roleChoice.addEventListener('change',syncRoleChoice);
@@ -15105,7 +15110,7 @@ def users_edit_page(request: Request, uid: int):
 <form method='post' action='/app/users/edit/{uid}' class='edit-user-form'>
 <input name='full_name' required value="{escape(str(user['full_name'] or ''))}" placeholder='Full name' class='field'><input name='email' type='email' required value="{escape(str(user['email'] or ''))}" placeholder='Email' class='field'>
 <input name='password' type='password' minlength='8' placeholder='New password (optional)' class='field'><input name='password_confirm' type='password' minlength='8' placeholder='Confirm new password' class='field'>
-<label class='edit-user-designation'>Designation<select name='teacher_designation' class='field'>{''.join(f"<option value='{escape(x,quote=True)}' {'selected' if current_designation==x else ''}>{escape(x)}</option>" for x in STAFF_DESIGNATION_OPTIONS)}</select></label><label>Account portal<select name='role' class='field'><option value='teacher' {'selected' if user['role']=='teacher' else ''}>Teacher portal</option><option value='parent' {'selected' if user['role']=='parent' else ''}>Parent portal</option><option value='student' {'selected' if user['role']=='student' else ''}>Student portal</option><option value='accountant' {'selected' if user['role']=='accountant' else ''}>Accountant / Bursar portal</option><option value='ict_officer' {'selected' if user['role']=='ict_officer' else ''}>ICT / Systems Officer portal</option><option value='support_staff' {'selected' if user['role']=='support_staff' else ''}>Support Staff portal</option><option value='registrar' {'selected' if user['role']=='registrar' else ''}>Registrar portal</option></select></label>
+<label class='edit-user-designation'>Designation<select name='teacher_designation' class='field'>{''.join(f"<option value='{escape(x,quote=True)}' {'selected' if current_designation==x else ''}>{escape(x)}</option>" for x in STAFF_DESIGNATION_OPTIONS)}</select></label><label>Account portal<select name='role' class='field'><option value='teacher' {'selected' if user['role']=='teacher' else ''}>Teacher portal</option><option value='parent' {'selected' if user['role']=='parent' else ''}>Parent portal</option><option value='student' {'selected' if user['role']=='student' else ''}>Student portal</option><option value='accountant' {'selected' if user['role']=='accountant' else ''}>Accountant / Bursar portal</option><option value='ict_officer' {'selected' if user['role']=='ict_officer' else ''}>ICT / Systems Officer portal</option><option value='support_staff' {'selected' if user['role']=='support_staff' else ''}>Support Staff portal</option><option value='hr_officer' {'selected' if user['role']=='hr_officer' else ''}>HR Officer portal</option><option value='registrar' {'selected' if user['role']=='registrar' else ''}>Registrar portal</option></select></label>
 <select name='teacher_id' class='field'><option value=''>Link teacher (optional)</option>{topts}</select><select name='class_id' class='field'><option value=''>Link class (for Class Teacher)</option>{classopts}</select><select name='student_id' class='field'><option value=''>Link student (optional)</option>{sopts}</select>
 <div class='edit-user-actions'><a href='/app/users' class='edit-cancel'>Cancel</a><button class='edit-save' type='submit'>💾 Save Changes</button></div></form>
 <div class='edit-delete-zone'><div><strong>Delete this account</strong><div class='edit-note'>This permanently removes the user's sign-in account.</div></div>{delete_control}</div>
@@ -15119,7 +15124,7 @@ def users_edit(request: Request, uid: int, full_name:str=Form(...), email:str=Fo
     if not sid:return RedirectResponse("/",303)
     if not _require_permission(request, sid, "users.manage"):
         return HTMLResponse("You do not have permission to manage users.",403)
-    allowed={"teacher","parent","student","accountant","registrar","ict_officer","support_staff"}
+    allowed={"teacher","parent","student","accountant","registrar","ict_officer","support_staff","hr_officer"}
     con=_db();cur=con.cursor()
     user=cur.execute("SELECT * FROM users WHERE id=? AND school_id=?",(uid,sid)).fetchone()
     if not user: con.close(); return HTMLResponse("User account not found. <a href='/app/users'>Back</a>",404)
@@ -15137,9 +15142,9 @@ def users_edit(request: Request, uid: int, full_name:str=Form(...), email:str=Fo
     if designation_value not in STAFF_DESIGNATION_OPTIONS: con.close(); return HTMLResponse("Invalid designation. Please choose one of the six standard staff designations.",400)
     if tid and not cur.execute("SELECT id FROM teachers WHERE id=? AND school_id=?",(tid,sid)).fetchone(): con.close(); return HTMLResponse("Selected teacher does not belong to this school. <a href='/app/users'>Back</a>",400)
     if stid and not cur.execute("SELECT id FROM students WHERE id=? AND school_id=?",(stid,sid)).fetchone(): con.close(); return HTMLResponse("Selected student does not belong to this school. <a href='/app/users'>Back</a>",400)
-    if role in ("teacher","accountant","ict_officer","support_staff") and not tid: con.close(); return HTMLResponse("Teacher accounts must be linked to a teacher profile. <a href='/app/users'>Back</a>",400)
+    if role in ("teacher","accountant","ict_officer","support_staff","hr_officer") and not tid: con.close(); return HTMLResponse("Teacher accounts must be linked to a teacher profile. <a href='/app/users'>Back</a>",400)
     if role in ("student","parent") and not stid: con.close(); return HTMLResponse("Student and parent accounts must be linked to a student profile. <a href='/app/users'>Back</a>",400)
-    if role not in ("teacher","student","parent","accountant","ict_officer","support_staff") and (tid or stid): con.close(); return HTMLResponse("This role cannot be linked to a teacher or student profile. <a href='/app/users'>Back</a>",400)
+    if role not in ("teacher","student","parent","accountant","ict_officer","support_staff","hr_officer") and (tid or stid): con.close(); return HTMLResponse("This role cannot be linked to a teacher or student profile. <a href='/app/users'>Back</a>",400)
     from app.main import hash_password
     if password and len(password)<8: con.close(); return HTMLResponse("Password must be at least 8 characters. <a href='/app/users'>Back</a>",400)
     if password and password != password_confirm: con.close(); return HTMLResponse("New password and confirmation do not match. <a href='/app/users'>Back</a>",400)
@@ -15251,7 +15256,7 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
     if not _require_permission(request, sid, "users.manage"):
         return HTMLResponse("You do not have permission to manage users.", 403)
     email=(email or "").strip()
-    allowed={"school_admin","teacher","parent","student","accountant","registrar","ict_officer","support_staff"}
+    allowed={"school_admin","teacher","parent","student","accountant","registrar","ict_officer","support_staff","hr_officer"}
     if role not in allowed:return HTMLResponse("Invalid role. <a href='/app/users'>Back</a>",400)
     # School Admin accounts are created only by the Super Admin, not from the school-level User Management page.
     if role=="school_admin":
@@ -15272,11 +15277,11 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
             return HTMLResponse("Selected teacher does not belong to this school. <a href='/app/users'>Back</a>",400)
         if stid and not cur.execute("SELECT id FROM students WHERE id=? AND school_id=?",(stid,sid)).fetchone():
             return HTMLResponse("Selected student does not belong to a student record in this school. <a href='/app/users'>Back</a>",400)
-        if role in ("teacher","registrar","accountant","ict_officer","support_staff") and not tid:
+        if role in ("teacher","registrar","accountant","ict_officer","support_staff","hr_officer") and not tid:
             return HTMLResponse("Teacher accounts must be linked to a teacher profile selected from Teachers Records.",400)
         if role in ("student","parent") and not stid:
             return HTMLResponse("Student and parent accounts must be linked to a student profile. <a href='/app/users'>Back</a>",400)
-        if role not in ("teacher","registrar","student","parent","accountant","ict_officer","support_staff") and (tid or stid):
+        if role not in ("teacher","registrar","student","parent","accountant","ict_officer","support_staff","hr_officer") and (tid or stid):
             return HTMLResponse("This role cannot be linked to a teacher or student profile. <a href='/app/users'>Back</a>",400)
 
         if role == "parent" and stid:
@@ -15287,7 +15292,7 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
             student_profile=cur.execute("SELECT name FROM students WHERE id=? AND school_id=?",(stid,sid)).fetchone()
             if student_profile:
                 full_name=str(student_profile["name"] or "").strip()
-        if role in ("teacher","registrar","accountant","ict_officer","support_staff") and tid:
+        if role in ("teacher","registrar","accountant","ict_officer","support_staff","hr_officer") and tid:
             designation_value=str(teacher_designation or "").strip()
             if designation_value and designation_value not in STAFF_DESIGNATION_OPTIONS:
                 return HTMLResponse("Invalid staff designation. Please choose a designation from the list.",400)
@@ -16384,7 +16389,7 @@ def roles_page(request: Request):
         FROM user_permissions p JOIN users u ON u.id=p.user_id AND u.school_id=p.school_id
         WHERE p.school_id=? ORDER BY u.role,u.full_name,p.permission""",(sid,)).fetchall()
     con.close()
-    role_labels={"school_admin":"School Administrator","registrar":"Registrar","teacher":"Teacher","class_teacher":"Class Teacher","parent":"Parent","student":"Student","accountant":"Accountant / Bursar","ict_officer":"ICT / Systems Officer","support_staff":"Support Staff"}
+    role_labels={"school_admin":"School Administrator","registrar":"Registrar","teacher":"Teacher","class_teacher":"Class Teacher","parent":"Parent","student":"Student","accountant":"Accountant / Bursar","ict_officer":"ICT / Systems Officer","support_staff":"Support Staff","hr_officer":"HR Officer"}
     portal_catalog={
         "teacher":[
             ("Workspace","Overview","teacher_portal.overview","Teacher home and school workspace summary"),
@@ -16419,6 +16424,10 @@ def roles_page(request: Request):
         "support_staff":[
             ("Support workspace","Portal Access","support_staff_portal.view","Open the shared Support Staff workspace"),
         ],
+        "hr_officer":[
+            ("Human Resources","Entire HR Portal","hr_portal.view","Enable or block the dedicated HR Officer portal"),
+            ("Human Resources","HR Operations","staff.view","Access staff records, leave, attendance, payroll, appraisals and HR reports"),
+        ],
         "student":[
             ("Shared learner workspace","Academics","parent_portal.academics","View examination results, marks and grades"),
             ("Shared learner workspace","Attendance","parent_portal.attendance","View learner attendance"),
@@ -16444,7 +16453,7 @@ def roles_page(request: Request):
     for rule in rows:
         role_rule_state.setdefault((str(rule["role"]),str(rule["permission"])),bool(rule["enabled"]))
     role_matrix=[]
-    for matrix_role in ("teacher","parent","student","accountant","ict_officer","support_staff"):
+    for matrix_role in ("teacher","parent","student","accountant","ict_officer","support_staff","hr_officer"):
         portal_role=matrix_role
         group_markup=[]
         role_features=portal_catalog.get(portal_role,[])
@@ -16464,13 +16473,13 @@ def roles_page(request: Request):
                      portal_role,escape(feature),next_value,action_label)
                 )
             group_markup.append("<section class='rp-matrix-group'><h3>%s</h3>%s</section>"%(escape(group_name),"".join(feature_rows)))
-        portal_key={"teacher":"teacher_portal.view","parent":"parent_portal.view","student":"parent_portal.view","accountant":"accountant_portal.view","ict_officer":"ict_portal.view","support_staff":"support_staff_portal.view"}[matrix_role]
+        portal_key={"teacher":"teacher_portal.view","parent":"parent_portal.view","student":"parent_portal.view","accountant":"accountant_portal.view","ict_officer":"ict_portal.view","support_staff":"support_staff_portal.view","hr_officer":"hr_portal.view"}[matrix_role]
         portal_enabled=role_rule_state.get((portal_role,portal_key),True)
         portal_toggle_html=(
             "<div class='rp-matrix-row rp-portal-toggle'><div class='rp-matrix-copy'><strong>Entire portal access</strong><small>Block or restore access to this whole portal</small></div><span class='rp-status %s'>%s</span><form method='post' action='/app/roles/add'><input type='hidden' name='role' value='%s'><input type='hidden' name='permission' value='%s'><input type='hidden' name='enabled' value='%s'><button class='rp-btn rp-btn-light' type='submit'>%s</button></form></div>" %
             ("is-on" if portal_enabled else "is-off","Allowed" if portal_enabled else "Blocked",portal_role,portal_key,0 if portal_enabled else 1,"Disable portal" if portal_enabled else "Enable portal")
         )
-        role_label={"teacher":"Teacher Portal","parent":"Parent Portal","student":"Student Access (Shared Parent Portal)","accountant":"Accountant / Bursar Portal","ict_officer":"ICT / Systems Officer Portal","support_staff":"Support Staff Portal"}[matrix_role]
+        role_label={"teacher":"Teacher Portal","parent":"Parent Portal","student":"Student Access (Shared Parent Portal)","accountant":"Accountant / Bursar Portal","ict_officer":"ICT / Systems Officer Portal","support_staff":"Support Staff Portal","hr_officer":"HR Officer Portal"}[matrix_role]
         role_note="Students use the existing Parent Portal workspace with learner-facing access." if matrix_role=="student" else ""
         if matrix_role in ("ict_officer","support_staff"):
             group_markup=["<section class='rp-matrix-group'><p class='rp-feature-note'>This role is restricted to its dedicated staff portal landing page. No school administration permissions are granted by default.</p></section>"]
@@ -16502,7 +16511,7 @@ def roles_page(request: Request):
         selected_role=str(selected_account["role"] or "")
         catalog_role="teacher" if selected_role=="class_teacher" else selected_role
         selected_features=portal_catalog.get(catalog_role,[])
-        portal_permission={"teacher":"teacher_portal.view","parent":"parent_portal.view","student":"parent_portal.view","accountant":"accountant_portal.view","ict_officer":"ict_portal.view","support_staff":"support_staff_portal.view"}.get(catalog_role)
+        portal_permission={"teacher":"teacher_portal.view","parent":"parent_portal.view","student":"parent_portal.view","accountant":"accountant_portal.view","ict_officer":"ict_portal.view","support_staff":"support_staff_portal.view","hr_officer":"hr_portal.view"}.get(catalog_role)
         if portal_permission:
             portal_default=role_rule_state.get((catalog_role,portal_permission),True)
             portal_override=selected_override_map.get(portal_permission)
@@ -16513,7 +16522,7 @@ def roles_page(request: Request):
             portal_status="Enabled" if portal_effective else "Disabled"
             portal_status_class="is-on" if portal_effective else "is-off"
             portal_form=("<form method='post' action='/app/roles/user-override' class='rp-inline-control'><input type='hidden' name='user_id' value='%s'><input type='hidden' name='permission' value='%s'><input type='hidden' name='enabled' value='%s'><input type='hidden' name='return_to' value='/app/roles?account_id=%s'><button class='rp-btn rp-btn-light' type='submit'>%s</button></form>"%(selected_user_id,portal_permission,portal_action,selected_user_id,portal_action_label))
-            portal_title={"teacher":"Teacher portal access","parent":"Parent portal access","student":"Shared Parent & Student portal access","accountant":"Accountant / Bursar portal access","ict_officer":"ICT / Systems Officer portal access","support_staff":"Support Staff portal access"}.get(catalog_role,"Portal access")
+            portal_title={"teacher":"Teacher portal access","parent":"Parent portal access","student":"Shared Parent & Student portal access","accountant":"Accountant / Bursar portal access","ict_officer":"ICT / Systems Officer portal access","support_staff":"Support Staff portal access","hr_officer":"HR Officer portal access"}.get(catalog_role,"Portal access")
             portal_markup="<div class='rp-account-portal'><div><span class='rp-mini-label'>WHOLE PORTAL</span><strong>%s</strong><small>%s</small></div><span class='rp-status %s'>%s</span>%s</div>"%(portal_title,portal_source,portal_status_class,portal_status,portal_form)
         else:
             portal_markup="<div class='rp-account-empty'>No separate portal access switch is configured for this account role.</div>"
@@ -16737,7 +16746,7 @@ def roles_add(request: Request,role:str=Form(...),permission:str=Form(...),enabl
     if not sid:return RedirectResponse("/",303)
     if not _require_permission(request, sid, "settings.manage"):
         return HTMLResponse("You do not have permission to manage roles and permissions.", 403)
-    allowed_roles={"school_admin","teacher","parent","student","accountant","registrar"}
+    allowed_roles={"school_admin","teacher","parent","student","accountant","registrar","ict_officer","support_staff","hr_officer"}
     allowed_permissions={"students.view","students.create","students.edit","classes.view","classes.create","subjects.view","subjects.create","exams.view","exams.create","marks.view","marks.edit","attendance.view","attendance.edit","fees.view","fees.edit","finance.view","finance.edit","reports.view","reports.edit","staff.view","staff.create","staff.edit","communications.view","communications.edit","settings.view","settings.edit","audit.view","users.manage","class_teacher.view","class_teacher.edit","settings.manage","teacher_portal.view","teacher_portal.overview","teacher_portal.classes","teacher_portal.subjects","teacher_portal.submission","teacher_portal.class_monitoring","teacher_portal.performance","class_teacher.view","parent_portal.view","parent_portal.overview","parent_portal.academics","parent_portal.attendance","parent_portal.fees","parent_portal.notices","parent_portal.message","parent_portal.contact","student_portal.view","accountant_portal.view","accountant_portal.overview","accountant_portal.expense_create","accountant_portal.expenses","accountant_portal.vouchers","accountant_portal.lpos","accountant_portal.cashbook"}
     role_v=role.strip(); perm_v=permission.strip(); enabled_v=1 if int(enabled) else 0
     if role_v not in allowed_roles or perm_v not in allowed_permissions:
@@ -16757,7 +16766,7 @@ def roles_edit(request: Request, permission_id: int, role: str=Form(...), permis
     if not sid:return RedirectResponse("/",303)
     if not _require_permission(request, sid, "settings.manage"):
         return HTMLResponse("You do not have permission to manage roles and permissions.",403)
-    allowed_roles={"school_admin","teacher","parent","student","accountant","registrar"}
+    allowed_roles={"school_admin","teacher","parent","student","accountant","registrar","ict_officer","support_staff","hr_officer"}
     allowed_permissions={"students.view","students.create","students.edit","classes.view","classes.create","subjects.view","subjects.create","exams.view","exams.create","marks.view","marks.edit","attendance.view","attendance.edit","fees.view","fees.edit","finance.view","finance.edit","reports.view","reports.edit","staff.view","staff.create","staff.edit","communications.view","communications.edit","settings.view","settings.edit","audit.view","users.manage","class_teacher.view","class_teacher.edit","settings.manage","teacher_portal.view","teacher_portal.overview","teacher_portal.classes","teacher_portal.subjects","teacher_portal.submission","teacher_portal.class_monitoring","teacher_portal.performance","class_teacher.view","parent_portal.view","parent_portal.overview","parent_portal.academics","parent_portal.attendance","parent_portal.fees","parent_portal.notices","parent_portal.message","parent_portal.contact","student_portal.view","accountant_portal.view","accountant_portal.overview","accountant_portal.expense_create","accountant_portal.expenses","accountant_portal.vouchers","accountant_portal.lpos","accountant_portal.cashbook"}
     role_v=role.strip();perm_v=permission.strip();enabled_v=1 if int(enabled) else 0
     if role_v not in allowed_roles or perm_v not in allowed_permissions:
