@@ -1548,7 +1548,7 @@ document.addEventListener('submit',function(event){{
   var busy=false;
   var pageCache=new Map();
   var pagePending=new Map();
-  var maxCachedPages=14;
+  var maxCachedPages=22;
   function cachePage(url,html){{
     if(pageCache.has(url))pageCache.delete(url);
     pageCache.set(url,html);
@@ -1604,9 +1604,9 @@ document.addEventListener('submit',function(event){{
     document.querySelectorAll('.tt-global-tabs a, .main nav a[href], .main a[role="tab"][href], .main a[class*="tab"][href]').forEach(add);
     document.querySelectorAll('aside.side details.nav-group[open] a.nav-sub, aside.side a.nav').forEach(add);
     links.sort(function(a,b){{return a.priority-b.priority;}});
-    var queue=links.slice(0,10),index=0,active=0;
+    var queue=links.slice(0,20),index=0,active=0;
     function pump(){{
-      while(active<2&&index<queue.length){{
+      while(active<3&&index<queue.length){{
         var item=queue[index++];active++;
         warmPage(item.href).finally(function(){{active--;pump();}});
       }}
@@ -1737,7 +1737,7 @@ document.addEventListener('submit',function(event){{
   document.addEventListener('click',function(event){{
     if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     var link=event.target&&event.target.closest?event.target.closest(
-      'aside.side a.nav, aside.side a.nav-sub, .tt-global-tabs a, .main nav a[href], .main a[role="tab"][href], .main a.tab, .main a.tab-link, .main a.subtab, .main a.sub-tab, .main a[class*="tab"][href]'
+      '.app a[href]'
     ):null;
     if(!link||!isEligible(link))return;
     var target=new URL(link.href,location.href);
@@ -1747,7 +1747,7 @@ document.addEventListener('submit',function(event){{
     loadPage(target.href,true);
   }},true);
   document.addEventListener('pointerover',function(event){{
-    var link=event.target&&event.target.closest?event.target.closest('aside.side a.nav, aside.side a.nav-sub, .tt-global-tabs a, .main nav a[href], .main a[role="tab"][href], .main a[class*="tab"][href]'):null;
+    var link=event.target&&event.target.closest?event.target.closest('.app a[href]'):null;
     if(link&&isEligible(link))warmPage(link.href);
   }},{{capture:true,passive:true}});
   document.addEventListener('focusin',function(event){{
@@ -1759,8 +1759,8 @@ document.addEventListener('submit',function(event){{
     if(link&&isEligible(link))warmPage(link.href);
   }},{{capture:true,passive:true}});
   scheduleWarm();
-  window.__daviAjaxPopstateHandler=function(){{
-    if(/^\\/(app|schools|account)(\\/|$)/.test(location.pathname)){{
+  window.__daviDashboardLoadPage=function(url,addHistory){{return loadPage(url,!!addHistory);}};\n  window.__daviAjaxPopstateHandler=function(){{
+    if(/^\\/(app|super|schools|portal|teacher|student|parent|dashboard|account)(\\/|$)/.test(location.pathname)){{
       loadPage(location.href,false);
     }}else{{
       location.reload();
