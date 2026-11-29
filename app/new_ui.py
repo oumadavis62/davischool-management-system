@@ -8195,7 +8195,8 @@ def app_home(request: Request):
             except Exception:
                 health_checks.append(("Subjects",False,"Subject records could not be checked."))
                 health_attention.append("Subject records could not be checked.")
-            for table,label in (("marks","Marks"),("attendance","Attendance"),("fee_payments","Fees & finance")):
+            health_tables=(("marks","Marks"),("attendance","Attendance")) if role=="registrar" else (("marks","Marks"),("attendance","Attendance"),("fee_payments","Fees & finance"))
+            for table,label in health_tables:
                 try:
                     count=int(cur.execute(f"SELECT COUNT(*) c FROM {table} WHERE school_id=?",(school_id,)).fetchone()["c"] or 0)
                     health_checks.append((label,True,f"{count} records available."))
@@ -8215,12 +8216,55 @@ def app_home(request: Request):
             attendance_bars="".join(f"<div class='pulse-bar-col'><b>{int(r['present_count'] or 0)}</b><div class='pulse-bar-track'><i style='height:{int(r['present_count'] or 0)/attendance_max*100:.1f}%'></i></div><span>{escape(str(r['date'] or '')[-5:])}</span></div>" for r in reversed(attendance_days)) or "<div class='dashboard-empty'>Attendance records will appear here.</div>"
             attendance_total=sum(int(r["total_count"] or 0) for r in attendance_days); attendance_present=sum(int(r["present_count"] or 0) for r in attendance_days)
             attendance_rate=round(attendance_present/attendance_total*100) if attendance_total else 0
-            finance_months=[]
-            try:
-                finance_months=cur.execute("""SELECT substr(date,1,7) month_key,COALESCE(SUM(amount),0) amount_total FROM fee_payments WHERE school_id=? AND date IS NOT NULL AND trim(date)<>'' GROUP BY substr(date,1,7) ORDER BY month_key DESC LIMIT 6""",(school_id,)).fetchall()
-            except Exception: finance_months=[]
-            finance_max=max([float(r["amount_total"] or 0) for r in finance_months] or [1])
-            finance_bars="".join(f"<div class='finance-bar-col'><b>{float(r['amount_total'] or 0):,.0f}</b><div class='finance-bar-track'><i style='height:{float(r['amount_total'] or 0)/finance_max*100:.1f}%'></i></div><span>{escape(str(r['month_key'] or '')[-2:])}</span></div>" for r in reversed(finance_months)) or "<div class='dashboard-empty'>No fee payment history is available.</div>"
+            finance_bars=""
+            registrar_admissions_widget=""
+            if role=="registrar":
+                # Keep the Registrar overview fee-blind: never query fee_payments
+                # or display financial totals/charts in this role's dashboard.
+                application_count=0
+                pending_application_count=0
+                try:
+                    application_cols={str(r[1]).lower() for r in cur.execute("PRAGMA table_info(admission_applications)").fetchall()}
+                    if application_cols:
+                        application_count=int(cur.execute("SELECT COUNT(*) c FROM admission_applications WHERE school_id=?",(school_id,)).fetchone()["c"] or 0)
+                        status_col=next((name for name in ("status","application_status","review_status") if name in application_cols),None)
+                        if status_col:
+                            pending_application_count=int(cur.execute(
+                                f"SELECT COUNT(*) c FROM admission_applications WHERE school_id=? AND lower(trim(coalesce({status_col},''))) IN ('pending','submitted','under review','under_review')",
+                                (school_id,)
+                            ).fetchone()["c"] or 0)
+                except Exception:
+                    application_count=pending_application_count=0
+                recent_admissions=[]
+                try:
+                    recent_admissions=cur.execute(
+                        "SELECT name,admission_no FROM students WHERE school_id=? ORDER BY id DESC LIMIT 4",
+                        (school_id,)
+                    ).fetchall()
+                except Exception:
+                    recent_admissions=[]
+                recent_admissions_html="".join(
+                    f"<div class='registrar-admission-row'><b>{escape(str(r['name'] or 'Student'))}</b><span>{escape(str(r['admission_no'] or ''))}</span></div>"
+                    for r in recent_admissions
+                ) or "<div class='dashboard-empty'>Recent admissions will appear here.</div>"
+                registrar_admissions_widget=f"""
+                <section class='dashboard-widget registrar-admissions-widget'>
+                  <div class='dashboard-widget-heading'><div><h2>Admissions &amp; Enrolment</h2><p>Student admission activity and registration</p></div><span class='dashboard-widget-mark'>▣</span></div>
+                  <div class='registrar-admissions-kpis'>
+                    <div><small>Applications</small><strong>{application_count:,}</strong></div>
+                    <div><small>Pending</small><strong>{pending_application_count:,}</strong></div>
+                    <div><small>Enrolled Students</small><strong>{int(s):,}</strong></div>
+                  </div>
+                  <div class='registrar-admissions-recent'><b>Recent Admissions</b>{recent_admissions_html}</div>
+                  <a class='registrar-admissions-link' href='/app/admissions'>Open Admissions &amp; Enrolment</a>
+                </section>"""
+            else:
+                finance_months=[]
+                try:
+                    finance_months=cur.execute("""SELECT substr(date,1,7) month_key,COALESCE(SUM(amount),0) amount_total FROM fee_payments WHERE school_id=? AND date IS NOT NULL AND trim(date)<>'' GROUP BY substr(date,1,7) ORDER BY month_key DESC LIMIT 6""",(school_id,)).fetchall()
+                except Exception: finance_months=[]
+                finance_max=max([float(r["amount_total"] or 0) for r in finance_months] or [1])
+                finance_bars="".join(f"<div class='finance-bar-col'><b>{float(r['amount_total'] or 0):,.0f}</b><div class='finance-bar-track'><i style='height:{float(r['amount_total'] or 0)/finance_max*100:.1f}%'></i></div><span>{escape(str(r['month_key'] or '')[-2:])}</span></div>" for r in reversed(finance_months)) or "<div class='dashboard-empty'>No fee payment history is available.</div>"
             dashboard_notices=[]
             try: dashboard_notices=cur.execute("SELECT title,message,created_at FROM announcements WHERE school_id=? ORDER BY id DESC LIMIT 5",(school_id,)).fetchall()
             except Exception: dashboard_notices=[]
@@ -8321,7 +8365,7 @@ def app_home(request: Request):
       <section class='dashboard-widget calendar-widget'><div class='dashboard-widget-heading'><div><h2>Academic Calendar</h2><p>Examinations on record</p></div><span class='dashboard-widget-mark'>▦</span></div><div class='calendar-list'>{calendar_html}</div></section>
     </div>
     <div class='dashboard-overview-row overview-row-finance'>
-      <section class='dashboard-widget finance-widget'><div class='dashboard-widget-heading'><div><h2>Fee Collections</h2><p>Recorded payments by month</p></div><span class='dashboard-widget-tag'>KES</span></div><div class='finance-chart'>{finance_bars}</div></section>
+      {registrar_admissions_widget if role=="registrar" else "<section class='dashboard-widget finance-widget'><div class='dashboard-widget-heading'><div><h2>Fee Collections</h2><p>Recorded payments by month</p></div><span class='dashboard-widget-tag'>KES</span></div><div class='finance-chart'>"+finance_bars+"</div></section>"}
       <section class='dashboard-widget performance-mini'><div class='dashboard-widget-heading'><div><h2>Academic Performance</h2><p>Latest examination performance</p></div><span class='dashboard-widget-tag'>LATEST EXAM</span></div><div class='performance-ring'><strong>{latest_exam_mean_label}</strong><span>school mean</span></div><small>Based on recorded marks in the latest examination</small></section>
     </div>
     <div class='dashboard-overview-row overview-row-communications'>
@@ -8347,7 +8391,7 @@ def app_home(request: Request):
 </div>
 <style>
 .overview-school-heading{{text-align:center;margin-bottom:2px}}
-.overview-home .action,.overview-home .tile{{background:#fff;border-color:#e2ebe3;color:#1f3b2a}}
+.registrar-admissions-widget{display:flex;flex-direction:column;gap:12px}.registrar-admissions-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.registrar-admissions-kpis>div{background:#f2f7f1;border:1px solid #e1ebe0;border-radius:10px;padding:10px;min-width:0}.registrar-admissions-kpis small{display:block;color:#647568;font-size:10px;font-weight:800}.registrar-admissions-kpis strong{display:block;color:#174b2b;font-size:22px;font-weight:900;margin-top:4px}.registrar-admissions-recent{display:flex;flex-direction:column;gap:7px}.registrar-admissions-recent>b{font-size:11px;color:#526b58}.registrar-admission-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #edf2ed;font-size:11px}.registrar-admission-row span{color:#647568;white-space:nowrap}.registrar-admissions-link{align-self:flex-start;color:#176B3A;font-size:11px;font-weight:900;text-decoration:none}.registrar-admissions-link:hover{text-decoration:underline}@media(max-width:600px){.registrar-admissions-kpis{gap:5px}.registrar-admissions-kpis>div{padding:8px}.registrar-admissions-kpis strong{font-size:18px}}\n.overview-home .action,.overview-home .tile{{background:#fff;border-color:#e2ebe3;color:#1f3b2a}}
 .overview-home .action:hover,.overview-home .action:focus-visible,.overview-home .tile:hover,.overview-home .tile:focus-visible{{background:#176B3A!important;color:#fff!important;border-color:#176B3A!important;box-shadow:0 6px 16px #176B3A33;transform:translateY(-1px)}}.overview-school-heading h1{{margin-bottom:6px}}.overview-school-heading .muted{{margin:0}}.gender-chart-card{{min-width:0;overflow:hidden}}
 .gender-chart-total{{font-size:12px;color:#64748b;margin:3px 0 5px;font-weight:700}}
 .gender-donut-layout{{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:0;min-width:0}}
