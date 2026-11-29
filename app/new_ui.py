@@ -21339,6 +21339,7 @@ def _admission_ui_enhancements():
             let previous=0;pages.forEach(p=>{if(p-previous>1){const dots=document.createElement('span');dots.textContent='…';pageControls.appendChild(dots);}addPageButton(String(p),p,p===currentPage);previous=p;});
           }
           addPageButton('Next →',currentPage+1,currentPage===pageCount);
+          updateSelectionUI();
         };
         applyFilter=()=>{
           const query=search.value.trim().toLocaleLowerCase(),source=bar.querySelector('.adm-source-filter')?.value||'';
