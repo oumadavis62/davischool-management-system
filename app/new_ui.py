@@ -21314,20 +21314,43 @@ def _admission_ui_enhancements():
         }
         table.parentElement.parentElement.insertBefore(bar,table.parentElement);
         const search=bar.querySelector('input'),count=bar.querySelector('.adm-filter-count');
+        const allRows=[...table.querySelectorAll('tbody tr')].filter(r=>r.cells.length>1&&!r.querySelector('.empty-cell'));
+        const pageSize=50;let currentPage=1,filteredRows=[];
+        const pager=document.createElement('div');pager.className='admission-pager';
+        pager.innerHTML="<span class='adm-page-summary'></span><div class='adm-page-controls'></div>";
+        table.parentElement.parentElement.appendChild(pager);
+        const pageSummary=pager.querySelector('.adm-page-summary'),pageControls=pager.querySelector('.adm-page-controls');
+        const renderPage=()=>{
+          const pageCount=Math.max(1,Math.ceil(filteredRows.length/pageSize));
+          currentPage=Math.min(Math.max(1,currentPage),pageCount);
+          const start=(currentPage-1)*pageSize,shown=new Set(filteredRows.slice(start,start+pageSize));
+          allRows.forEach(row=>{row.hidden=!shown.has(row);});
+          pageSummary.textContent='Showing '+(filteredRows.length?start+1:0)+'–'+Math.min(start+pageSize,filteredRows.length)+' of '+filteredRows.length+' matching students · Page '+currentPage+' of '+pageCount;
+          pageControls.replaceChildren();
+          const addPageButton=(label,target,disabled)=>{
+            const button=document.createElement('button');button.type='button';button.className='action';button.textContent=label;button.disabled=disabled;
+            button.addEventListener('click',()=>{currentPage=target;renderPage();});
+            pageControls.appendChild(button);
+          };
+          addPageButton('← Previous',currentPage-1,currentPage===1);
+          if(pageCount<=7){for(let p=1;p<=pageCount;p++)addPageButton(String(p),p,p===currentPage);}
+          else{
+            const pages=[1,currentPage-1,currentPage,currentPage+1,pageCount].filter((p,i,a)=>p>=1&&p<=pageCount&&a.indexOf(p)===i).sort((a,b)=>a-b);
+            let previous=0;pages.forEach(p=>{if(p-previous>1){const dots=document.createElement('span');dots.textContent='…';pageControls.appendChild(dots);}addPageButton(String(p),p,p===currentPage);previous=p;});
+          }
+          addPageButton('Next →',currentPage+1,currentPage===pageCount);
+        };
         applyFilter=()=>{
-          const query=search.value.trim().toLowerCase(),source=bar.querySelector('.adm-source-filter')?.value||'';
-          let visible=0;
-          table.querySelectorAll('tbody tr').forEach(row=>{
-            const cells=row.cells;
-            const text=(row.textContent||'').toLowerCase();
+          const query=search.value.trim().toLocaleLowerCase(),source=bar.querySelector('.adm-source-filter')?.value||'';
+          filteredRows=allRows.filter(row=>{
+            const cells=row.cells,text=(row.textContent||'').toLocaleLowerCase();
             const status=(cells[6]?.textContent||'').trim(),klass=(cells[4]?.textContent||'').trim(),stream=(cells[5]?.textContent||'').trim();
             const letterBox=row.querySelector('.admission-letter-select');
-            const isDirect=letterBox ? letterBox.value.startsWith('-') : (cells[0]?.textContent||'').trim()==='Not ready';
+            const isDirect=letterBox ? letterBox.value.startsWith('-') : false;
             const sourceMatch=!source||(source==='students_list'?isDirect:!isDirect);
-            const matches=(!query||text.includes(query))&&sourceMatch&&(!filterState.status||status===filterState.status)&&(!filterState.klass||klass===filterState.klass)&&(!filterState.stream||stream===filterState.stream);
-            row.hidden=!matches;if(matches)visible++;
+            return (!query||text.includes(query))&&sourceMatch&&(!filterState.status||status===filterState.status)&&(!filterState.klass||klass===filterState.klass)&&(!filterState.stream||stream===filterState.stream);
           });
-          count.textContent=visible+' record(s)';
+          currentPage=1;count.textContent=filteredRows.length+' record(s)';renderPage();
         };
         bar.querySelector('.adm-advanced-trigger').addEventListener('click',e=>{e.preventDefault();openFilter();});
         search.addEventListener('input',applyFilter);
@@ -22053,33 +22076,15 @@ def admission_letters_page(request: Request):
               )
             ORDER BY s.id DESC""",(sid,)).fetchall()
         rows = list(application_rows) + list(direct_rows)
-        # Keep the newest enrolled learners visible first. Sorting alphabetically
-        # pushed recently admitted learners deep into later pages, making them
-        # appear to be missing from Admission Letters. Use the linked student ID
-        # for both admission-workflow and direct Students List records.
-        rows.sort(
-            key=lambda row: int(row["enrolled_student_id"] or abs(int(row["id"] or 0))),
-            reverse=True
-        )
-        total_rows = len(rows)
-        # Match the Students List page size for consistent browsing.
-        page_size = 50
-        try:
-            page_num = max(1, int(request.query_params.get("page") or "1"))
-        except (TypeError, ValueError):
-            page_num = 1
-        page_count = max(1, (total_rows + page_size - 1) // page_size)
-        page_num = min(page_num, page_count)
-        offset = (page_num - 1) * page_size
-        page_rows = rows[offset:offset + page_size]
-        pager_html = (
-            f"<div class='admission-pager'><span>Showing {offset + 1 if total_rows else 0}–"
-            f"{min(offset + len(page_rows), total_rows)} of {total_rows} students · "
-            f"Page {page_num} of {page_count}</span><div>"
-            + (f"<a class='action' href='/app/admission-letters?page={page_num - 1}'>← Previous</a>" if page_num > 1 else "")
-            + (f"<a class='action' href='/app/admission-letters?page={page_num + 1}'>Next →</a>" if page_num < page_count else "")
-            + "</div></div>"
-        )
+        # Keep the complete eligible register available to global search, filters
+        # and export. The browser paginates this complete alphabetized result set.
+        rows.sort(key=lambda row: (
+            str(row["applicant_name"] or "").strip().casefold(),
+            str(row["admission_no"] or "").strip().casefold(),
+            int(row["enrolled_student_id"] or 0)
+        ))
+        page_rows = rows
+        pager_html = ""
         con.commit()
     finally:
         con.close()
