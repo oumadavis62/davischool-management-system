@@ -3017,6 +3017,27 @@ def student_edit(request: Request,student_id:int,admission_no:str=Form(...),name
             con.close();return HTMLResponse("Invalid class.",400)
         class_stream = str(class_row["stream"] or "").strip()
     old_class=st["class_id"];new_status=status.strip().lower() if status.strip().lower() in ("active","inactive","graduated","transferred") else "active"
+    # Clearing both guardian fields revokes the linked parent login but preserves the learner.
+    if not parent_name.strip() and not parent_phone.strip() and (str(st["parent_name"] or "").strip() or str(st["parent_phone"] or "").strip()):
+        parent_user_ids=set()
+        try:
+            link_cols={str(r["name"]).lower() for r in cur.execute("PRAGMA table_info(parent_student_links)").fetchall()}
+            if {"school_id","student_id","user_id"}.issubset(link_cols):
+                parent_user_ids.update(int(r["user_id"]) for r in cur.execute("SELECT user_id FROM parent_student_links WHERE school_id=? AND student_id=?",(sid,student_id)).fetchall() if r["user_id"] is not None)
+        except Exception:
+            pass
+        try:
+            user_cols={str(r["name"]).lower() for r in cur.execute("PRAGMA table_info(users)").fetchall()}
+            if {"id","school_id","role","student_id"}.issubset(user_cols):
+                parent_user_ids.update(int(r["id"]) for r in cur.execute("SELECT id FROM users WHERE school_id=? AND lower(role)='parent' AND student_id=?",(sid,student_id)).fetchall())
+        except Exception:
+            pass
+        for parent_uid in parent_user_ids:
+            try: cur.execute("DELETE FROM parent_student_links WHERE school_id=? AND user_id=?",(sid,parent_uid))
+            except Exception: pass
+            try: cur.execute("DELETE FROM parent_access_credentials WHERE school_id=? AND user_id=?",(sid,parent_uid))
+            except Exception: pass
+            cur.execute("DELETE FROM users WHERE id=? AND school_id=? AND lower(role)='parent'",(parent_uid,sid))
     cur.execute("UPDATE students SET admission_no=?,assessment_no=?,name=?,class_id=?,gender=?,parent_name=?,parent_phone=?,stream=?,status=? WHERE id=? AND school_id=?",(admission,assessment_no.strip(),name.strip(),cid,gender.strip(),parent_name.strip(),parent_phone.strip(),class_stream,new_status,student_id,sid))
     if (old_class or None)!=(cid or None):
         now=datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%Y-%m-%d %H:%M:%S")
@@ -3127,8 +3148,7 @@ def student_delete(request: Request, student_id: int):
                     409
                 )
 
-        # Remove disposable learner-linked data and portal links, but retain parent
-        # accounts and any links to the parent's other children.
+        # Remove learner-linked data and revoke the associated parent portal account.
         cleanup_tables = (
             "parent_student_links", "parent_access_credentials", "parent_messages",
             "student_class_history", "student_subject_allocations",
@@ -3181,10 +3201,13 @@ def student_delete(request: Request, student_id: int):
                                ORDER BY """ + order_by + " LIMIT 1",
                             (sid, parent_user_id)
                         ).fetchone()
-                    cur.execute(
-                        "UPDATE users SET student_id=? WHERE id=? AND school_id=? AND lower(role)='parent' AND student_id=?",
-                        (remaining["id"] if remaining else None, parent_user_id, sid, student_id)
-                    )
+                    # Revoke the parent login as part of deleting the learner.
+                    cur.execute("DELETE FROM parent_student_links WHERE school_id=? AND user_id=?",(sid,parent_user_id))
+                    try:
+                        cur.execute("DELETE FROM parent_access_credentials WHERE school_id=? AND user_id=?",(sid,parent_user_id))
+                    except Exception:
+                        pass
+                    cur.execute("DELETE FROM users WHERE id=? AND school_id=? AND lower(role)='parent'",(parent_user_id,sid))
 
         # Remove only admission records explicitly linked to this student.
         # Pending/accepted applications for other learners are never affected.
@@ -3746,14 +3769,24 @@ def staff_delete(request: Request, teacher_id: int, modal: int = Form(0)):
         return HTMLResponse("You do not have permission to delete staff records.", 403)
     con = _db()
     cur = con.cursor()
-    staff = cur.execute("SELECT name FROM teachers WHERE id=? AND school_id=?", (teacher_id, sid)).fetchone()
+    staff = cur.execute("SELECT name,email FROM teachers WHERE id=? AND school_id=?", (teacher_id, sid)).fetchone()
     if not staff:
         con.close()
         return HTMLResponse("Staff member not found.", 404)
     staff_name = str(staff["name"] or "Unnamed staff member")
     try:
+        # Revoke the linked teacher login before deleting the staff record.
+        teacher_email=str(staff["email"] or "").strip().lower()
+        user_cols={str(r["name"]).lower() for r in cur.execute("PRAGMA table_info(users)").fetchall()}
+        if {"id","school_id","role","teacher_id"}.issubset(user_cols):
+            if teacher_email and "email" in user_cols:
+                cur.execute("DELETE FROM users WHERE school_id=? AND lower(role)='teacher' AND (teacher_id=? OR lower(email)=?)",(sid,teacher_id,teacher_email))
+            else:
+                cur.execute("DELETE FROM users WHERE school_id=? AND lower(role)='teacher' AND teacher_id=?",(sid,teacher_id))
+        elif teacher_email and {"id","school_id","role","email"}.issubset(user_cols):
+            cur.execute("DELETE FROM users WHERE school_id=? AND lower(role)='teacher' AND lower(email)=?",(sid,teacher_email))
         cur.execute("DELETE FROM teachers WHERE id=? AND school_id=?", (teacher_id, sid))
-        _audit(cur, sid, request, "STAFF_DELETE", f"Deleted staff member {staff_name} ({teacher_id})")
+        _audit(cur, sid, request, "STAFF_DELETE", f"Deleted staff member {staff_name} ({teacher_id}) and revoked linked account")
         con.commit()
     except Exception:
         con.rollback()
