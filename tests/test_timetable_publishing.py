@@ -168,5 +168,36 @@ class TimetablePublishingTests(unittest.TestCase):
         self.assertEqual(comparison["unchanged"], 0)
 
 
+    def test_revision_clears_stale_optional_advanced_links_and_records_warning(self):
+        cur = self.db.cursor()
+        requirement = cur.execute(
+            "SELECT id FROM ds_timetable_class_requirements WHERE school_id=1 AND profile_id=? LIMIT 1",
+            (self.profile_id,),
+        ).fetchone()
+        self.assertIsNotNone(requirement)
+        cur.execute(
+            """INSERT INTO ds_timetable_requirement_patterns
+               (school_id,profile_id,requirement_id,session_no,duration_periods,preferred_slot_id)
+               VALUES(1,?,?,1,1,999999)""",
+            (self.profile_id, requirement["id"]),
+        )
+        self.db.commit()
+        submit_for_approval(self.db, 1, self.profile_id, "admin@test")
+        publish_timetable(self.db, 1, self.profile_id, "admin@test")
+
+        revision_id = create_revision(self.db, 1, self.profile_id, "admin@test")
+        copied = self.db.execute(
+            "SELECT preferred_slot_id FROM ds_timetable_requirement_patterns WHERE profile_id=?",
+            (revision_id,),
+        ).fetchone()
+        self.assertIsNotNone(copied)
+        self.assertIsNone(copied["preferred_slot_id"])
+        audit = self.db.execute(
+            "SELECT after_json FROM ds_timetable_change_log WHERE profile_id=? AND action='PROFILE_REVISION_CREATE'",
+            (revision_id,),
+        ).fetchone()
+        self.assertIn("preferred_slot_id", json.loads(audit["after_json"])["advanced_clone_warnings"])
+
+
 if __name__ == "__main__":
     unittest.main()
