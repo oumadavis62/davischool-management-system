@@ -1759,7 +1759,8 @@ document.addEventListener('submit',function(event){{
     if(link&&isEligible(link))warmPage(link.href);
   }},{{capture:true,passive:true}});
   scheduleWarm();
-  window.__daviDashboardLoadPage=function(url,addHistory){{return loadPage(url,!!addHistory);}};\n  window.__daviAjaxPopstateHandler=function(){{
+  window.__daviDashboardLoadPage=function(url,addHistory){{return loadPage(url,!!addHistory);}};
+  window.__daviAjaxPopstateHandler=function(){{
     if(/^\\/(app|super|schools|portal|teacher|student|parent|dashboard|account)(\\/|$)/.test(location.pathname)){{
       loadPage(location.href,false);
     }}else{{
