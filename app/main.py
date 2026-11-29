@@ -1270,10 +1270,22 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
         # wrong row and makes a correctly changed School Admin password fail.
         u = None
         if "@" in login_id:
-            u = cur.execute(
-                "SELECT * FROM users WHERE lower(trim(COALESCE(email,'')))=lower(trim(?)) ORDER BY id DESC LIMIT 1",
+            # An email can exist on more than one legacy account row. Do not
+            # blindly select the newest row: select the account whose stored
+            # password actually matches the submitted credential.
+            email_candidates = cur.execute(
+                "SELECT * FROM users WHERE lower(trim(COALESCE(email,'')))=lower(trim(?)) ORDER BY id DESC",
                 (login_id,)
-            ).fetchone()
+            ).fetchall()
+            for candidate in email_candidates:
+                candidate_hash = str(candidate["password"] or "")
+                candidate_valid = verify_password(password, candidate_hash)[0]
+                candidate_temporary = str(candidate["temporary_password"] or "") if "temporary_password" in candidate.keys() else ""
+                if candidate_valid or (candidate_temporary and hmac.compare_digest(str(password or ""), candidate_temporary)):
+                    u = candidate
+                    break
+            if not u and email_candidates:
+                u = email_candidates[0]
         # For non-email identifiers, prefer the exact generated username.
         if not u:
             u = cur.execute(
