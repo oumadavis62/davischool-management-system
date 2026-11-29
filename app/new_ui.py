@@ -304,12 +304,33 @@ def davischool_login(request: Request, email: str = Form(...), password: str = F
     try:
         _ensure_user_account_columns(con.cursor(), con)
         login_value = email.strip().lower()
-        user = con.execute("SELECT * FROM users WHERE lower(email)=? OR lower(username)=? LIMIT 1", (login_value, login_value)).fetchone()
+        # Email addresses and usernames are not guaranteed to be unique across
+        # legacy account rows. Resolve the row by the submitted credential,
+        # rather than allowing an arbitrary first matching row to block login.
+        candidates = con.execute(
+            """SELECT * FROM users
+               WHERE lower(trim(COALESCE(email,'')))=?
+                  OR lower(trim(COALESCE(username,'')))=?
+               ORDER BY id DESC""",
+            (login_value, login_value)
+        ).fetchall()
+        user = None
+        ok = False
+        legacy = False
+        for candidate in candidates:
+            candidate_ok, candidate_legacy = verify_password(password, candidate["password"] or "")
+            candidate_temporary = str(candidate["temporary_password"] or "") if "temporary_password" in candidate.keys() else ""
+            if candidate_ok or (candidate_temporary and hmac.compare_digest(str(password or ""), candidate_temporary)):
+                user = candidate
+                ok = True
+                legacy = candidate_legacy or bool(candidate_temporary)
+                break
+        if user is None and candidates:
+            user = candidates[0]
     finally:
         con.close()
     if not user:
         return RedirectResponse("/login?error=1&username=" + quote(email.strip(), safe=""), status_code=303)
-    ok, legacy = verify_password(password, user["password"] or "")
     # Generated teacher accounts keep the initial password in temporary_password.
     # Accept that credential as a safe fallback and immediately replace the
     # stored password with the normal hash, so teacher login works even if the
