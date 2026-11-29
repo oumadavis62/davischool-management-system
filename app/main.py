@@ -4461,7 +4461,7 @@ def enter_super_admin_portal_preview(portal: str, request: Request, ticket: str 
         "registrar": ("registrar", "/app"),
         "teacher": ("teacher", "/app"),
         "parent": ("parent", "/portal"),
-        "accountant": ("accountant", "/app/accounting"),
+        "accountant": ("accountant", "/app/finance"),
         "ict-officer": ("ict_officer", "/app/staff-portal"),
         "support-staff": ("support_staff", "/app/staff-portal"),
         "librarian": ("librarian", "/app/librarian-portal"),
