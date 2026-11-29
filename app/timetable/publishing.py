@@ -64,7 +64,7 @@ def _snapshot(cursor, school_id: int, profile_id: int) -> dict:
 
 def _clone_advanced_profile_data(cur, school_id: int, source_profile_id: int, new_profile_id: int,
                                  day_map: dict[int, int], period_map: dict[int, int],
-                                 class_requirement_map: dict[int, int]) -> None:
+                                 class_requirement_map: dict[int, int]) -> list[str]:
     """Clone normalized timetable configuration and sessions with all profile-local IDs remapped."""
     maps: dict[str, dict[int, int]] = {
         "ds_timetable_days": day_map,
