@@ -2974,12 +2974,18 @@ def sys_add_user(request: Request, full_name: str = Form(...), email: str = Form
         if not student or not guardian or not guardian_phone:
             con.close(); return HTMLResponse("Student and parent accounts require a complete student record with guardian name and phone number.",400)
 
-    # Staff and administrative accounts use one consistent first-login pattern.
-    # Parent/student access retains its linked phone/admission-based credentials.
+    # Parent/student accounts retain their linked phone/admission credentials.
+    # School Admin and Registrar retain the existing manually supplied credentials.
+    # Every other role/designation receives the standard staff first-login pattern:
+    # email as username and firstname@current-year as the initial password.
     if role_v in ("parent","student"):
         initial_password=str(password or "").strip()
         if not initial_password:
             con.close(); return HTMLResponse("A password is required for this linked parent/student account.",400)
+    elif role_v in ("school_admin","registrar"):
+        initial_password=str(password or "").strip()
+        if not initial_password:
+            con.close(); return HTMLResponse("A password is required for School Admin and Registrar accounts.",400)
     else:
         first_name=full_name_clean.split()[0].strip().lower()
         current_year=datetime.now(ZoneInfo("Africa/Nairobi")).year
