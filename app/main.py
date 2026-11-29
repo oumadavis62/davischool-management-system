@@ -1509,7 +1509,7 @@ def dashboard(request: Request):
     learners = int(cur.fetchone()["c"] or 0)
     cur.execute("SELECT COUNT(*) c FROM teachers t INNER JOIN schools s ON s.id=t.school_id")
     staff = int(cur.fetchone()["c"] or 0)
-    cur.execute("SELECT COUNT(*) c FROM users u INNER JOIN schools s ON s.id=u.school_id WHERE lower(COALESCE(u.role,'')) IN ('school_admin','registrar')")
+    cur.execute("SELECT COUNT(*) c FROM users u INNER JOIN schools s ON s.id=u.school_id WHERE lower(COALESCE(u.role,''))='school_admin'")
     accounts = int(cur.fetchone()["c"] or 0)
     cur.execute("""SELECT COUNT(*) c FROM pending_schools p
                    WHERE NOT EXISTS (SELECT 1 FROM system_audit a
