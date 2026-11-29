@@ -1264,13 +1264,22 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
             print("DAVISCHOOL LOGIN SCHEMA WARNING:", repr(schema_exc), flush=True)
 
         login_id = email.strip()
-        # Prefer the exact generated username first. This prevents an older
-        # account sharing the same email from being selected before the account
-        # whose credentials are currently being used.
-        u = cur.execute(
-            "SELECT * FROM users WHERE lower(trim(COALESCE(username,'')))=lower(trim(?)) ORDER BY id DESC LIMIT 1",
-            (login_id,)
-        ).fetchone()
+        # When the identifier is an email address, resolve the actual email
+        # account first. A different user's username may coincidentally equal
+        # that email; preferring username in that case authenticates against the
+        # wrong row and makes a correctly changed School Admin password fail.
+        u = None
+        if "@" in login_id:
+            u = cur.execute(
+                "SELECT * FROM users WHERE lower(trim(COALESCE(email,'')))=lower(trim(?)) ORDER BY id DESC LIMIT 1",
+                (login_id,)
+            ).fetchone()
+        # For non-email identifiers, prefer the exact generated username.
+        if not u:
+            u = cur.execute(
+                "SELECT * FROM users WHERE lower(trim(COALESCE(username,'')))=lower(trim(?)) ORDER BY id DESC LIMIT 1",
+                (login_id,)
+            ).fetchone()
         # Parent usernames are phone numbers. Match equivalent Kenyan formats
         # (07..., 2547..., +2547...) without changing the stored username.
         if not u:
