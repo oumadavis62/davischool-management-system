@@ -21299,6 +21299,7 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
     for row in rows:
         applicant_id = int(row["id"])
         status = str(row["status"] or "pending").lower()
+        status_label = "Direct Entry" if status == "direct_entry" else status.title()
         class_name = str(row["class_name"] or "") if "class_name" in row.keys() else ""
         class_stream = str(row["class_stream"] or "") if "class_stream" in row.keys() else ""
         admission_no = str(row["admission_no"] or "") if "admission_no" in row.keys() else ""
@@ -21332,7 +21333,7 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
             f"<td>{escape(application_ref)}</td><td>{escape(str(row['applicant_name'] or ''))}</td>"
             f"<td>{escape(str(row['parent_name'] or ''))}</td>"
             f"<td>{escape(str(row['parent_phone'] or ''))}</td>"
-            f"<td>{escape(class_name)}</td><td>{escape(class_stream)}</td><td><span class='status-pill status-{escape(status)}'>{escape(status.title())}</span></td>"
+            f"<td>{escape(class_name)}</td><td>{escape(class_stream)}</td><td><span class='status-pill status-{escape(status)}'>{escape(status_label)}</span></td>"
             f"<td>{escape(admission_no)}</td><td>{action}</td></tr>"
         )
     return "".join(out) or "<tr><td colspan='9' class='empty-cell'>No applications found.</td></tr>"
@@ -21354,7 +21355,7 @@ def _admission_workspace(request, title, description, rows, show_action=True, al
       .adm-table th{{background:#f0f7f0;color:#315c3d;font-weight:900;white-space:nowrap}}
       .adm-table tr:last-child td{{border-bottom:0}}.empty-cell{{text-align:center;color:#7b8b7e;padding:25px!important}}
       .status-pill{{display:inline-block;padding:5px 9px;border-radius:99px;background:#edf3ed;color:#526b57;font-size:10px;font-weight:900}}
-      .status-accepted{{background:#e2f5e8;color:#176b3a}}.status-rejected{{background:#fcebea;color:#a13c32}}
+      .status-accepted{{background:#e2f5e8;color:#176b3a}}.status-rejected{{background:#fcebea;color:#a13c32}}.status-direct_entry{{background:#e8f0ff;color:#315b91}}
       .inline-form{{display:flex;gap:6px}}.admit-btn,.reject-btn{{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;padding:8px 10px;background:#176b3a;color:#fff;font-size:11px;font-weight:800;text-decoration:none;cursor:pointer;white-space:nowrap}}
       .reject-btn{{background:#f8e9e7;color:#a13c32}}
       </style>"""
@@ -21922,13 +21923,37 @@ def admission_letters_page(request: Request):
     con = _db(); cur = con.cursor()
     try:
         _ensure_admissions_schema(cur)
-        rows = cur.execute("""SELECT a.*,c.name class_name FROM admission_applications a
+        # Keep the existing admissions workflow as the authoritative source for
+        # applicants who completed enrolment.
+        application_rows = cur.execute("""SELECT a.*,c.name class_name FROM admission_applications a
             LEFT JOIN classes c ON c.id=a.applying_class_id AND c.school_id=a.school_id
             WHERE a.school_id=? AND a.enrolled_student_id IS NOT NULL ORDER BY a.id DESC""",(sid,)).fetchall()
+        # Also include learners entered directly in Students Manager. Exclude
+        # learners already linked to an application so each student appears once.
+        direct_rows = cur.execute("""SELECT
+                -s.id AS id, 'Students List' AS application_ref,
+                s.name AS applicant_name, COALESCE(s.parent_name,'') AS parent_name,
+                COALESCE(s.parent_phone,'') AS parent_phone,
+                c.name AS class_name, c.stream AS class_stream,
+                'direct_entry' AS status, COALESCE(s.admission_no,'') AS admission_no,
+                s.id AS enrolled_student_id
+            FROM students s
+            LEFT JOIN classes c ON c.id=s.class_id AND c.school_id=s.school_id
+            WHERE s.school_id=?
+              AND NOT EXISTS (
+                  SELECT 1 FROM admission_applications a
+                  WHERE a.school_id=s.school_id AND a.enrolled_student_id=s.id
+              )
+            ORDER BY s.id DESC""",(sid,)).fetchall()
+        rows = list(application_rows) + list(direct_rows)
         con.commit()
     finally:
         con.close()
-    return _admission_workspace(request,"Admission Letters","View and print admission letters for enrolled learners.",rows,False)
+    return _admission_workspace(
+        request, "Admission Letters",
+        "Manage admission letters for enrolled learners and students added directly through Students List.",
+        rows, False, allow_edit_delete=False, show_decision_actions=False
+    )
 
 
 @router.get("/app/admission-letters/{application_id}", response_class=HTMLResponse)
@@ -21937,20 +21962,35 @@ def admission_letter_print(request: Request, application_id: int):
     if denied: return denied
     con = _db()
     try:
-        app_row = con.execute(
-            "SELECT * FROM admission_applications WHERE id=? AND school_id=?",
-            (application_id, sid)
-        ).fetchone()
-        if not app_row:
-            return HTMLResponse("Admission letter not found.", 404)
-        student = None
-        if app_row["enrolled_student_id"]:
+        if application_id < 0:
+            # Negative route IDs identify direct Students Manager records; no
+            # synthetic application or duplicate student record is created.
+            student_id = abs(int(application_id))
             student = con.execute(
                 "SELECT * FROM students WHERE id=? AND school_id=?",
-                (app_row["enrolled_student_id"], sid)
+                (student_id, sid)
             ).fetchone()
-        if not student:
-            return HTMLResponse("The enrolled learner record could not be found.", 404)
+            if not student:
+                return HTMLResponse("Student record not found.", 404)
+            app_row = dict(student)
+            app_row["enrolled_student_id"] = student_id
+            app_row["applicant_name"] = student["name"]
+            app_row["admission_no"] = student["admission_no"] if "admission_no" in student.keys() else ""
+        else:
+            app_row = con.execute(
+                "SELECT * FROM admission_applications WHERE id=? AND school_id=?",
+                (application_id, sid)
+            ).fetchone()
+            if not app_row:
+                return HTMLResponse("Admission letter not found.", 404)
+            student = None
+            if app_row["enrolled_student_id"]:
+                student = con.execute(
+                    "SELECT * FROM students WHERE id=? AND school_id=?",
+                    (app_row["enrolled_student_id"], sid)
+                ).fetchone()
+            if not student:
+                return HTMLResponse("The enrolled learner record could not be found.", 404)
         class_row = con.execute(
             "SELECT name,stream FROM classes WHERE id=? AND school_id=?",
             (student["class_id"], sid)
