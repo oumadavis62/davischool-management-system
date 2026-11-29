@@ -21368,7 +21368,7 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
         class_name = str(row["class_name"] or "") if "class_name" in row.keys() else ""
         class_stream = str(row["class_stream"] or "") if "class_stream" in row.keys() else ""
         admission_no = str(row["admission_no"] or "") if "admission_no" in row.keys() else ""
-        direct_missing = status == "direct_entry" and (not admission_no or not class_name)
+        direct_missing = status == "direct_entry" and (not admission_no or not class_name) and not letters_mode
         status_label = ("Details Required" if direct_missing else "Direct Entry") if status == "direct_entry" else status.title()
         status_css_class = "missing" if direct_missing else status
         application_ref = str(row["application_ref"] or "") if "application_ref" in row.keys() else f"APP-{applicant_id:06d}"
@@ -21405,8 +21405,7 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
         selection_cell = (
             f"<td><input class='admission-letter-select' type='checkbox' value='{applicant_id}' "
             f"data-letter-url='/app/admission-letters/{applicant_id}' aria-label='Select {escape(str(row['applicant_name'] or ''), quote=True)}'></td>"
-            if letters_mode and not direct_missing else
-            ("<td><span class='letter-missing-note'>Not ready</span></td>" if letters_mode else "")
+            if letters_mode else ""
         )
         out.append(
             "<tr>"
@@ -22017,7 +22016,7 @@ def admission_letters_page(request: Request):
         _ensure_student_history_table(cur)
         application_rows = cur.execute("""SELECT a.*,c.name class_name,c.stream class_stream FROM admission_applications a
             JOIN students st ON st.id=a.enrolled_student_id AND st.school_id=a.school_id
-            LEFT JOIN classes c ON c.id=a.applying_class_id AND c.school_id=a.school_id
+            LEFT JOIN classes c ON c.id=COALESCE(st.class_id,a.applying_class_id) AND c.school_id=a.school_id
             WHERE a.school_id=? AND a.enrolled_student_id IS NOT NULL
               AND lower(coalesce(st.status,'active')) <> 'graduated'
               AND NOT EXISTS (
@@ -22104,14 +22103,8 @@ def admission_letter_print(request: Request, application_id: int):
             ).fetchone()
             if not student:
                 return HTMLResponse("Student record not found.", 404)
-            if (
-                not str(student["admission_no"] or "").strip()
-                or not student["class_id"]
-            ):
-                return HTMLResponse(
-                    "Complete the student's admission number and class in Students List before issuing an admission letter.",
-                    400
-                )
+            # Permit letters for current learners even when admission number or
+            # class details are incomplete; the letter template handles blank fields.
             app_row = dict(student)
             app_row["enrolled_student_id"] = student_id
             app_row["applicant_name"] = student["name"]
