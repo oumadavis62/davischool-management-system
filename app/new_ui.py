@@ -21384,7 +21384,7 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
         out.append(
             "<tr>"
             + (selection_cell if letters_mode else f"<td>{escape(application_ref)}</td>")
-            + f"<td>{escape(str(row['applicant_name'] or ''))}"
+            + f"<td>{escape(str(row['applicant_name'] or ''))}</td>"
             f"<td>{escape(str(row['parent_name'] or ''))}</td>"
             f"<td>{escape(str(row['parent_phone'] or ''))}</td>"
             f"<td>{escape(class_name)}</td><td>{escape(class_stream)}</td><td><span class='status-pill status-{escape(status_css_class)}'>{escape(status_label)}</span></td>"
