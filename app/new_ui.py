@@ -21333,7 +21333,11 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
         elif admission_no and not direct_missing:
             action = f"<a class='admit-btn' href='/app/admission-letters/{applicant_id}?print=1'>Print Letter</a>"
         elif direct_missing:
-            action = "<span class='letter-missing-note'>Add admission number and class in Students List</span>"
+            missing_fields = " and ".join(
+                label for label, missing in (("admission number", not admission_no), ("class", not class_name))
+                if missing
+            )
+            action = f"<span class='letter-missing-note'>Add {escape(missing_fields)} in Students List</span>"
         if show_action and allow_edit_delete and not enrolled:
             action += (
                 f"<a class='admit-btn' href='/app/admissions/{applicant_id}/edit'>Edit</a>"
