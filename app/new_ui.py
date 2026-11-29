@@ -22148,7 +22148,7 @@ def admission_letter_print(request: Request, application_id: int):
             application_fields.append(_letter_cell(label, value, label.endswith("information")))
 
     letter_date = datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%d %B %Y")
-    if app_row.get("direct_student_entry"):
+    if _letter_get(app_row, "direct_student_entry") == "True":
         admission_intro = (
             f"We are pleased to confirm that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> "
             f"is registered as a learner at <strong>{escape(school_name)}</strong>. We warmly welcome the learner "
