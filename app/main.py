@@ -2291,6 +2291,7 @@ def del_stud(sid: int, request: Request):
             except Exception:
                 pass
 
+    _delete_student_portal_accounts(cur, school_id, sid)
     cur.execute("DELETE FROM students WHERE id=? AND school_id=?", (sid, school_id))
     con.commit(); con.close()
     return RedirectResponse("/school/students",303)
@@ -2484,6 +2485,14 @@ def del_teacher(tid: int, request: Request):
     school = get_school_obj(request)
     if not school: return RedirectResponse("/",303)
     con = get_db(); cur = con.cursor()
+    staff = cur.execute("SELECT id,email FROM teachers WHERE id=? AND school_id=?", (tid, school["id"])).fetchone()
+    if staff:
+        cur.execute("DELETE FROM users WHERE school_id=? AND teacher_id=?", (school["id"], tid))
+        if staff["email"]:
+            try:
+                cur.execute("DELETE FROM users WHERE school_id=? AND lower(role) IN ('teacher','registrar','accountant','ict_officer','support_staff','hr_officer','bursar') AND lower(trim(COALESCE(email,'')))=lower(trim(?))", (school["id"], staff["email"]))
+            except Exception:
+                pass
     cur.execute("DELETE FROM teachers WHERE id=? AND school_id=?", (tid, school["id"]))
     con.commit(); con.close()
     return RedirectResponse("/school/teachers",303)
@@ -2643,6 +2652,103 @@ def school_record_auto_save(request: Request, student_id: int = Form(...), exam_
     con.close()
     return JSONResponse({"ok":True})
 
+# === LINKED PORTAL ACCOUNT INTEGRITY ===
+def _delete_student_portal_accounts(cur, school_id, student_id):
+    """Delete both learner and guardian logins attached to one learner."""
+    user_ids = set()
+    try:
+        rows = cur.execute("SELECT id FROM users WHERE school_id=? AND student_id=? AND lower(role) IN ('student','parent')", (school_id, student_id)).fetchall()
+        user_ids.update(int(row["id"]) for row in rows)
+    except Exception:
+        pass
+    try:
+        rows = cur.execute("SELECT l.user_id FROM parent_student_links l JOIN users u ON u.id=l.user_id AND u.school_id=l.school_id WHERE l.school_id=? AND l.student_id=? AND lower(u.role)='parent'", (school_id, student_id)).fetchall()
+        user_ids.update(int(row["user_id"]) for row in rows if row["user_id"] is not None)
+    except Exception:
+        pass
+    for uid in user_ids:
+        for table in ("parent_messages", "parent_access_credentials", "parent_student_links", "student_access_credentials"):
+            try:
+                cur.execute("DELETE FROM %s WHERE school_id=? AND user_id=?" % table, (school_id, uid))
+            except Exception:
+                pass
+        cur.execute("DELETE FROM users WHERE id=? AND school_id=? AND lower(role) IN ('student','parent')", (uid, school_id))
+    return len(user_ids)
+
+def _reconcile_linked_portal_accounts(cur, school_id):
+    """Prune legacy orphan accounts and refresh surviving names/usernames from records."""
+    students = cur.execute("SELECT * FROM students WHERE school_id=?", (school_id,)).fetchall()
+    student_by_id = {int(row["id"]): row for row in students}
+    accounts = cur.execute("SELECT * FROM users WHERE school_id=? AND lower(role) IN ('student','parent')", (school_id,)).fetchall()
+    for account in accounts:
+        uid = int(account["id"])
+        linked_ids = set()
+        if account["student_id"] is not None:
+            linked_ids.add(int(account["student_id"]))
+        try:
+            links = cur.execute("SELECT student_id FROM parent_student_links WHERE school_id=? AND user_id=?", (school_id, uid)).fetchall()
+            linked_ids.update(int(row["student_id"]) for row in links if row["student_id"] is not None)
+        except Exception:
+            pass
+        valid = []
+        for linked_id in linked_ids:
+            student = student_by_id.get(linked_id)
+            guardian = str((student["guardian_name"] or "") if student is not None else "").strip()
+            phone = str((student["parent_phone"] or "") if student is not None else "").strip()
+            if student is not None and guardian and phone:
+                valid.append(student)
+        if not linked_ids or len(valid) != len(linked_ids):
+            for table in ("parent_messages", "parent_access_credentials", "parent_student_links", "student_access_credentials"):
+                try:
+                    cur.execute("DELETE FROM %s WHERE school_id=? AND user_id=?" % table, (school_id, uid))
+                except Exception:
+                    pass
+            cur.execute("DELETE FROM users WHERE id=? AND school_id=?", (uid, school_id))
+            continue
+        student = valid[0]
+        if str(account["role"] or "").lower() == "parent":
+            cur.execute("UPDATE users SET full_name=? WHERE id=? AND school_id=?", (str(student["guardian_name"] or "").strip(), uid, school_id))
+            try:
+                cur.execute("UPDATE users SET username=? WHERE id=? AND school_id=?", (str(student["parent_phone"] or "").strip(), uid, school_id))
+            except Exception:
+                pass
+        else:
+            cur.execute("UPDATE users SET full_name=? WHERE id=? AND school_id=?", (str(student["name"] or "").strip(), uid, school_id))
+            try:
+                cur.execute("UPDATE users SET username=? WHERE id=? AND school_id=?", (str(student["admission_no"] or "").strip(), uid, school_id))
+            except Exception:
+                pass
+    try:
+        rows = cur.execute("SELECT id,teacher_id FROM users WHERE school_id=? AND teacher_id IS NOT NULL", (school_id,)).fetchall()
+        for row in rows:
+            if not cur.execute("SELECT id FROM teachers WHERE id=? AND school_id=?", (row["teacher_id"], school_id)).fetchone():
+                cur.execute("DELETE FROM users WHERE id=? AND school_id=?", (row["id"], school_id))
+    except Exception:
+        pass
+    try:
+        rows = cur.execute("SELECT id,email,username,teacher_id FROM users WHERE school_id=? AND lower(role)='teacher'", (school_id,)).fetchall()
+        for row in rows:
+            if row["teacher_id"] is not None:
+                continue
+            values = [str(row["email"] or "").strip().lower(), str(row["username"] or "").strip().lower()]
+            match = None
+            for value in values:
+                if value:
+                    match = cur.execute("SELECT id,name FROM teachers WHERE school_id=? AND lower(trim(COALESCE(email,'')))=?", (school_id, value)).fetchone()
+                    if match:
+                        break
+            if match:
+                cur.execute("UPDATE users SET teacher_id=?,full_name=? WHERE id=? AND school_id=?", (match["id"], match["name"], row["id"], school_id))
+            else:
+                cur.execute("DELETE FROM users WHERE id=? AND school_id=?", (row["id"], school_id))
+    except Exception:
+        pass
+
+def _sync_staff_portal_accounts(cur, school_id, teacher_id, name, email):
+    rows = cur.execute("SELECT id FROM users WHERE school_id=? AND teacher_id=?", (school_id, teacher_id)).fetchall()
+    for row in rows:
+        cur.execute("UPDATE users SET full_name=?,email=? WHERE id=? AND school_id=?", (name, email, row["id"], school_id))
+
 # === SYSTEM SETTINGS â EXACT YOUR PART 2 ===
 @app.get("/school/system-settings/{sub}", response_class=HTMLResponse)
 def school_system_settings(sub: str, request: Request):
@@ -2652,6 +2758,8 @@ def school_system_settings(sub: str, request: Request):
     name = request.session.get("name",""); is_imp = request.session.get("is_impersonating", False)
     con = get_db(); cur = con.cursor()
     cur.execute("SELECT * FROM schools WHERE id=?", (school_obj["id"],)); school = cur.fetchone()
+    _reconcile_linked_portal_accounts(cur, school_obj["id"])
+    con.commit()
     cur.execute("SELECT * FROM users WHERE school_id=? ORDER BY id DESC", (school_obj["id"],)); users = cur.fetchall()
     cur.execute("SELECT * FROM teachers WHERE school_id=? AND lower(trim(COALESCE(role, ''))) = 'teacher' ORDER BY name", (school_obj["id"],)); teachers_for_users = cur.fetchall()
     cur.execute("SELECT * FROM students WHERE school_id=? ORDER BY name", (school_obj["id"],)); students_for_users = cur.fetchall()
@@ -2801,6 +2909,12 @@ def sys_add_user(request: Request, full_name: str = Form(...), email: str = Form
         con.close(); return HTMLResponse("A teacher account must be linked to a teacher.",400)
     if role_v in ("student","parent") and stid is None:
         con.close(); return HTMLResponse("A student/parent account must be linked to a student.",400)
+    if role_v in ("student","parent"):
+        student = cur.execute("SELECT * FROM students WHERE id=? AND school_id=?", (stid, school_obj["id"])).fetchone()
+        guardian = str((student["guardian_name"] or "") if student else "").strip()
+        guardian_phone = str((student["parent_phone"] or "") if student else "").strip()
+        if not student or not guardian or not guardian_phone:
+            con.close(); return HTMLResponse("Student and parent accounts require a complete student record with guardian name and phone number.",400)
     cur.execute("INSERT INTO users (email,password,role,full_name,school_id,teacher_id,student_id,created_by_role,created_by_email) VALUES (?,?,?,?,?,?,?,?,?)",(email.strip(),hash_password(password.strip()),role_v,full_name.strip(),school_obj["id"],tid,stid,current_role,request.session.get("email","")))
     con.commit(); con.close()
     return RedirectResponse("/school/system-settings/user-management",303)
@@ -3431,7 +3545,7 @@ def school_student_edit(student_id:int, request:Request):
 def school_student_edit_save(student_id:int, request:Request, admission_no:str=Form(...), assessment_no:str=Form(""), student_name:str=Form(...), class_id:int=Form(...), gender:str=Form(...), category:str=Form("Day"), guardian_name:str=Form(""), parent_phone:str=Form("")):
     school=_school_user(request)
     if not school: return RedirectResponse("/",303)
-    con=get_db(); con.execute("UPDATE students SET admission_no=?,assessment_no=?,name=?,class_id=?,gender=?,category=?,guardian_name=?,parent_phone=? WHERE id=? AND school_id=?",(admission_no.strip().upper(),assessment_no.strip().upper(),student_name.strip().upper(),class_id,gender,category,guardian_name.strip().upper(),parent_phone.strip(),student_id,school["id"])); con.commit(); con.close(); return RedirectResponse(f"/school/students/{student_id}",303)
+    con=get_db(); cur=con.cursor(); cur.execute("UPDATE students SET admission_no=?,assessment_no=?,name=?,class_id=?,gender=?,category=?,guardian_name=?,parent_phone=? WHERE id=? AND school_id=?",(admission_no.strip().upper(),assessment_no.strip().upper(),student_name.strip().upper(),class_id,gender,category,guardian_name.strip().upper(),parent_phone.strip(),student_id,school["id"])); _reconcile_linked_portal_accounts(cur, school["id"]); con.commit(); con.close(); return RedirectResponse(f"/school/students/{student_id}",303)
 
 @app.get("/school/teachers/{teacher_id}/edit", response_class=HTMLResponse)
 def school_teacher_edit(teacher_id:int, request:Request):
@@ -3464,10 +3578,12 @@ filterStaffDepartments('editStaffRole','editStaffDepartment',{json.dumps(t['depa
 def school_teacher_edit_save(teacher_id:int, request:Request, name:str=Form(...), tsc_no:str=Form(""), id_no:str=Form(""), gender:str=Form(""), role:str=Form(""), department:str=Form(""), phone:str=Form(""), email:str=Form(""), employment_type:str=Form("Teaching")):
     school=_school_user(request)
     if not school: return RedirectResponse("/",303)
-    con=get_db(); department=department.strip()
+    con=get_db(); cur=con.cursor(); department=department.strip()
     allowed_departments=_staff_department_choices(role)
     if department and department not in allowed_departments: department=''
-    con.execute("UPDATE teachers SET name=?,tsc_no=?,id_no=?,gender=?,role=?,department=?,phone=?,email=?,employment_type=? WHERE id=? AND school_id=?",(name.strip().upper(),tsc_no.strip(),id_no.strip(),gender,role.strip(),department,phone.strip(),email.strip(),employment_type.strip(),teacher_id,school["id"])); con.commit(); con.close(); return RedirectResponse("/school/teachers",303)
+    cur.execute("UPDATE teachers SET name=?,tsc_no=?,id_no=?,gender=?,role=?,department=?,phone=?,email=?,employment_type=? WHERE id=? AND school_id=?",(name.strip().upper(),tsc_no.strip(),id_no.strip(),gender,role.strip(),department,phone.strip(),email.strip(),employment_type.strip(),teacher_id,school["id"]))
+    _sync_staff_portal_accounts(cur, school["id"], teacher_id, name.strip().upper(), email.strip())
+    con.commit(); con.close(); return RedirectResponse("/school/teachers",303)
 
 @app.get("/school/classes/{class_id}/edit", response_class=HTMLResponse)
 def school_class_edit(class_id:int, request:Request):
