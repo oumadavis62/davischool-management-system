@@ -21356,17 +21356,19 @@ def _admission_table_html(rows, show_action=True, allow_edit_delete=True, show_d
     return "".join(out) or "<tr><td colspan='9' class='empty-cell'>No applications found.</td></tr>"
 
 
-def _admission_workspace(request, title, description, rows, show_action=True, allow_edit_delete=True, show_decision_actions=True):
+def _admission_workspace(request, title, description, rows, show_action=True, allow_edit_delete=True, show_decision_actions=True, pager_html=""):
     table = _admission_table_html(rows, show_action, allow_edit_delete=allow_edit_delete, show_decision_actions=show_decision_actions)
     body = f"""<div class='page adm-page'>
       <div class='adm-heading'><div><h1>{escape(title)}</h1><p>{escape(description)}</p></div></div>
       <div class='adm-card'><div class='adm-table-wrap'><table class='adm-table'>
       <thead><tr><th>Application</th><th>Applicant</th><th>Parent / Guardian</th><th>Phone</th><th>Applying Class</th><th>Stream</th><th>Status</th><th>Admission No.</th><th>Action</th></tr></thead>
-      <tbody>{table}</tbody></table></div></div></div>
+      <tbody>{table}</tbody></table></div>{pager_html}</div></div>
       <style>
       .adm-page{{max-width:1500px}}.adm-heading{{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}}
       .adm-heading h1{{margin:0;color:#174b2b}}.adm-heading p{{margin:5px 0 0;color:#687c6d;font-size:13px}}
       .adm-card{{background:#fff;border:1px solid #dce9de;border-radius:15px;padding:15px;box-shadow:0 5px 20px #163b2410}}
+      .admission-pager{{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 2px 2px;color:#687c6d;font-size:12px}}
+      .admission-pager>div{{display:flex;gap:8px;align-items:center}}.admission-pager .action{{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #d7e5d9;border-radius:8px;background:#f7fbf7;color:#176b3a;font-weight:800;text-decoration:none}}
       .adm-table-wrap{{overflow:auto}}.adm-table{{width:100%;border-collapse:collapse;min-width:900px}}
       .adm-table th,.adm-table td{{padding:12px 10px;text-align:left;border-bottom:1px solid #e7eee7;font-size:12px}}
       .adm-table th{{background:#f0f7f0;color:#315c3d;font-weight:900;white-space:nowrap}}
@@ -21969,13 +21971,37 @@ def admission_letters_page(request: Request):
               )
             ORDER BY s.id DESC""",(sid,)).fetchall()
         rows = list(application_rows) + list(direct_rows)
+        # Match the Students List register: show 50 learners per page.
+        rows.sort(key=lambda row: (
+            str(row["applicant_name"] or "").strip().lower(),
+            str(row["admission_no"] or "").strip().lower()
+        ))
+        total_rows = len(rows)
+        page_size = 50
+        try:
+            page_num = max(1, int(request.query_params.get("page") or "1"))
+        except (TypeError, ValueError):
+            page_num = 1
+        page_count = max(1, (total_rows + page_size - 1) // page_size)
+        page_num = min(page_num, page_count)
+        offset = (page_num - 1) * page_size
+        page_rows = rows[offset:offset + page_size]
+        pager_html = (
+            f"<div class='admission-pager'><span>Showing {offset + 1 if total_rows else 0}–"
+            f"{min(offset + len(page_rows), total_rows)} of {total_rows} students · "
+            f"Page {page_num} of {page_count}</span><div>"
+            + (f"<a class='action' href='/app/admission-letters?page={page_num - 1}'>← Previous</a>" if page_num > 1 else "")
+            + (f"<a class='action' href='/app/admission-letters?page={page_num + 1}'>Next →</a>" if page_num < page_count else "")
+            + "</div></div>"
+        )
         con.commit()
     finally:
         con.close()
     return _admission_workspace(
         request, "Admission Letters",
         "Manage admission letters for enrolled learners and students added directly through Students List.",
-        rows, False, allow_edit_delete=False, show_decision_actions=False
+        page_rows, False, allow_edit_delete=False, show_decision_actions=False,
+        pager_html=pager_html
     )
 
 
@@ -22169,19 +22195,14 @@ def admission_letter_print(request: Request, application_id: int):
             application_fields.append(_letter_cell(label, value, label.endswith("information")))
 
     letter_date = datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%d %B %Y")
-    if _letter_get(app_row, "direct_student_entry") == "True":
-        admission_intro = (
-            f"We are pleased to confirm that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> "
-            f"is registered as a learner at <strong>{escape(school_name)}</strong>. We warmly welcome the learner "
-            "to our school community and look forward to supporting their educational journey."
-        )
-    else:
-        admission_intro = (
-            f"We are delighted to inform you that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> "
-            f"has been formally admitted to <strong>{escape(school_name)}</strong>. Following the successful "
-            "completion and review of the admission process, we are pleased to extend this official notice "
-            "and warmly welcome the learner to our school community."
-        )
+    # Use one identical official opening paragraph for every admission letter,
+    # regardless of whether the learner came through Admissions or Students List.
+    admission_intro = (
+        f"We are delighted to inform you that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> "
+        f"has been formally admitted to <strong>{escape(school_name)}</strong>. Following the successful "
+        "completion and review of the admission process, we are pleased to extend this official notice "
+        "and warmly welcome the learner to our school community."
+    )
     body = f"""<div class='page letter-page'>
       <div class='letter-tools'><a href='/app/admission-letters'>Back to Admission Letters</a><button type='button' onclick='openAdmissionPrintPreview()'>Open Print Preview / Save PDF</button></div>
       <article class='letter-paper'>
