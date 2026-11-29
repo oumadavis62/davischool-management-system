@@ -4151,9 +4151,10 @@ def super_admin_portal_management(request: Request):
         ("school-admin", "School Admin Portal", "SA", "The real school administration workspace and modules."),
         ("registrar", "Registrar Portal", "RG", "The real registrar workspace with school-wide access."),
         ("teacher", "Teacher Portal", "TR", "The real teacher workspace, allocations, marks entry and monitoring."),
-        ("parent", "Parent Portal", "PR", "The parent-facing learner progress and school updates portal."),
-        ("student", "Student Portal", "ST", "The student-facing academic records portal."),
-        ("accountant", "Accountant Portal", "AC", "The finance workspace in the isolated demonstration school."),
+        ("parent", "Parent & Student Portal", "PR", "The shared learner progress, academics and school updates workspace."),
+        ("accountant", "Accountant / Bursar Portal", "AC", "The finance workspace in the isolated demonstration school."),
+        ("ict-officer", "ICT / Systems Officer Portal", "IT", "The school technology and digital systems support workspace."),
+        ("support-staff", "Support Staff Portal", "SS", "The shared workspace for school support staff."),
     ]
     cards_list = []
     for key, title, icon, description in portals:
@@ -4230,8 +4231,9 @@ def enter_super_admin_portal_preview(portal: str, request: Request, ticket: str 
         "registrar": ("registrar", "/app"),
         "teacher": ("teacher", "/app"),
         "parent": ("parent", "/portal"),
-        "student": ("student", "/portal"),
-        "accountant": ("accountant", "/school/finance"),
+        "accountant": ("accountant", "/app/accounting"),
+        "ict-officer": ("ict_officer", "/app/staff-portal"),
+        "support-staff": ("support_staff", "/app/staff-portal"),
     }
     if portal not in allowed:
         return RedirectResponse("/super/portal-management", 303)
@@ -4259,7 +4261,7 @@ def enter_super_admin_portal_preview(portal: str, request: Request, ticket: str 
     request.session["user_id"] = 0
     request.session["school_id"] = demo["school_id"]
     request.session["teacher_id"] = demo["teacher_id"] if role == "teacher" else None
-    request.session["student_id"] = demo["student_id"] if role in ("parent", "student") else None
+    request.session["student_id"] = demo["student_id"] if role == "parent" else None
     request.session["is_impersonating"] = False
     request.session["is_portal_preview"] = True
     request.session["preview_portal"] = portal
@@ -4280,7 +4282,7 @@ def enter_super_admin_portal_preview(portal: str, request: Request, ticket: str 
 
 @app.get("/super/portal-management/exit")
 def exit_super_admin_portal_preview(request: Request):
-    if request.session.get("role") not in ("school_admin","registrar","teacher","parent","student","accountant") or not request.session.get("is_portal_preview"):
+    if request.session.get("role") not in ("school_admin","registrar","teacher","parent","accountant","ict_officer","support_staff") or not request.session.get("is_portal_preview"):
         return RedirectResponse("/", 303)
     demo_id = request.session.get("preview_school_id", 0)
     admin_email = request.session.get("_preview_admin_email", "")
