@@ -272,6 +272,7 @@ class TimetablePublishingTests(unittest.TestCase):
         self.assertEqual(result["scheduled_periods"], 4)
         self.assertEqual(result["configured_periods"], 4)
         self.assertEqual(result["lesson_requirement_periods"], 4)
+        self.assertEqual(result["lesson_requirement_count"], 2)
         self.assertEqual(result["requirements"], 4)
 
     def test_linked_co_teacher_still_cannot_teach_an_unrelated_class_at_same_time(self):
