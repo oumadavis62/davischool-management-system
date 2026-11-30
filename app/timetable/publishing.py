@@ -493,7 +493,7 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
                 pattern_coverage.add((class_id, subject_id, teacher_id))
         if len(class_ids) > 1:
             linked_class_patterns.setdefault(
-                (lead_class, subject_id, lead_teacher), set()
+                (subject_id, lead_teacher), set()
             ).add(frozenset(class_ids))
     if is_main_profile:
         for key in sorted(allocation_keys - set(requirement_map) - advanced_coverage - pattern_coverage):
@@ -626,7 +626,7 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         first = group_rows[0]
         class_ids = {int(row["class_id"]) for row in group_rows}
         expected_class_sets = linked_class_patterns.get(
-            (int(first["class_id"]), int(first["subject_id"]), int(first["teacher_id"])),
+            (int(first["subject_id"]), int(first["teacher_id"])),
             set(),
         )
         signature_fields = (
