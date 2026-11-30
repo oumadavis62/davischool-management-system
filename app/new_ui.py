@@ -3881,7 +3881,39 @@ def staff_edit_page(request: Request,teacher_id:int,modal:int=0):
 </form>
 <form id='staff-delete-form' method='post' action='/app/staff/delete/{teacher_id}' onsubmit="return confirm('Delete this staff record permanently? This action cannot be undone.')"><input type='hidden' name='modal' value='1'></form>
 <div class='staff-dialog-actions staff-edit-footer'><button type='button' class='btn btn-light' onclick="document.getElementById('edit-staff-dialog').close()">Cancel</button><button type='submit' form='staff-edit-form' class='btn'>Save Changes</button><button type='submit' form='staff-delete-form' class='btn staff-delete-action' title='Permanently delete this staff member' style='background:#b42318;color:#fff;border:0'>Delete Staff Member</button></div>
-<style>.staff-edit-content .staff-add-form{{padding:0 20px 10px}}.staff-edit-content .staff-dialog-actions{{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:7px 20px 18px;flex-wrap:wrap}}.staff-edit-content .staff-edit-footer{{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}}.staff-edit-content .staff-delete-action{{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:9px 13px;border-radius:9px;font-weight:800;cursor:pointer}}</style><script>filterStaffDepartment('staffEditRole','staffEditDepartment',{json.dumps(val("department"))});</script>"""
+<style>
+#edit-staff-dialog.staff-edit-dialog{{
+ width:min(720px,calc(100% - 24px));max-width:720px;max-height:92vh;height:auto;
+ padding:0;overflow:hidden;border:1px solid #d8e6d9;border-radius:22px;
+ background:linear-gradient(145deg,#f8fbf7 0%,#edf5ed 100%);color:#234b32;
+ box-shadow:0 28px 90px #102d1b55;
+}}
+#edit-staff-dialog::backdrop{{background:#102d1b88;backdrop-filter:blur(5px)}}
+#edit-staff-dialog #staff-edit-content{{display:flex;flex-direction:column;max-height:92vh;overflow:auto;padding:18px 22px 0;background:transparent;scrollbar-gutter:stable}}
+#edit-staff-dialog .staff-dialog-heading{{position:sticky;top:-18px;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0 -2px 18px;padding:15px 16px;border:1px solid #d8e7d8;border-radius:15px;background:linear-gradient(120deg,#e4f1e3,#f7faf4);box-shadow:0 5px 18px #244b3210}}
+#edit-staff-dialog .staff-dialog-heading h2{{margin:0 0 5px;font-size:22px;font-weight:850;color:#205b35}}
+#edit-staff-dialog .staff-dialog-heading p{{margin:0;color:#647b69;font-size:13px}}
+#edit-staff-dialog .staff-dialog-close{{flex:0 0 40px;width:40px;height:40px;border:0;border-radius:12px;background:#dcebdc;color:#205b35;font-size:27px;line-height:1;cursor:pointer;transition:background .15s,transform .15s}}
+#edit-staff-dialog .staff-dialog-close:hover{{background:#c8dfc9;transform:rotate(90deg)}}
+#edit-staff-dialog .staff-edit-content .staff-add-form{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:0 2px 16px}}
+#edit-staff-dialog .staff-add-form label{{display:grid;gap:6px;color:#45644d;font-size:12px;font-weight:800}}
+#edit-staff-dialog .staff-add-form .field{{width:100%;min-height:42px;box-sizing:border-box;padding:10px 12px;border:1px solid #d0dfd0;border-radius:10px;background:#fff;color:#203b29;font-size:13px;outline:none}}
+#edit-staff-dialog .staff-add-form .field:focus{{border-color:#4b9460;box-shadow:0 0 0 3px #4b946020}}
+#edit-staff-dialog .staff-edit-footer{{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:0 -22px;padding:14px 22px max(14px,env(safe-area-inset-bottom));border-top:1px solid #dce8dc;background:#f8fbf7ee;backdrop-filter:blur(12px)}}
+#edit-staff-dialog .staff-edit-footer .btn{{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border:0;border-radius:11px;font-size:13px;font-weight:850;cursor:pointer}}
+#edit-staff-dialog .staff-edit-footer .btn-light{{background:#e8efe8;color:#49634e}}
+#edit-staff-dialog .staff-edit-footer .btn:not(.btn-light):not(.staff-delete-action){{background:#236b3d;color:white}}
+#edit-staff-dialog .staff-edit-footer .staff-delete-action{{order:-1;margin-right:auto;background:#b42318!important;color:#fff!important;box-shadow:0 4px 12px #b4231825}}
+#edit-staff-dialog .staff-edit-footer .staff-delete-action:hover{{background:#921b14!important}}
+@media(max-width:600px){{
+ #edit-staff-dialog.staff-edit-dialog{{width:calc(100% - 18px);max-width:none;max-height:94vh;border-radius:17px}}
+ #edit-staff-dialog #staff-edit-content{{max-height:94vh;padding:12px 14px 0}}
+ #edit-staff-dialog .staff-dialog-heading{{top:-12px;padding:12px}}
+ #edit-staff-dialog .staff-add-form{{grid-template-columns:1fr}}
+ #edit-staff-dialog .staff-edit-footer{{margin:0 -14px;padding:12px 14px}}
+ #edit-staff-dialog .staff-edit-footer .btn{{min-height:40px;padding:9px 12px}}
+}}
+</style><script>filterStaffDepartment('staffEditRole','staffEditDepartment',{json.dumps(val("department"))});</script>"""
     else:
         body=f"""<div class='page'><h1>Edit Staff / Teacher</h1><div class='card section'><form method='post' action='{edit_action}' style='display:grid;grid-template-columns:repeat(2,1fr);gap:10px'>
 <label>Full name<input name='name' value='{escape(val("name"))}' required class='field'></label><label>Email<input name='email' type='email' value='{escape(val("email"))}' class='field'></label>
