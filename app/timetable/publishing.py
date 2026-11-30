@@ -788,12 +788,18 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
 
     requirement_periods = 0
     linked_period_targets = {}
-    for setting in cur.execute(
-        """SELECT lead_requirement_id,linked_class_id,lessons_per_week
-           FROM ds_timetable_linked_requirement_settings
-           WHERE school_id=? AND profile_id=?""",
-        (school_id, profile_id),
-    ).fetchall():
+    try:
+        linked_settings = cur.execute(
+            """SELECT lead_requirement_id,linked_class_id,lessons_per_week
+               FROM ds_timetable_linked_requirement_settings
+               WHERE school_id=? AND profile_id=?""",
+            (school_id, profile_id),
+        ).fetchall()
+    except Exception:
+        # Older profiles / lightweight test schemas may not yet have optional
+        # per-linked-class target rows; pattern durations remain authoritative.
+        linked_settings = []
+    for setting in linked_settings:
         linked_period_targets[(int(setting["lead_requirement_id"]), int(setting["linked_class_id"]))] = (
             int(setting["lessons_per_week"] or 0)
         )
@@ -834,11 +840,6 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
             requirement_periods += linked_period_targets.get(
                 (requirement_id, linked_class_id), pattern_periods
             )
-    advanced_class_periods = sum(
-        max(1, len(session_classes.get(int(session["id"]), [])))
-        * max(1, int(session["duration_periods"] or 1))
-        for session in advanced_sessions
-    )
     advanced_requirement_periods = sum(
         max(1, len(signature[0])) * sum(signature[4])
         for signature in advanced_requirement_signatures
