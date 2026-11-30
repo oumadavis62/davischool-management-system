@@ -780,13 +780,8 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
     # Publish tiles use period units consistently. A shared lesson contributes
     # once for every participating class, while a double/triple contributes
     # its full occupied duration. Co-teachers do not multiply class workload.
-    lesson_period_count = sum(
-        1 for period in periods
-        if str(period["period_type"] or "lesson").strip().lower() == "lesson"
-    )
-    configured_periods = len(days) * lesson_period_count
-
-    requirement_periods = 0
+    configured_periods = 0
+    lesson_requirement_periods = 0
     linked_period_targets = {}
     try:
         linked_settings = cur.execute(
@@ -813,13 +808,18 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
             (school_id, profile_id, requirement_id),
         ).fetchall()
         if not patterns:
-            requirement_periods += (
+            legacy_periods = (
                 int(requirement["lessons_per_week"] or 0)
                 * int(requirement["duration_periods"] or 1)
             )
+            configured_periods += legacy_periods
+            lesson_requirement_periods += legacy_periods
             continue
-        lead_periods = sum(int(pattern["duration_periods"] or 1) for pattern in patterns)
-        requirement_periods += lead_periods
+        lead_pattern_periods = sum(int(pattern["duration_periods"] or 1) for pattern in patterns)
+        configured_periods += lead_pattern_periods
+        # The lead weekly target is already expressed in periods when an
+        # explicit session pattern is present; a double contributes two.
+        lesson_requirement_periods += int(requirement["lessons_per_week"] or lead_pattern_periods)
         linked_class_periods = {}
         for pattern in patterns:
             try:
@@ -837,14 +837,16 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
                         linked_class_periods.get(linked_class_id, 0) + duration
                     )
         for linked_class_id, pattern_periods in linked_class_periods.items():
-            requirement_periods += linked_period_targets.get(
+            configured_periods += pattern_periods
+            lesson_requirement_periods += linked_period_targets.get(
                 (requirement_id, linked_class_id), pattern_periods
             )
-    advanced_requirement_periods = sum(
+    advanced_pattern_periods = sum(
         max(1, len(signature[0])) * sum(signature[4])
         for signature in advanced_requirement_signatures
     )
-    lesson_requirement_periods = requirement_periods + advanced_requirement_periods
+    configured_periods += advanced_pattern_periods
+    lesson_requirement_periods += advanced_pattern_periods
     scheduled_periods = sum(
         int(lesson["duration_periods"] or 1) for lesson in lessons
     ) + sum(
