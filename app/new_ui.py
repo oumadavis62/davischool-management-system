@@ -4826,47 +4826,40 @@ def _move_class_staff_assignments(cur, school_id, from_class_id, to_class_id, cy
         )
     return len(allocations), bool(assignment)
 
-def _report_signatories(cur, school_id, class_id):
-    # Assignment storage is optional for compatibility with older databases.
-    # If the assignment table cannot be created/read on a legacy database,
-    # fall back to the teacher role instead of breaking report-card generation.
+def _report_signatories(cur, school_id, class_id, academic_year=None):
+    # Resolve the class teacher for the selected report year. Promotion archives
+    # the outgoing class-teacher assignment with its cycle_year and teacher name;
+    # use that snapshot before consulting the live assignment.
     class_teacher = None
     try:
-        _ensure_class_teacher_assignments_table(cur)
-        class_teacher = cur.execute(
-            """SELECT t.id,t.name,t.role FROM class_teacher_assignments a
-               JOIN teachers t ON t.id=a.teacher_id
-               WHERE a.school_id=? AND a.class_id=? AND t.school_id=?
-                 AND COALESCE(t.status,'active')='active' LIMIT 1""",
-            (school_id, class_id, school_id)
-        ).fetchone()
+        _ensure_teacher_assignment_history_tables(cur)
+        if academic_year not in (None, ""):
+            class_teacher = cur.execute(
+                """SELECT teacher_name AS name, teacher_id AS id, 'class teacher' AS role
+                   FROM class_teacher_assignment_history
+                   WHERE school_id=? AND class_id=? AND CAST(cycle_year AS TEXT)=?
+                     AND TRIM(COALESCE(teacher_name,''))<>''
+                   ORDER BY id DESC LIMIT 1""",
+                (school_id, class_id, str(academic_year).strip())
+            ).fetchone()
     except Exception as exc:
-        print("MABALE_ICT CLASS TEACHER ASSIGNMENT FALLBACK:", repr(exc), flush=True)
-        try:
-            cur.connection.rollback()
-        except Exception:
-            pass
+        print("MABALE_ICT HISTORICAL CLASS TEACHER LOOKUP FALLBACK:", repr(exc), flush=True)
+        try: cur.connection.rollback()
+        except Exception: pass
     if not class_teacher:
         try:
+            _ensure_class_teacher_assignments_table(cur)
             class_teacher = cur.execute(
-                """SELECT id,name,role FROM teachers WHERE school_id=?
-                   AND lower(COALESCE(role,'')) IN ('class teacher','class_teacher')
-                   AND COALESCE(status,'active')='active' ORDER BY id DESC LIMIT 1""",
-                (school_id,)
+                """SELECT t.id,t.name,t.role FROM class_teacher_assignments a
+                   JOIN teachers t ON t.id=a.teacher_id
+                   WHERE a.school_id=? AND a.class_id=? AND t.school_id=?
+                     AND COALESCE(t.status,'active')='active' LIMIT 1""",
+                (school_id, class_id, school_id)
             ).fetchone()
         except Exception as exc:
-            print("MABALE_ICT TEACHER STATUS FALLBACK:", repr(exc), flush=True)
+            print("MABALE_ICT CLASS TEACHER ASSIGNMENT FALLBACK:", repr(exc), flush=True)
             try: cur.connection.rollback()
             except Exception: pass
-            try:
-                class_teacher = cur.execute(
-                    """SELECT id,name,role FROM teachers WHERE school_id=?
-                       AND lower(COALESCE(role,'')) IN ('class teacher','class_teacher')
-                       ORDER BY id DESC LIMIT 1""",
-                    (school_id,)
-                ).fetchone()
-            except Exception:
-                class_teacher = None
     # The Principal shown on report cards is the school administrator.
     # This keeps the report card synchronized with the school admin account
     # instead of requiring a separate Principal teacher profile.
@@ -13586,7 +13579,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 print("MABALE_ICT BULK REPORT COMMENT BATCH FALLBACK:",repr(comment_exc),flush=True)
                 try: con.rollback()
                 except Exception: pass
-        class_teacher_name,principal_name=_report_signatories(cur,sid,cid)
+        class_teacher_name,principal_name=_report_signatories(cur,sid,cid,exams[0]["year"] if exams else None)
         school_name=escape(str(school["name"] or "Mabale_ICT")) if school else "Mabale_ICT"
         postal=escape("P.O. Box %s" % str(school["postal_address"] or "")) if school and "postal_address" in school.keys() and school["postal_address"] else ""
         postal_code=escape(str(school["postal_code"] or "")) if school and "postal_code" in school.keys() and school["postal_code"] else ""
@@ -13871,7 +13864,7 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
     graph_bars="".join("<div class='performance-bar-item'><div class='performance-bar-value'>%.1f%%</div><div class='performance-bar-track'><div class='performance-bar-fill' style='height:%s%%'></div></div><div class='performance-bar-label'>%s</div></div>" % (score,max(0.0,min(100.0,score)),escape(name)) for name,score in performance_points)
     performance_graph=("<div class='report-performance'><b>Performance by Assessment</b><div class='performance-chart'>%s</div></div>" % graph_bars) if performance_points else ""
     if st:
-        class_teacher_name, principal_name = _report_signatories(cur,sid,int(st["class_id"] or 0))
+        class_teacher_name, principal_name = _report_signatories(cur,sid,int(st["class_id"] or 0),next((e["year"] for e in exams if int(e["id"])==int(eid)),None))
     if result.get("overall_grade") and result.get("overall_grade") != "—":
         grade_comment_rule=cur.execute("SELECT class_teacher_comment,principal_comment FROM overall_grading_rules WHERE school_id=? AND grade=? ORDER BY id DESC LIMIT 1",(sid,str(result["overall_grade"]))).fetchone()
     report_details = sorted(result["details"], key=lambda x: (_report_card_subject_position(x[0]["name"]), str(x[0]["name"] or "").casefold()))
