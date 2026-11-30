@@ -256,7 +256,7 @@ def register_timetable_export_routes(app, get_db, get_school_obj):
         header_html = "<th>" + headers[0] + "</th>" + (("<th>" + headers[1] + "</th>") if layout["show_class_column"] else "") + "".join("<th class='" + ("break-header" if kind == "break" else "period-header") + "'>" + (str(item["start_time"]) + "–" + str(item["end_time"]) if kind == "break" else str(item["label"]) + "<br>" + str(item["start_time"]) + "–" + str(item["end_time"])) + "</th>" for _, kind, item in timeline)
         specialized_export = view_type != "school"
         timetable_table_class = "specialized-timetable" if specialized_export else "main-timetable"
-        generated_at = datetime.now(EAT).strftime("%d %b %Y %H:%M EAT")
+        generated_at = datetime.now(EAT).strftime("%d %b %Y")
         export_footer = ("<footer class='export-footer'><span>Mabale_ICT Software · Generated: " + escape(generated_at) + "</span><span>Total scheduled lessons: " + str(scheduled_period_count(result["lessons"])) + "</span></footer>")
         room_period_css = ".resource-duration{top:3px;bottom:auto;left:5px;right:auto}" if view_type == "room" else ""
         html=f"""<!doctype html><html><head><meta charset="utf-8"><title>{title}</title>
@@ -967,7 +967,7 @@ def register_timetable_export_routes(app, get_db, get_school_obj):
             # Keep both weekend rotations together on one A4 landscape page.
             # Shrink only this consolidated sheet when a school has many entries.
             story.append(KeepInFrame(doc.width, doc.height - 34, [weekend_table], mode="shrink", hAlign="LEFT", vAlign="TOP"))
-        generated_at = datetime.now(EAT).strftime("%d %b %Y %H:%M EAT")
+        generated_at = datetime.now(EAT).strftime("%d %b %Y")
         doc.footer_left = "Mabale_ICT Software · Generated: " + generated_at
         doc.footer_right = "Total scheduled lessons: " + str(scheduled_period_count(result["lessons"]))
         # Footer is drawn in afterPage(), after all content on each PDF page.
@@ -1217,7 +1217,7 @@ def register_timetable_export_routes(app, get_db, get_school_obj):
             else:
                 ws.page_setup.fitToHeight = 0
 
-        generated_at = datetime.now(EAT).strftime("%d %b %Y %H:%M EAT")
+        generated_at = datetime.now(EAT).strftime("%d %b %Y")
         sheet.oddFooter.left.text = "Mabale_ICT Software · Generated: " + generated_at
         sheet.oddFooter.right.text = "Total scheduled lessons: " + str(scheduled_period_count(result["lessons"]))
         sheet.oddFooter.left.size = 8
