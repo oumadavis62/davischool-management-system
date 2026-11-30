@@ -13713,7 +13713,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           updateCount();
         }})();
         </script>
-        </body></html>""" % (escape(str(cls["name"] or ""))+(((" · "+escape(str(cls["stream"] or ""))) if cls["stream"] else "")),escape(exam_text),len(students),len(exams),len(students),len(exams),escape(str(class_teacher_name or "Not Assigned")),escape(str(principal_name or "Not Assigned")),len(students),len(students),body,class_pdf_url)
+        </body></html>""" % (escape(str(cls["name"] or ""))+(((" · "+escape(str(cls["stream"] or ""))) if cls["stream"] else "")),escape(exam_text),len(students),len(exams),len(students),len(exams),escape(str(class_teacher_name or "Not Assigned")),escape(str(principal_name or "Not Assigned")),class_pdf_url,len(students),len(students),body)
         return HTMLResponse(html)
     except Exception as exc:
         import traceback
