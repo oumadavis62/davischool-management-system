@@ -776,22 +776,91 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
                 errors.append("A teacher cannot teach different subjects to the same class in consecutive periods.")
     errors.extend(_cross_profile_conflicts(cur, school_id, profile))
     errors = list(dict.fromkeys(errors))
+
+    # Publish tiles use period units consistently. A shared lesson contributes
+    # once for every participating class, while a double/triple contributes
+    # its full occupied duration. Co-teachers do not multiply class workload.
+    lesson_period_count = sum(
+        1 for period in periods
+        if str(period["period_type"] or "lesson").strip().lower() == "lesson"
+    )
+    configured_periods = len(days) * lesson_period_count
+
+    requirement_periods = 0
+    linked_period_targets = {}
+    for setting in cur.execute(
+        """SELECT lead_requirement_id,linked_class_id,lessons_per_week
+           FROM ds_timetable_linked_requirement_settings
+           WHERE school_id=? AND profile_id=?""",
+        (school_id, profile_id),
+    ).fetchall():
+        linked_period_targets[(int(setting["lead_requirement_id"]), int(setting["linked_class_id"]))] = (
+            int(setting["lessons_per_week"] or 0)
+        )
+    for requirement in requirements:
+        requirement_id = int(requirement["id"])
+        patterns = cur.execute(
+            """SELECT duration_periods,linked_class_ids_json
+               FROM ds_timetable_requirement_patterns
+               WHERE school_id=? AND profile_id=? AND requirement_id=?
+               ORDER BY session_no""",
+            (school_id, profile_id, requirement_id),
+        ).fetchall()
+        if not patterns:
+            requirement_periods += (
+                int(requirement["lessons_per_week"] or 0)
+                * int(requirement["duration_periods"] or 1)
+            )
+            continue
+        lead_periods = sum(int(pattern["duration_periods"] or 1) for pattern in patterns)
+        requirement_periods += lead_periods
+        linked_class_periods = {}
+        for pattern in patterns:
+            try:
+                linked_ids = json.loads(pattern["linked_class_ids_json"] or "[]")
+            except (TypeError, ValueError):
+                linked_ids = []
+            duration = int(pattern["duration_periods"] or 1)
+            for value in linked_ids if isinstance(linked_ids, list) else []:
+                try:
+                    linked_class_id = int(value)
+                except (TypeError, ValueError):
+                    continue
+                if linked_class_id > 0:
+                    linked_class_periods[linked_class_id] = (
+                        linked_class_periods.get(linked_class_id, 0) + duration
+                    )
+        for linked_class_id, pattern_periods in linked_class_periods.items():
+            requirement_periods += linked_period_targets.get(
+                (requirement_id, linked_class_id), pattern_periods
+            )
+    advanced_class_periods = sum(
+        max(1, len(session_classes.get(int(session["id"]), [])))
+        * max(1, int(session["duration_periods"] or 1))
+        for session in advanced_sessions
+    )
+    advanced_requirement_periods = sum(
+        max(1, len(signature[0])) * sum(signature[4])
+        for signature in advanced_requirement_signatures
+    )
+    lesson_requirement_periods = requirement_periods + advanced_requirement_periods
+    scheduled_periods = sum(
+        int(lesson["duration_periods"] or 1) for lesson in lessons
+    ) + sum(
+        max(1, len(session_classes.get(int(session["id"]), [])))
+        * max(1, int(session["duration_periods"] or 1))
+        for session in advanced_sessions
+    )
     return {
         "ready": not errors,
         "errors": errors,
-        # Readiness metrics use occupied periods, while the validation above
-        # continues to compare lesson occurrences against weekly requirements.
-        # Count one physical teaching event per linked lesson_group, not one
-        # duplicate row per participating class. This keeps Publish metrics
-        # comparable with the lead weekly requirement and Schedule coverage.
-        "scheduled_lessons": len(placements),
+        "scheduled_lessons": len(lessons) + len(advanced_sessions),
         "required_lessons": sum(int(r["lessons_per_week"] or 0) for r in requirements) + advanced_required_lessons,
-        "scheduled_periods": sum(int(item.get("duration_periods") or 1) for item in placements),
-        "required_periods": sum(
-            int(r["lessons_per_week"] or 0) * int(r["duration_periods"] or 1)
-            for r in requirements
-        ) + advanced_required_periods,
-        "requirements": len(requirements) + len(advanced_requirements),
+        "scheduled_periods": scheduled_periods,
+        "configured_periods": configured_periods,
+        "required_periods": lesson_requirement_periods,
+        "lesson_requirement_periods": lesson_requirement_periods,
+        "requirements": lesson_requirement_periods,
     }
 
 
