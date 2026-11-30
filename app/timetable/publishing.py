@@ -782,6 +782,7 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
     # its full occupied duration. Co-teachers do not multiply class workload.
     configured_periods = 0
     lesson_requirement_periods = 0
+    lesson_requirement_count = len(requirements)
     linked_period_targets = {}
     try:
         linked_settings = cur.execute(
@@ -836,6 +837,10 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
                     linked_class_periods[linked_class_id] = (
                         linked_class_periods.get(linked_class_id, 0) + duration
                     )
+        # The Schedule page counts each linked class as its own
+        # class-subject requirement, regardless of how many sessions or
+        # periods are configured for that shared subject.
+        lesson_requirement_count += len(linked_class_periods)
         for linked_class_id, pattern_periods in linked_class_periods.items():
             configured_periods += pattern_periods
             lesson_requirement_periods += linked_period_targets.get(
@@ -863,6 +868,7 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         "configured_periods": configured_periods,
         "required_periods": lesson_requirement_periods,
         "lesson_requirement_periods": lesson_requirement_periods,
+        "lesson_requirement_count": lesson_requirement_count,
         "requirements": lesson_requirement_periods,
     }
 
