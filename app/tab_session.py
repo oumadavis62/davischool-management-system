@@ -193,7 +193,16 @@ class DaviSchoolTabSessionMiddleware:
     // another tab's authenticated cookie.
     if (urlTabId !== id) {
       var sharedTab = currentUrl.searchParams.get("ds_tab_shared") === "1";
-      if (sharedTab && urlTabId) {
+      // Internal same-tab navigations can arrive without ds_tab when a
+      // script-driven redirect, legacy link, or server-side transition
+      // bypasses the delegated click/form handlers. The navigation marker
+      // proves this is the existing tab, so restore its ID instead of
+      // treating it as a duplicated/new tab and rotating its session.
+      if (!urlTabId && internalNavigation) {
+        currentUrl.searchParams.set("ds_tab", id);
+        window.history.replaceState(null, "", currentUrl.pathname + currentUrl.search + currentUrl.hash);
+        urlTabId = id;
+      } else if (sharedTab && urlTabId) {
         // Print/preview windows intentionally reuse the authenticated opener
         // tab session. Normal new tabs still receive their own isolated ID.
         id = urlTabId;
