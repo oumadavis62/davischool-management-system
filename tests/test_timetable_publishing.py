@@ -196,7 +196,10 @@ class TimetablePublishingTests(unittest.TestCase):
             "SELECT after_json FROM ds_timetable_change_log WHERE profile_id=? AND action='PROFILE_REVISION_CREATE'",
             (revision_id,),
         ).fetchone()
-        self.assertIn("preferred_slot_id", json.loads(audit["after_json"])["advanced_clone_warnings"])
+        self.assertTrue(any(
+            "preferred_slot_id" in warning
+            for warning in json.loads(audit["after_json"])["advanced_clone_warnings"]
+        ))
 
 
     def _configure_linked_class_and_co_teacher(self):
