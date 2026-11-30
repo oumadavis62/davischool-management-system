@@ -590,6 +590,7 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
             "day_id":day_id,"day_key":"day:"+str(day_id),
             "start_time":str(span[0]["start_time"]),"end_time":str(span[-1]["end_time"]),
             "start_index":start_index,"end_index":start_index + duration - 1,
+            "duration_periods":duration,
         })
 
     # The generator stores one visible row per linked class. Rows carrying the
@@ -693,6 +694,7 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
             "room_id":room_id,"day_id":day_id,"day_key":day_key,
             "start_time":str(session["start_time"]),"end_time":str(session["end_time"]),
             "start_index":start_index,"end_index":end_index,
+            "duration_periods":duration,
         })
         advanced_session_durations.append(duration)
 
@@ -767,9 +769,12 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         "errors": errors,
         # Readiness metrics use occupied periods, while the validation above
         # continues to compare lesson occurrences against weekly requirements.
-        "scheduled_lessons": len(lessons) + len(advanced_sessions),
+        # Count one physical teaching event per linked lesson_group, not one
+        # duplicate row per participating class. This keeps Publish metrics
+        # comparable with the lead weekly requirement and Schedule coverage.
+        "scheduled_lessons": len(placements),
         "required_lessons": sum(int(r["lessons_per_week"] or 0) for r in requirements) + advanced_required_lessons,
-        "scheduled_periods": sum(int(lesson["duration_periods"] or 1) for lesson in lessons) + sum(advanced_session_durations),
+        "scheduled_periods": sum(int(item.get("duration_periods") or 1) for item in placements),
         "required_periods": sum(
             int(r["lessons_per_week"] or 0) * int(r["duration_periods"] or 1)
             for r in requirements
