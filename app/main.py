@@ -34,7 +34,15 @@ from app.db import RequestDatabaseConnectionMiddleware, acquire_schema_migration
 from zoneinfo import ZoneInfo
 from cryptography.fernet import Fernet, InvalidToken
 
-BUILD_COMMIT = "students-save-role-fix-2026-10-04"
+# Report the source revision supplied by the hosting platform instead of
+# returning a stale, manually maintained identifier from an earlier release.
+BUILD_COMMIT = (
+    os.environ.get("GIT_COMMIT_SHA")
+    or os.environ.get("SOURCE_VERSION")
+    or os.environ.get("RENDER_GIT_COMMIT")
+    or os.environ.get("COMMIT_SHA")
+    or "unknown"
+)
 
 TEACHER_TIMETABLE_PALETTE = ["#DC2626","#2563EB","#16A34A","#9333EA","#EA580C","#0891B2","#BE185D","#4F46E5","#65A30D","#C2410C","#0F766E","#7C3AED"]
 def _teacher_timetable_color(teacher_id):
