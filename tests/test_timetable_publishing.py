@@ -199,5 +199,60 @@ class TimetablePublishingTests(unittest.TestCase):
         self.assertIn("preferred_slot_id", json.loads(audit["after_json"])["advanced_clone_warnings"])
 
 
+    def _configure_linked_class_and_co_teacher(self):
+        self.db.execute("INSERT INTO teachers VALUES(11,1,'Teacher B')")
+        self.db.execute("INSERT INTO classes VALUES(21,1,'Grade 7','Green')")
+        self.db.executemany(
+            "INSERT INTO teacher_allocations(school_id,teacher_id,subject_id,class_id) VALUES(1,?,?,?)",
+            [(10,30,21),(11,30,20),(11,30,21)],
+        )
+        requirement_id = self.db.execute(
+            "SELECT id FROM ds_timetable_class_requirements WHERE school_id=1 AND profile_id=? AND class_id=20 AND subject_id=30 AND teacher_id=10",
+            (self.profile_id,),
+        ).fetchone()[0]
+        self.db.execute(
+            """INSERT INTO ds_timetable_requirement_patterns
+               (school_id,profile_id,requirement_id,session_no,duration_periods,
+                linked_class_ids_json,co_teacher_ids_json)
+               VALUES(1,?,?,1,1,'[21]','[11]')""",
+            (self.profile_id, requirement_id),
+        )
+        self.db.execute(
+            """UPDATE ds_timetable_lessons
+               SET lesson_group='shared-session-1',co_teacher_ids_json='[11]'
+               WHERE id=?""",
+            (self.lesson_id,),
+        )
+        self.db.execute(
+            """INSERT INTO ds_timetable_lessons
+               (school_id,profile_id,class_id,subject_id,teacher_id,room_id,day_id,
+                period_id,duration_periods,lesson_group,co_teacher_ids_json,status,created_at,updated_at)
+               SELECT school_id,profile_id,21,subject_id,teacher_id,room_id,day_id,
+                      period_id,duration_periods,lesson_group,co_teacher_ids_json,
+                      status,created_at,updated_at
+               FROM ds_timetable_lessons WHERE id=?""",
+            (self.lesson_id,),
+        )
+        self.db.commit()
+
+    def test_publish_recognizes_explicit_linked_classes_and_co_teachers(self):
+        self._configure_linked_class_and_co_teacher()
+        result = validate_timetable_for_publication(self.db, 1, self.profile_id)
+        self.assertTrue(result["ready"], result["errors"])
+        self.assertFalse(any("overlapping" in error.lower() for error in result["errors"]))
+
+    def test_linked_co_teacher_still_cannot_teach_an_unrelated_class_at_same_time(self):
+        self._configure_linked_class_and_co_teacher()
+        self.db.execute("INSERT INTO classes VALUES(22,1,'Grade 8','Blue')")
+        self.db.execute("INSERT INTO teacher_allocations(school_id,teacher_id,subject_id,class_id) VALUES(1,11,30,22)")
+        save_class_requirement(self.db, 1, self.profile_id, 22, 30, 11, 1, 1, 1, False)
+        place_lesson(self.db, 1, self.profile_id, 22, 30, 11, self.mon, self.p1)
+        self.db.commit()
+        result = validate_timetable_for_publication(self.db, 1, self.profile_id)
+        self.assertFalse(result["ready"])
+        self.assertTrue(any("teacher is assigned to overlapping lessons" in error.lower()
+                            for error in result["errors"]), result["errors"])
+
+
 if __name__ == "__main__":
     unittest.main()
