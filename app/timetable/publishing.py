@@ -227,7 +227,7 @@ def _cross_profile_conflicts(cur, school_id: int, profile, candidate_session_ids
     def placements(profile_ids, session_ids=None):
         found = []
         lesson_rows = cur.execute(
-            """SELECT l.class_id,l.teacher_id,l.room_id,d.day_code,d.day_name,NULL AS session_date,
+            """SELECT l.class_id,l.teacher_id,l.co_teacher_ids_json,l.room_id,d.day_code,d.day_name,NULL AS session_date,
                       p.start_time,p.end_time
                FROM ds_timetable_lessons l
                JOIN ds_timetable_days d ON d.id=l.day_id AND d.profile_id=l.profile_id
@@ -237,6 +237,18 @@ def _cross_profile_conflicts(cur, school_id: int, profile, candidate_session_ids
             (school_id, *profile_ids),
         ).fetchall()
         for row in lesson_rows:
+            try:
+                co_teacher_ids = json.loads(row["co_teacher_ids_json"] or "[]")
+            except (TypeError, ValueError):
+                co_teacher_ids = []
+            teacher_ids = {int(row["teacher_id"])}
+            for value in co_teacher_ids if isinstance(co_teacher_ids, list) else []:
+                try:
+                    co_teacher_id = int(value)
+                except (TypeError, ValueError):
+                    continue
+                if co_teacher_id > 0:
+                    teacher_ids.add(co_teacher_id)
             found.append({
                 "day_key": weekday_key(row["day_code"], row["day_name"]),
                 "session_date": None,
@@ -244,7 +256,7 @@ def _cross_profile_conflicts(cur, school_id: int, profile, candidate_session_ids
                 "end": str(row["end_time"]),
                 "classes": {int(row["class_id"])},
                 "learners": set(),
-                "teachers": {int(row["teacher_id"])},
+                "teachers": teacher_ids,
                 "rooms": {int(row["room_id"])} if row["room_id"] is not None else set(),
             })
         session_id_filter = ""
