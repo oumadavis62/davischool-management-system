@@ -3884,23 +3884,23 @@ def staff_edit_page(request: Request,teacher_id:int,modal:int=0):
 <style>
 /* Edit Staff intentionally shares the Add Staff dialog's dimensions, spacing,
    field treatment, responsive layout and green visual language. */
-#edit-staff-dialog.staff-edit-dialog{width:min(760px,calc(100% - 28px));max-width:760px;max-height:88vh;height:auto;overflow:auto;border:1px solid #dce9df;border-radius:18px;padding:22px;box-shadow:0 24px 80px #102d1b35;color:#244631;background:#fff}
-#edit-staff-dialog.staff-edit-dialog::backdrop{background:#102d1b80;backdrop-filter:blur(3px)}
-#edit-staff-dialog #staff-edit-content{max-height:none;overflow:visible;padding:0;background:transparent}
-#edit-staff-dialog .staff-dialog-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:0 0 18px;padding:0;border:0;background:transparent;box-shadow:none}
-#edit-staff-dialog .staff-dialog-heading h2{margin:0 0 5px;font-size:22px;color:inherit}
-#edit-staff-dialog .staff-dialog-heading p{margin:0}
-#edit-staff-dialog .staff-dialog-close{border:0;background:#edf6ef;color:#176b3a;border-radius:10px;width:36px;height:36px;font-size:24px;cursor:pointer;flex:0 0 36px}
-#edit-staff-dialog .staff-edit-content .staff-add-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0}
-#edit-staff-dialog .staff-add-form label{display:grid;gap:6px;color:#526b59;font-size:12px;font-weight:800}
-#edit-staff-dialog .staff-add-form .field{width:100%;box-sizing:border-box;padding:11px;border:1px solid #dbe2ea;border-radius:9px;background:#fff;color:#243b2c;font-size:13px}
-#edit-staff-dialog .staff-add-form .field:focus{outline:2px solid #cfe4d1;border-color:#7eae87}
-#edit-staff-dialog .staff-edit-footer{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:9px;flex-wrap:wrap;padding-top:8px;margin-top:0}
-#edit-staff-dialog .staff-edit-footer .btn{min-height:40px;padding:10px 15px;border:0;border-radius:9px;font-weight:800;cursor:pointer}
-#edit-staff-dialog .staff-edit-footer .btn-light{background:#edf2ed;color:#405b47}
-#edit-staff-dialog .staff-edit-footer .btn:not(.btn-light):not(.staff-delete-action){background:#176b3a;color:#fff}
-#edit-staff-dialog .staff-edit-footer .staff-delete-action{order:-1;margin-right:auto;background:#b42318!important;color:#fff!important}
-@media(max-width:600px){#edit-staff-dialog.staff-edit-dialog{width:calc(100% - 28px);max-width:none;max-height:88vh;padding:16px}#edit-staff-dialog .staff-add-form{grid-template-columns:1fr}#edit-staff-dialog .staff-edit-footer{position:sticky;bottom:-16px;background:#fff;padding:12px 0}}
+#edit-staff-dialog.staff-edit-dialog{{width:min(760px,calc(100% - 28px));max-width:760px;max-height:88vh;height:auto;overflow:auto;border:1px solid #dce9df;border-radius:18px;padding:22px;box-shadow:0 24px 80px #102d1b35;color:#244631;background:#fff}}
+#edit-staff-dialog.staff-edit-dialog::backdrop{{background:#102d1b80;backdrop-filter:blur(3px)}}
+#edit-staff-dialog #staff-edit-content{{max-height:none;overflow:visible;padding:0;background:transparent}}
+#edit-staff-dialog .staff-dialog-heading{{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:0 0 18px;padding:0;border:0;background:transparent;box-shadow:none}}
+#edit-staff-dialog .staff-dialog-heading h2{{margin:0 0 5px;font-size:22px;color:inherit}}
+#edit-staff-dialog .staff-dialog-heading p{{margin:0}}
+#edit-staff-dialog .staff-dialog-close{{border:0;background:#edf6ef;color:#176b3a;border-radius:10px;width:36px;height:36px;font-size:24px;cursor:pointer;flex:0 0 36px}}
+#edit-staff-dialog .staff-edit-content .staff-add-form{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0}}
+#edit-staff-dialog .staff-add-form label{{display:grid;gap:6px;color:#526b59;font-size:12px;font-weight:800}}
+#edit-staff-dialog .staff-add-form .field{{width:100%;box-sizing:border-box;padding:11px;border:1px solid #dbe2ea;border-radius:9px;background:#fff;color:#243b2c;font-size:13px}}
+#edit-staff-dialog .staff-add-form .field:focus{{outline:2px solid #cfe4d1;border-color:#7eae87}}
+#edit-staff-dialog .staff-edit-footer{{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:9px;flex-wrap:wrap;padding-top:8px;margin-top:0}}
+#edit-staff-dialog .staff-edit-footer .btn{{min-height:40px;padding:10px 15px;border:0;border-radius:9px;font-weight:800;cursor:pointer}}
+#edit-staff-dialog .staff-edit-footer .btn-light{{background:#edf2ed;color:#405b47}}
+#edit-staff-dialog .staff-edit-footer .btn:not(.btn-light):not(.staff-delete-action){{background:#176b3a;color:#fff}}
+#edit-staff-dialog .staff-edit-footer .staff-delete-action{{order:-1;margin-right:auto;background:#b42318!important;color:#fff!important}}
+@media(max-width:600px){{#edit-staff-dialog.staff-edit-dialog{{width:calc(100% - 28px);max-width:none;max-height:88vh;padding:16px}}#edit-staff-dialog .staff-add-form{{grid-template-columns:1fr}}#edit-staff-dialog .staff-edit-footer{{position:sticky;bottom:-16px;background:#fff;padding:12px 0}}}}
 </style><script>filterStaffDepartment('staffEditRole','staffEditDepartment',{json.dumps(val("department"))});</script>"""
     else:
         body=f"""<div class='page'><h1>Edit Staff / Teacher</h1><div class='card section'><form method='post' action='{edit_action}' style='display:grid;grid-template-columns:repeat(2,1fr);gap:10px'>
