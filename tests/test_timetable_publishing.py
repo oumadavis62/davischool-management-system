@@ -244,6 +244,36 @@ class TimetablePublishingTests(unittest.TestCase):
         self.assertTrue(result["ready"], result["errors"])
         self.assertFalse(any("overlapping" in error.lower() for error in result["errors"]))
 
+    def test_publish_period_tiles_count_double_and_shared_class_periods(self):
+        self._configure_linked_class_and_co_teacher()
+        requirement_id = self.db.execute(
+            "SELECT id FROM ds_timetable_class_requirements WHERE school_id=1 AND profile_id=? AND class_id=20 AND subject_id=30 AND teacher_id=10",
+            (self.profile_id,),
+        ).fetchone()[0]
+        self.db.execute(
+            "UPDATE ds_timetable_class_requirements SET lessons_per_week=2,duration_periods=1 WHERE id=?",
+            (requirement_id,),
+        )
+        self.db.execute(
+            "UPDATE ds_timetable_requirement_patterns SET duration_periods=2 WHERE requirement_id=?",
+            (requirement_id,),
+        )
+        self.db.execute(
+            "UPDATE ds_timetable_lessons SET duration_periods=2 WHERE id=?",
+            (self.lesson_id,),
+        )
+        self.db.execute(
+            "UPDATE ds_timetable_lessons SET duration_periods=2 WHERE class_id=19 AND profile_id=?",
+            (self.profile_id,),
+        )
+        self.db.commit()
+
+        result = validate_timetable_for_publication(self.db, 1, self.profile_id)
+        self.assertEqual(result["scheduled_periods"], 4)
+        self.assertEqual(result["configured_periods"], 4)
+        self.assertEqual(result["lesson_requirement_periods"], 4)
+        self.assertEqual(result["requirements"], 4)
+
     def test_linked_co_teacher_still_cannot_teach_an_unrelated_class_at_same_time(self):
         self._configure_linked_class_and_co_teacher()
         self.db.execute("INSERT INTO classes VALUES(22,1,'Grade 8','Blue')")
