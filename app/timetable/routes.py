@@ -782,32 +782,45 @@ def register_timetable_setup_routes(app, get_db, get_school_obj, module_page):
         # the single lead requirement.
         linked_requirement_keys = set()
         linked_weekly_targets = {}
+        lead_weekly_periods = {}
         for req in requirements:
+            requirement_id = int(req["id"])
+            saved_links = requirement_links_values.get(requirement_id, "[]")
             try:
-                saved_links = json.loads(requirement_links_values.get(int(req["id"]), "[]"))
+                saved_links = json.loads(saved_links)
             except (TypeError, ValueError):
                 saved_links = []
-            linked_for_requirement = set()
+            linked_class_periods = {}
             for session in saved_links:
                 if not isinstance(session, dict):
                     continue
                 try:
+                    duration = max(1, int(session.get("duration", 1)))
                     class_ids = {int(value) for value in session.get("classes", []) if str(value).isdigit()}
                 except (TypeError, ValueError):
                     continue
-                linked_for_requirement.update(class_ids)
+                for linked_class_id in class_ids:
+                    linked_class_periods[linked_class_id] = (
+                        linked_class_periods.get(linked_class_id, 0) + duration
+                    )
             lead_class_id = int(req["class_id"])
-            for linked_class_id in linked_for_requirement - {lead_class_id}:
-                linked_requirement_keys.add((int(req["id"]), linked_class_id))
-                linked_setting = linked_requirement_settings.get((int(req["id"]), linked_class_id))
-                linked_weekly_targets[(int(req["id"]), linked_class_id)] = (
+            saved_pattern = requirement_pattern_rows.get(requirement_id, [])
+            lead_weekly_periods[requirement_id] = (
+                sum(int(item["duration_periods"] or 1) for item in saved_pattern)
+                if saved_pattern
+                else int(req["lessons_per_week"] or 0) * int(req["duration_periods"] or 1)
+            )
+            for linked_class_id in set(linked_class_periods) - {lead_class_id}:
+                linked_requirement_keys.add((requirement_id, linked_class_id))
+                linked_setting = linked_requirement_settings.get((requirement_id, linked_class_id))
+                linked_weekly_targets[(requirement_id, linked_class_id)] = (
                     int(linked_setting["lessons_per_week"])
                     if linked_setting and linked_setting["lessons_per_week"] is not None
-                    else int(req["lessons_per_week"] or 0)
+                    else linked_class_periods[linked_class_id]
                 )
         configured_requirement_count = len(requirements) + len(linked_requirement_keys)
         configured_weekly_periods = (
-            sum(int(item["lessons_per_week"] or 0) for item in requirements)
+            sum(lead_weekly_periods.values())
             + sum(linked_weekly_targets.values())
         )
         configured_class_count = len({
