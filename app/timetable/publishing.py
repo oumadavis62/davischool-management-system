@@ -494,7 +494,7 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         if len(class_ids) > 1:
             linked_class_patterns.setdefault(
                 (lead_class, subject_id, lead_teacher), set()
-            ).update(class_ids)
+            ).add(frozenset(class_ids))
     if is_main_profile:
         for key in sorted(allocation_keys - set(requirement_map) - advanced_coverage - pattern_coverage):
             errors.append("A current class/subject/teacher allocation is missing its weekly lesson requirement.")
@@ -625,7 +625,7 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
             continue
         first = group_rows[0]
         class_ids = {int(row["class_id"]) for row in group_rows}
-        expected_classes = linked_class_patterns.get(
+        expected_class_sets = linked_class_patterns.get(
             (int(first["class_id"]), int(first["subject_id"]), int(first["teacher_id"])),
             set(),
         )
@@ -637,7 +637,7 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
             all(row.get(field) == first.get(field) for field in signature_fields)
             for row in group_rows[1:]
         )
-        if same_event and len(class_ids) == len(group_rows) and class_ids == expected_classes:
+        if same_event and len(class_ids) == len(group_rows) and frozenset(class_ids) in expected_class_sets:
             merged = dict(first)
             merged["class_ids"] = sorted(class_ids)
             merged["teacher_ids"] = sorted({
