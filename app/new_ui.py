@@ -1472,6 +1472,30 @@ function isSystemPath(path){{
 // Keep routine school data-entry saves from filling the phone/browser Back stack.
 // A successful POST is followed by a normal page load, but replace that entry
 // so repeated saves on the same workspace do not require dozens of Back presses.
+// Guard the two direct-create forms before any page-level submit handlers run.
+document.addEventListener('submit',function(event){{
+  var form=event.target;
+  if(!form || !form.tagName || form.tagName.toLowerCase()!=='form')return;
+  if(String(form.method||'get').toLowerCase()!=='post')return;
+  var action=form.getAttribute('action')||window.location.href;
+  try{{
+    var saveUrl=new URL(action,window.location.href);
+    var savePath=saveUrl.pathname.toLowerCase();
+    if(saveUrl.origin!==window.location.origin || (savePath!=='/app/students/create' && savePath!=='/app/staff/add' && savePath!=='/app/staff'))return;
+    if(form.dataset.mabaleSaveInProgress==='1'){{
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }}
+    form.dataset.mabaleSaveInProgress='1';
+    var saveButton=event.submitter || form.querySelector('button[type="submit"],input[type="submit"],button:not([type])');
+    if(saveButton){{
+      saveButton.disabled=true;
+      if(saveButton.tagName==='INPUT')saveButton.value='Saving…';
+      else saveButton.textContent='Saving…';
+    }}
+  }}catch(e){{}}
+}},true);
 document.addEventListener('submit',function(event){{
   var form=event.target;
   if(!form || String(form.method||'get').toLowerCase()!=='post')return;
