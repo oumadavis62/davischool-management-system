@@ -433,8 +433,58 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         (int(r["class_id"]),int(r["subject_id"]),int(r["teacher_id"])): r
         for r in requirements
     }
+    # Standard lesson patterns explicitly declare shared classes and co-teachers.
+    # Treat those links as legitimate coverage for every participating
+    # class/teacher pair, while retaining the lead requirement as the sole
+    # owner of the weekly occurrence count.
+    pattern_coverage = set()
+    linked_class_patterns = {}
+    for pattern_row in cur.execute(
+        """SELECT r.class_id,r.subject_id,r.teacher_id,
+                  rp.linked_class_ids_json,rp.co_teacher_ids_json
+           FROM ds_timetable_class_requirements r
+           JOIN ds_timetable_requirement_patterns rp
+             ON rp.requirement_id=r.id AND rp.school_id=r.school_id
+                AND rp.profile_id=r.profile_id
+           WHERE r.school_id=? AND r.profile_id=?""",
+        (school_id, profile_id),
+    ).fetchall():
+        lead_class = int(pattern_row["class_id"])
+        subject_id = int(pattern_row["subject_id"])
+        lead_teacher = int(pattern_row["teacher_id"])
+        try:
+            linked_ids = json.loads(pattern_row["linked_class_ids_json"] or "[]")
+        except (TypeError, ValueError):
+            linked_ids = []
+        try:
+            co_teacher_ids = json.loads(pattern_row["co_teacher_ids_json"] or "[]")
+        except (TypeError, ValueError):
+            co_teacher_ids = []
+        class_ids = {lead_class}
+        teacher_ids = {lead_teacher}
+        for value in linked_ids if isinstance(linked_ids, list) else []:
+            try:
+                linked_id = int(value)
+            except (TypeError, ValueError):
+                continue
+            if linked_id > 0:
+                class_ids.add(linked_id)
+        for value in co_teacher_ids if isinstance(co_teacher_ids, list) else []:
+            try:
+                co_teacher_id = int(value)
+            except (TypeError, ValueError):
+                continue
+            if co_teacher_id > 0:
+                teacher_ids.add(co_teacher_id)
+        for class_id in class_ids:
+            for teacher_id in teacher_ids:
+                pattern_coverage.add((class_id, subject_id, teacher_id))
+        if len(class_ids) > 1:
+            linked_class_patterns.setdefault(
+                (lead_class, subject_id, lead_teacher), set()
+            ).update(class_ids)
     if is_main_profile:
-        for key in sorted(allocation_keys - set(requirement_map) - advanced_coverage):
+        for key in sorted(allocation_keys - set(requirement_map) - advanced_coverage - pattern_coverage):
             errors.append("A current class/subject/teacher allocation is missing its weekly lesson requirement.")
             break
         for key in sorted(set(requirement_map) - allocation_keys):
@@ -478,7 +528,7 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         lesson_counts[key] = lesson_counts.get(key,0) + duration
         daily_key = key + (int(lesson["day_id"]),)
         daily_counts[daily_key] = daily_counts.get(daily_key,0) + 1
-        if is_main_profile and key not in allocation_keys:
+        if is_main_profile and key not in allocation_keys and key not in pattern_coverage:
             errors.append("A scheduled lesson references a class/subject/teacher combination that is no longer allocated.")
         day_id = int(lesson["day_id"])
         if day_id not in day_ids:
@@ -504,7 +554,25 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
         if not valid_span:
             errors.append("A scheduled multi-period lesson is not consecutive or crosses a non-teaching period.")
             continue
-        if any((int(lesson["teacher_id"]),day_id,int(p["id"])) in unavailable for p in span):
+        try:
+            co_teacher_ids = json.loads(lesson["co_teacher_ids_json"] or "[]")
+        except (TypeError, ValueError):
+            co_teacher_ids = []
+        lesson_teacher_ids = {int(lesson["teacher_id"])}
+        for value in co_teacher_ids if isinstance(co_teacher_ids, list) else []:
+            try:
+                co_teacher_id = int(value)
+            except (TypeError, ValueError):
+                continue
+            if co_teacher_id > 0:
+                lesson_teacher_ids.add(co_teacher_id)
+                if not cur.execute(
+                    "SELECT id FROM teachers WHERE id=? AND school_id=?",
+                    (co_teacher_id, school_id),
+                ).fetchone():
+                    errors.append("A scheduled lesson references a co-teacher who no longer belongs to this school.")
+        if any((teacher_id,day_id,int(p["id"])) in unavailable
+               for teacher_id in lesson_teacher_ids for p in span):
             errors.append("A scheduled lesson falls inside a teacher's unavailable time.")
         if any(
             str(span[0]["start_time"]) < str(b["end_time"])
@@ -517,11 +585,55 @@ def validate_timetable_for_publication(connection: Any, school_id: int, profile_
             errors.append("A scheduled lesson uses an inactive or invalid room.")
         placements.append({
             "class_id":key[0],"subject_id":key[1],"teacher_id":key[2],"room_id":room_id,
-            "class_ids":[key[0]],"learner_ids":[],"teacher_ids":[key[2]],
+            "class_ids":[key[0]],"learner_ids":[],"teacher_ids":sorted(lesson_teacher_ids),
+            "lesson_group":str(lesson["lesson_group"] or "").strip(),
             "day_id":day_id,"day_key":"day:"+str(day_id),
             "start_time":str(span[0]["start_time"]),"end_time":str(span[-1]["end_time"]),
             "start_index":start_index,"end_index":start_index + duration - 1,
         })
+
+    # The generator stores one visible row per linked class. Rows carrying the
+    # same lesson_group are one physical teaching event only when their class
+    # set matches an explicitly configured linked-class pattern and every
+    # scheduling attribute agrees. Otherwise they remain separate placements
+    # and normal clash detection applies.
+    grouped_placements = {}
+    ordinary_placements = []
+    for placement in placements:
+        group_key = placement.get("lesson_group")
+        if group_key:
+            grouped_placements.setdefault(group_key, []).append(placement)
+        else:
+            ordinary_placements.append(placement)
+    normalized_placements = list(ordinary_placements)
+    for group_rows in grouped_placements.values():
+        if len(group_rows) < 2:
+            normalized_placements.extend(group_rows)
+            continue
+        first = group_rows[0]
+        class_ids = {int(row["class_id"]) for row in group_rows}
+        expected_classes = linked_class_patterns.get(
+            (int(first["class_id"]), int(first["subject_id"]), int(first["teacher_id"])),
+            set(),
+        )
+        signature_fields = (
+            "subject_id", "teacher_id", "room_id", "day_id", "day_key",
+            "start_time", "end_time", "start_index", "end_index", "teacher_ids",
+        )
+        same_event = all(
+            all(row.get(field) == first.get(field) for field in signature_fields)
+            for row in group_rows[1:]
+        )
+        if same_event and len(class_ids) == len(group_rows) and class_ids == expected_classes:
+            merged = dict(first)
+            merged["class_ids"] = sorted(class_ids)
+            merged["teacher_ids"] = sorted({
+                teacher_id for row in group_rows for teacher_id in row["teacher_ids"]
+            })
+            normalized_placements.append(merged)
+        else:
+            normalized_placements.extend(group_rows)
+    placements = normalized_placements
 
     period_by_start = {str(period["start_time"]): index for index, period in enumerate(periods)}
     advanced_session_durations = []
