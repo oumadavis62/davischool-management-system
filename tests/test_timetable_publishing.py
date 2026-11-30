@@ -204,10 +204,10 @@ class TimetablePublishingTests(unittest.TestCase):
 
     def _configure_linked_class_and_co_teacher(self):
         self.db.execute("INSERT INTO teachers VALUES(11,1,'Teacher B')")
-        self.db.execute("INSERT INTO classes VALUES(21,1,'Grade 7','Green')")
+        self.db.execute("INSERT INTO classes VALUES(19,1,'Grade 7','Green')")
         self.db.executemany(
             "INSERT INTO teacher_allocations(school_id,teacher_id,subject_id,class_id) VALUES(1,?,?,?)",
-            [(10,30,21),(11,30,20),(11,30,21)],
+            [(10,30,19),(11,30,20),(11,30,19)],
         )
         requirement_id = self.db.execute(
             "SELECT id FROM ds_timetable_class_requirements WHERE school_id=1 AND profile_id=? AND class_id=20 AND subject_id=30 AND teacher_id=10",
@@ -217,7 +217,7 @@ class TimetablePublishingTests(unittest.TestCase):
             """INSERT INTO ds_timetable_requirement_patterns
                (school_id,profile_id,requirement_id,session_no,duration_periods,
                 linked_class_ids_json,co_teacher_ids_json)
-               VALUES(1,?,?,1,1,'[21]','[11]')""",
+               VALUES(1,?,?,1,1,'[19]','[11]')""",
             (self.profile_id, requirement_id),
         )
         self.db.execute(
@@ -230,7 +230,7 @@ class TimetablePublishingTests(unittest.TestCase):
             """INSERT INTO ds_timetable_lessons
                (school_id,profile_id,class_id,subject_id,teacher_id,room_id,day_id,
                 period_id,duration_periods,lesson_group,co_teacher_ids_json,status,created_at,updated_at)
-               SELECT school_id,profile_id,21,subject_id,teacher_id,room_id,day_id,
+               SELECT school_id,profile_id,19,subject_id,teacher_id,room_id,day_id,
                       period_id,duration_periods,lesson_group,co_teacher_ids_json,
                       status,created_at,updated_at
                FROM ds_timetable_lessons WHERE id=?""",
