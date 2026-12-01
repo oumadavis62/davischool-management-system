@@ -14342,7 +14342,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         }
         .reports-workspace .reports-list>.report-card .report-trend{
           display:block!important;width:100%%!important;height:auto!important;min-height:0!important;
-          max-width:100%%!important;margin:14px 0 0!important;padding:12px 14px 8px!important;
+          max-width:100%%!important;margin:0!important;padding:10px 11px 8px!important;
           box-sizing:border-box!important;border:1px solid #d6e3d8!important;border-radius:8px!important;
           background:#fff!important;overflow:visible!important;
         }
