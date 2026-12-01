@@ -13504,11 +13504,12 @@ def _report_card_line_graph_html(trend):
     plotted=[]
     for index,score,label in points:
         x=left+(plot_width/2.0 if count==1 else plot_width*index/max(source_count-1,1))
-        y=top+plot_height*(100.0-score)/100.0
+        y=top+plot_height*(1.0-(score/100.0))
         plotted.append((x,y,score,label))
     grid=[]
-    for tick in (0,20,40,60,80,100):
-        y=top+plot_height*(100.0-tick)/100.0
+    for tick in (0,25,50,75,100):
+        # SVG coordinates increase downward: 100 belongs at the top, 0 at the bottom.
+        y=top+plot_height*(1.0-(tick/100.0))
         grid.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f'></line><text x='49' y='%.1f' class='trend-axis-label' text-anchor='end'>%s</text>" % (left,y,width-right,y+3.5,tick,tick))
     polyline=" ".join("%.1f,%.1f" % (x,y) for x,y,score,label in plotted)
     area_points="%.1f,%.1f %s %.1f,%.1f" % (plotted[0][0],height-bottom,polyline,plotted[-1][0],height-bottom)
@@ -13524,7 +13525,7 @@ def _report_card_line_graph_html(trend):
         )
     return (
         "<div class='report-trend'><div class='report-graph-title'>Academic Performance Trend</div>"
-        "<div class='trend-chart'><svg viewBox='0 0 640 178' preserveAspectRatio='xMidYMid meet' role='img' aria-label='Academic performance trend'>"
+        "<div class='trend-chart'><svg viewBox='0 0 640 178' preserveAspectRatio='xMinYMid meet' role='img' aria-label='Academic performance trend'>"
         "<g class='trend-grid'>%s</g><polygon class='trend-area' points='%s'></polygon>"
         "<polyline class='trend-line' points='%s'></polyline><g>%s</g>"
         "</svg></div></div>"
@@ -14290,9 +14291,12 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           display:block!important;position:static!important;margin:0 0 8px!important;padding:0!important;
           text-align:left!important;font-size:12px!important;line-height:1.25!important;color:#214b37!important;
         }
-        .reports-workspace .reports-list>.report-card .trend-chart,
-        .reports-workspace .reports-list>.report-card .trend-chart svg{
+        .reports-workspace .reports-list>.report-card .trend-chart{
           display:block!important;position:static!important;width:100%%!important;height:142px!important;
+          margin-left:0!important;margin-right:auto!important;text-align:left!important;
+        }
+        .reports-workspace .reports-list>.report-card .trend-chart svg{
+          display:block!important;position:static!important;width:100%%!important;height:142px!important;margin-left:0!important;margin-right:auto!important;
           max-width:100%%!important;overflow:hidden!important;box-sizing:border-box!important;
         }
         .reports-workspace .reports-list>.report-card .trend-chart svg{shape-rendering:geometricPrecision!important}
