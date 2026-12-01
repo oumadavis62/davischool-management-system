@@ -13481,6 +13481,43 @@ def _report_card_line_graph(story,trend,styles):
         story.append(Spacer(1,3))
     except Exception as exc:print("MABALE_ICT REPORT CARD TREND GRAPH FALLBACK:",repr(exc),flush=True)
 
+def _report_card_subject_pie_html(details):
+    """Show each subject's share of the learner's total subject marks."""
+    subjects=[]
+    for row,mark,grade,points in details:
+        try:
+            score=max(0.0,float(mark))
+        except (TypeError,ValueError):
+            continue
+        if score>0:
+            subjects.append((str(row["name"] or "Subject"),score))
+    total=sum(score for _,score in subjects)
+    if not subjects or total<=0:
+        return "<div class='subject-share'><div class='report-graph-title'>Subject Performance Share</div><p class='subject-share-empty'>No subject marks available</p></div>"
+    palette=["#176B3A","#4B9B70","#8ABF9B","#D4A64A","#6686B5","#9A79B8","#D17B65","#6B9FA3","#9AA65A","#8B7770"]
+    import math
+    angle=-90.0
+    slices=[]
+    legend=[]
+    for index,(name,score) in enumerate(subjects):
+        share=score/total
+        end=angle+share*360.0
+        color=palette[index%len(palette)]
+        if share>=0.999999:
+            path="<circle cx='58' cy='58' r='48' fill='%s'></circle>" % color
+        else:
+            x1=58+48*math.cos(math.radians(angle)); y1=58+48*math.sin(math.radians(angle))
+            x2=58+48*math.cos(math.radians(end)); y2=58+48*math.sin(math.radians(end))
+            large=1 if end-angle>180 else 0
+            path="<path d='M 58 58 L %.2f %.2f A 48 48 0 %d 1 %.2f %.2f Z' fill='%s' stroke='#fff' stroke-width='1'></path>" % (x1,y1,large,x2,y2,color)
+        slices.append(path)
+        legend.append("<div class='subject-share-item'><i style='background:%s'></i><span>%s</span><b>%.1f%%</b></div>" % (color,escape(name),share*100.0))
+        angle=end
+    return ("<div class='subject-share'><div class='report-graph-title'>Subject Performance Share</div>"
+            "<div class='subject-share-content'><svg class='subject-share-pie' viewBox='0 0 116 116' role='img' aria-label='Subject performance share pie chart'>%s</svg>"
+            "<div class='subject-share-legend'>%s</div></div></div>" % ("".join(slices),"".join(legend)))
+
+
 def _report_card_line_graph_html(trend):
     """Render a clean, balanced academic trend chart for screen and print."""
     if not trend:
@@ -13507,9 +13544,9 @@ def _report_card_line_graph_html(trend):
         y=top+plot_height*(1.0-(score/100.0))
         plotted.append((x,y,score,label))
     grid=[]
-    for tick in (0,25,50,75,100):
-        # SVG coordinates increase downward: 100 belongs at the top, 0 at the bottom.
-        y=top+plot_height*(1.0-(tick/100.0))
+    # Explicit top-to-bottom tick order: 100 at top, 0 at bottom.
+    for tick in (100,75,50,25,0):
+        y=top+plot_height*((100.0-tick)/100.0)
         grid.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f'></line><text x='49' y='%.1f' class='trend-axis-label' text-anchor='end'>%s</text>" % (left,y,width-right,y+3.5,tick,tick))
     polyline=" ".join("%.1f,%.1f" % (x,y) for x,y,score,label in plotted)
     area_points="%.1f,%.1f %s %.1f,%.1f" % (plotted[0][0],height-bottom,polyline,plotted[-1][0],height-bottom)
@@ -13724,6 +13761,12 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 print("MABALE_ICT REPORT TREND HTML FALLBACK:",repr(trend_render_exc),flush=True)
                 trend_html=""
             try:
+                subject_pie_html=_report_card_subject_pie_html(ordered_details)
+            except Exception as pie_render_exc:
+                print("MABALE_ICT REPORT SUBJECT PIE FALLBACK:",repr(pie_render_exc),flush=True)
+                subject_pie_html=""
+            analytics_html=("<div class='report-analytics'>%s%s</div>" % (trend_html,subject_pie_html)) if (trend_html or subject_pie_html) else ""
+            try:
                 grade_rule=cur.execute("SELECT class_teacher_comment,principal_comment FROM overall_grading_rules WHERE school_id=? AND grade=? ORDER BY id DESC LIMIT 1",
                                        (sid,str(result.get("overall_grade","")))).fetchone()
             except Exception as exc:
@@ -13747,7 +13790,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
             </section>""" % (brand,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
                               escape(str(cls["name"] or "")),escape(str(cls["stream"] or "")),
                               term_text,exam_text,"".join(details),float(result["total"]),float(result["average"]),float(result["points"]),
-                              escape(str(result["overall_grade"])),trend_html,escape(str((grade_rule["class_teacher_comment"] if grade_rule else "") or "")),
+                              escape(str(result["overall_grade"])),analytics_html,escape(str((grade_rule["class_teacher_comment"] if grade_rule else "") or "")),
                               escape(str((grade_rule["principal_comment"] if grade_rule else "") or "")),
                               escape(str(class_teacher_name or "Not Assigned")),escape(str(principal_name or "Not Assigned")),
                               closing_text,opening_text,footer_html))
@@ -13769,7 +13812,18 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         body.report-preview-open{{overflow:hidden}}
         .doc-header{{display:grid;grid-template-columns:86px 1fr 86px;align-items:center;gap:12px;border-top:2px solid #2E8B57;border-bottom:3px solid #176B3A;padding:8px 4px 10px;margin-bottom:10px}}.doc-logo{{width:86px;height:70px;display:flex;align-items:center;justify-content:center}}.doc-logo img{{max-width:82px;max-height:66px;object-fit:contain}}.doc-school-block{{min-width:0;text-align:center}}.doc-school{{font-size:16px;line-height:1.15;font-weight:900;text-transform:uppercase;color:#176B3A}}.doc-contact{{font-size:10px;color:#334155;margin-top:5px;line-height:1.45}}.doc-contact div{{display:block;margin:1px 0;text-align:center}}.doc-right{{font-size:10px;color:#176B3A;line-height:1.65;text-align:center;min-width:0}}.doc-right div{{display:block;margin:1px 0}}.doc-student-photo{{width:70px;height:78px;border:1px solid #94a3b8;border-radius:5px;margin-left:auto;display:flex;align-items:center;justify-content:center;font-size:34px;background:#f8fafc;color:#64748b}}.comments b{{font-size:9px}}.comments p{{font-size:9px;font-style:italic}}.comments .actual-comment{{font-style:italic}}.report-card .comments p{{font-style:italic}}.print-footer{{position:static;left:auto;right:auto;bottom:auto;margin-top:auto;padding-top:7px;border-top:1px solid #d3e1d5;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;font-size:7px;color:#557260;flex:0 0 auto}}.print-footer i{{font-style:italic;font-weight:700}}.print-footer span{{text-align:right}}
         h1{{text-align:center;font-size:14px;margin:14px 0 6px}}.student{{display:flex;gap:24px;flex-wrap:wrap;font-size:12px;margin:4px 0}}.student span{{font-weight:600}}.student-name-value{{font-size:16px;font-weight:900;display:inline-block}}.student-identity{{display:flex;flex-wrap:wrap;gap:7px 18px;font-size:10px;white-space:normal;align-items:baseline}}.student-identity .student-name-value{{font-size:10px}}.report-signatory{{font-size:8px;line-height:1.3}}.report-signatory b,.report-signatory .signatory-name{{font-size:8px}}.student-class,.student-term{{margin-top:6px}}.assessment-name{{font-size:10px;font-weight:600}}.report-dates{{display:flex;justify-content:flex-start;align-items:center;gap:10px 24px;flex-wrap:wrap;width:100%%;font-size:9px;margin:16px 0 0;padding:9px 12px;background:#f1f6f1;border:1px solid #d7e5d9;border-radius:7px;break-inside:avoid}}.report-dates .dates-kicker{{flex:0 0 100%%;font-size:7px;letter-spacing:.8px;font-weight:900;color:#66816e;text-align:left}}.report-dates div{{display:flex;align-items:baseline;gap:7px}}.report-dates div b{{font-size:8px;color:#617366}}.report-dates div strong{{font-size:10px;color:#204e35}}
-        table{{width:100%%;border-collapse:collapse;table-layout:fixed}}th,td{{border:1px solid #172033;padding:4px;font-size:9px;text-align:left;overflow-wrap:anywhere}}th{{font-weight:900}}.report-card table th:nth-child(1),.report-card table td:nth-child(1){{width:55%%}}.report-card table th:nth-child(2),.report-card table td:nth-child(2){{width:12%%}}.report-card table th:nth-child(3),.report-card table td:nth-child(3){{width:10%%}}.report-card table th:nth-child(4),.report-card table td:nth-child(4){{width:10%%}}.report-card table th:nth-child(5),.report-card table td:nth-child(5){{width:13%%;font-size:8px;line-height:1.2}}.report-card>.summary{{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:space-between!important;gap:8px!important;width:100%%!important;margin:14px 0 0!important;padding:0!important}}.report-card>.summary>div{{display:flex!important;flex:1 1 0!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:62px!important;padding:9px 5px!important;text-align:center!important;background:#f1f6f1!important;border:1px solid #d4e2d6!important;border-top:3px solid #397b54!important;border-radius:7px!important;box-sizing:border-box!important}}.summary-label{{display:block!important;margin:0!important;color:#64776a!important;font-size:8px!important;font-weight:800!important;line-height:1.2!important;letter-spacing:.35px!important;text-transform:uppercase!important;white-space:normal!important}}.summary-value{{display:block!important;margin:6px 0 0!important;color:#174b32!important;font-size:16px!important;font-weight:900!important;line-height:1.1!important;overflow-wrap:anywhere!important}}.report-trend{{position:relative;margin-top:14px;padding:12px 14px 8px;border:1px solid #d6e3d8;border-radius:8px;background:#fff;min-height:178px;break-inside:avoid}}.report-graph-title{{text-align:left;font-weight:800;font-size:12px;color:#214b37;margin:0 0 8px}}.trend-chart{{position:relative;width:100%%;height:145px}}.trend-chart svg{{display:block;width:100%%;height:145px;overflow:visible}}.trend-grid line{{stroke:#e5ece6;stroke-width:.6}}.trend-line{{fill:none;stroke:#267247;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}}.trend-point{{fill:#267247;stroke:#fff;stroke-width:.8;vector-effect:non-scaling-stroke}}.trend-value{{font-size:3.5px;font-weight:800;text-anchor:middle;fill:#214b37}}.trend-label{{font-size:3.2px;text-anchor:middle;fill:#53685a}}.trend-axis-label{{font-size:9px;font-family:Arial,sans-serif;text-anchor:end;fill:#718176}}.comments{{margin-top:14px}}.comments p{{border:1px solid #cbd5e1;min-height:34px;padding:7px;font-size:11px}}.sign{{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:22px;align-items:end;break-inside:avoid}}.sign .report-signatory{{display:flex;flex-direction:column;align-items:flex-start;text-align:left!important;min-width:0;color:#244b35}}.sign .report-signatory>b{{font-size:8px;letter-spacing:.45px;color:#64776a}}.sign .signatory-name{{font-size:10px!important;font-weight:800;margin-top:5px}}.sign .signature-line{{width:100%%;height:20px;border-bottom:1px solid #59665d;margin-top:2px}}.sign .signature-caption{{font-size:8px;color:#718176;margin-top:4px}}.report-signatories .report-signatory{{text-align:center!important}}.report-signatories .report-signatory div[style*='border-bottom']{{width:68%%!important;margin-left:auto!important;margin-right:auto!important}}
+        table{{width:100%%;border-collapse:collapse;table-layout:fixed}}th,td{{border:1px solid #172033;padding:4px;font-size:9px;text-align:left;overflow-wrap:anywhere}}th{{font-weight:900}}.report-card table th:nth-child(1),.report-card table td:nth-child(1){{width:55%%}}.report-card table th:nth-child(2),.report-card table td:nth-child(2){{width:12%%}}.report-card table th:nth-child(3),.report-card table td:nth-child(3){{width:10%%}}.report-card table th:nth-child(4),.report-card table td:nth-child(4){{width:10%%}}.report-card table th:nth-child(5),.report-card table td:nth-child(5){{width:13%%;font-size:8px;line-height:1.2}}.report-card>.summary{{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:space-between!important;gap:8px!important;width:100%%!important;margin:14px 0 0!important;padding:0!important}}.report-card>.summary>div{{display:flex!important;flex:1 1 0!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:62px!important;padding:9px 5px!important;text-align:center!important;background:#f1f6f1!important;border:1px solid #d4e2d6!important;border-top:3px solid #397b54!important;border-radius:7px!important;box-sizing:border-box!important}}.summary-label{{display:block!important;margin:0!important;color:#64776a!important;font-size:8px!important;font-weight:800!important;line-height:1.2!important;letter-spacing:.35px!important;text-transform:uppercase!important;white-space:normal!important}}.summary-value{{display:block!important;margin:6px 0 0!important;color:#174b32!important;font-size:16px!important;font-weight:900!important;line-height:1.1!important;overflow-wrap:anywhere!important}}.report-analytics{{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(190px,1fr);gap:10px;align-items:stretch;margin-top:14px;break-inside:avoid}}
+        .report-analytics .report-trend,.report-analytics .subject-share{{min-width:0;margin:0;padding:10px 11px 8px;border:1px solid #d6e3d8;border-radius:8px;background:#fff;box-sizing:border-box;break-inside:avoid}}
+        .report-analytics .report-trend{{min-height:178px}}
+        .subject-share-content{{display:flex;align-items:center;gap:8px;min-width:0}}
+        .subject-share-pie{{display:block;flex:0 0 112px;width:112px;height:112px;max-width:45%}}
+        .subject-share-legend{{display:grid;gap:4px;min-width:0;flex:1}}
+        .subject-share-item{{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:5px;font-size:7px;line-height:1.2;color:#405b49}}
+        .subject-share-item i{{width:7px;height:7px;border-radius:2px;display:block}}
+        .subject-share-item span{{overflow-wrap:anywhere}}
+        .subject-share-item b{{font-size:7px;white-space:nowrap}}
+        .subject-share-empty{{font-size:8px;color:#718176;margin:8px 0}}
+        .report-trend{{position:relative;margin-top:14px;padding:12px 14px 8px;border:1px solid #d6e3d8;border-radius:8px;background:#fff;min-height:178px;break-inside:avoid}}.report-graph-title{{text-align:left;font-weight:800;font-size:12px;color:#214b37;margin:0 0 8px}}.trend-chart{{position:relative;width:100%%;height:145px}}.trend-chart svg{{display:block;width:100%%;height:145px;overflow:visible}}.trend-grid line{{stroke:#e5ece6;stroke-width:.6}}.trend-line{{fill:none;stroke:#267247;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}}.trend-point{{fill:#267247;stroke:#fff;stroke-width:.8;vector-effect:non-scaling-stroke}}.trend-value{{font-size:3.5px;font-weight:800;text-anchor:middle;fill:#214b37}}.trend-label{{font-size:3.2px;text-anchor:middle;fill:#53685a}}.trend-axis-label{{font-size:9px;font-family:Arial,sans-serif;text-anchor:end;fill:#718176}}.comments{{margin-top:14px}}.comments p{{border:1px solid #cbd5e1;min-height:34px;padding:7px;font-size:11px}}.sign{{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:22px;align-items:end;break-inside:avoid}}.sign .report-signatory{{display:flex;flex-direction:column;align-items:flex-start;text-align:left!important;min-width:0;color:#244b35}}.sign .report-signatory>b{{font-size:8px;letter-spacing:.45px;color:#64776a}}.sign .signatory-name{{font-size:10px!important;font-weight:800;margin-top:5px}}.sign .signature-line{{width:100%%;height:20px;border-bottom:1px solid #59665d;margin-top:2px}}.sign .signature-caption{{font-size:8px;color:#718176;margin-top:4px}}.report-signatories .report-signatory{{text-align:center!important}}.report-signatories .report-signatory div[style*='border-bottom']{{width:68%%!important;margin-left:auto!important;margin-right:auto!important}}
         @page{{size:A4 portrait;margin:12mm}} .reports-list{{grid-template-columns:minmax(0,1fr)}} @media(max-width:900px){{.reports-list{{grid-template-columns:1fr}}.reports-summary{{grid-template-columns:repeat(2,minmax(0,1fr))}}.reports-workspace{{padding:12px}}}} @media(max-width:560px){{.reports-hero{{padding:18px;align-items:flex-start}}.reports-hero h1{{font-size:22px}}.reports-summary{{gap:8px}}.reports-summary>div{{padding:11px}}.reports-control{{align-items:stretch}}.reports-search{{flex-basis:100%%}}.reports-actions{{width:100%%}}.reports-actions button{{flex:1}}.report-card{{padding:14px 12px 10mm}}.report-card-tools{{margin-top:0}}}} @media print{{body{{background:#fff!important}}.reports-workspace{{max-width:none;padding:0}}.reports-hero,.reports-summary,.reports-control,.reports-count{{display:none!important}}.reports-list{{display:block!important}}.report-card{{box-shadow:none!important;border-radius:0!important;margin:0 auto!important;max-width:none!important;width:100%%!important;min-height:273mm;page-break-after:always;break-after:page}}.report-card-tools,.report-preview-modal{{display:none!important}}}} @media print{{body{{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}}.toolbar{{display:none!important}}.report-card{{box-shadow:none;margin:0;max-width:none;width:100%%;min-height:273mm;page-break-after:always;break-after:page;border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;outline:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}.report-card:before,.report-card:after{{content:''!important;display:block!important;position:absolute!important;top:0!important;bottom:0!important;width:2px!important;background:#176B3A!important;z-index:999!important;pointer-events:none!important}}.report-card:before{{left:0!important}}.report-card:after{{right:0!important}}}}
 
          /* Clear report-card information hierarchy: school, learner, assessment and results. */
@@ -14280,6 +14334,11 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         .reports-workspace .reports-list>.report-card>.summary .summary-value{
           display:block!important;margin:6px 0 0!important;font-size:16px!important;line-height:1.1!important;
           font-weight:900!important;color:#174b32!important;overflow-wrap:anywhere!important;
+        }
+        .reports-workspace .reports-list>.report-card .report-analytics{
+          display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(190px,1fr)!important;
+          gap:10px!important;align-items:stretch!important;width:100%%!important;margin:14px 0 0!important;
+          break-inside:avoid!important;
         }
         .reports-workspace .reports-list>.report-card .report-trend{
           display:block!important;width:100%%!important;height:auto!important;min-height:0!important;
