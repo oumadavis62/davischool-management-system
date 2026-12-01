@@ -13850,7 +13850,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .report-card .comments{{margin-top:6px!important;padding:5px 6px!important}}
            .report-card .comments b{{font-size:7px!important}}
            .report-card .comments p{{font-size:7px!important;line-height:1.15!important;min-height:0!important;padding:4px 5px!important;margin:3px 0 5px!important}}
-           .report-card .sign{{margin-top:9px!important;gap:16px!important}}
+           .report-card .sign{{margin-top:14px!important;gap:22px!important}}
+           .report-card .sign .signature-line{{height:42px!important;min-height:42px!important;margin-top:7px!important}}
            .report-card .report-signatory,.report-card .report-signatory b,.report-card .report-signatory .signatory-name{{font-size:7px!important}}
            .report-card .sign hr{{margin-top:9px!important}}
            .report-card .report-dates{{margin-top:6px!important;padding:4px!important;font-size:7px!important}}
@@ -13894,7 +13895,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .reports-list>.report-card .trend-chart,.reports-list>.report-card .trend-chart svg{height:88px!important}
            .reports-list>.report-card .comments{margin-top:9px!important;padding:7px 8px!important}
            .reports-list>.report-card .comments p{font-size:8px!important;line-height:1.25!important;min-height:0!important;padding:5px!important;margin:4px 0 6px!important}
-           .reports-list>.report-card .sign{margin-top:12px!important;gap:16px!important}
+           .reports-list>.report-card .sign{margin-top:16px!important;gap:22px!important}
+           .reports-list>.report-card .sign .signature-line{height:42px!important;min-height:42px!important;margin-top:7px!important}
            .reports-list>.report-card .sign hr{margin-top:10px!important}
            .reports-list>.report-card .report-dates{margin-top:8px!important;padding:6px!important;font-size:8px!important}
            .reports-list>.report-card .print-footer{margin-top:10px!important;padding-top:6px!important;font-size:7px!important}
