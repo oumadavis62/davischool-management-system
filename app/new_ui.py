@@ -14778,8 +14778,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         /* Bulk class-preview screen: use the same A4 sheet geometry and compact layout as Print Preview. */
 @media screen{
 .reports-workspace{width:100%%!important;max-width:none!important;margin:0 auto!important;padding:18px 12px 36px!important}
-.reports-workspace .reports-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:center!important;align-items:start!important;gap:18px!important;width:100%%!important;margin:0!important;padding:0!important}
-.reports-workspace .reports-list>.report-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;box-sizing:border-box!important;width:198mm!important;max-width:100%%!important;min-width:0!important;height:285mm!important;min-height:285mm!important;max-height:285mm!important;margin:0 auto 30px!important;padding:5mm 6mm 12mm!important;gap:0!important;overflow:visible!important;position:relative!important;border:3px solid #176b3a!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;transform:scaleY(var(--mabale-report-fit,1))!important;transform-origin:top center!important}
+.reports-workspace .reports-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;justify-items:stretch!important;align-items:start!important;gap:22px!important;width:100%%!important;margin:0!important;padding:0!important}
+.reports-workspace .reports-list>.report-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;box-sizing:border-box!important;width:100%%!important;max-width:100%%!important;min-width:0!important;height:285mm!important;min-height:285mm!important;max-height:285mm!important;margin:0 0 30px!important;padding:5mm 6mm 12mm!important;gap:0!important;overflow:visible!important;position:relative!important;border:3px solid #176b3a!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;transform:scaleY(var(--mabale-report-fit,1))!important;transform-origin:top center!important}
 .reports-workspace .reports-list>.report-card>*{box-sizing:border-box!important;max-width:100%%!important}
 .reports-workspace .reports-list>.report-card .report-card-tools{display:flex!important;position:absolute!important;top:-27px!important;right:0!important;z-index:3!important;margin:0!important;padding:2px 5px!important;border:0!important;background:transparent!important}
 .reports-workspace .reports-list>.report-card .doc-header{display:grid!important;grid-template-columns:58px minmax(0,1fr) 58px!important;width:100%%!important;min-width:0!important;gap:7px!important;padding:4px 2px 6px!important;margin:0 0 5px!important;flex:0 0 auto!important}
@@ -14821,6 +14821,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 .reports-workspace .reports-list>.report-card .print-footer{position:static!important;width:100%%!important;margin-top:auto!important;padding-top:4px!important;flex:0 0 auto!important;font-size:6.5px!important;border-top:1px solid #d5e2d8!important}
 }
 @media screen and (max-width:760px){
+.reports-workspace .reports-list{grid-template-columns:minmax(0,1fr)!important;gap:18px!important}
 .reports-workspace .reports-list>.report-card{width:100%%!important;height:auto!important;min-height:285mm!important;max-height:none!important;transform:none!important;overflow:visible!important}
 .reports-workspace .reports-list>.report-card .student-identity{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
