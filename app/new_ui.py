@@ -15017,6 +15017,11 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           .report-card .report-dates .calendar-notice-item,.report-card .report-dates .calendar-notice-item strong{font-size:7.5px!important}
           .report-card .report-dates .calendar-notice-diamonds{font-size:7.5px!important}
         }
+ /* Result table alignment: centre every value except the Subject column, including its header. */
+ .report-card table thead th,
+ .report-card table tbody td{ text-align:center!important; }
+ .report-card table thead th:first-child,
+ .report-card table tbody td:first-child{ text-align:left!important; }
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
