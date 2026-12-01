@@ -15022,6 +15022,33 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
  .report-card table tbody td{ text-align:center!important; }
  .report-card table thead th:first-child,
  .report-card table tbody td:first-child{ text-align:left!important; }
+
+         /* Full-class screen preview uses the same A4 portrait sheet proportions as print. */
+         @media screen{
+           .reports-list>.report-card{
+             display:flex!important;flex-direction:column!important;justify-content:space-between!important;
+             width:100%%!important;max-width:none!important;min-width:0!important;min-height:0!important;
+             height:auto!important;aspect-ratio:198 / 285!important;box-sizing:border-box!important;
+             padding:5mm 6mm 4mm!important;gap:0!important;overflow:hidden!important;
+             border:3px solid #176b3a!important;border-radius:0!important;
+           }
+           .reports-list>.report-card>*{flex-shrink:0!important}
+           .reports-list>.report-card .print-footer{margin-top:auto!important}
+           .reports-list>.report-card .sign .signature-line{
+             width:47.6%%!important;max-width:47.6%%!important;
+           }
+         }
+         /* Report title and assessment period emphasis. */
+         .report-card>h1{
+           text-decoration:underline!important;text-decoration-thickness:1px!important;
+           text-underline-offset:3px!important;
+         }
+         .report-card>.student-term>span:nth-child(-n+2){font-weight:800!important}
+         .report-card>.student-term>span:nth-child(-n+2)>b{font-weight:900!important}
+         .report-card .sign .signature-line{
+           width:47.6%%!important;max-width:47.6%%!important;
+         }
+
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
