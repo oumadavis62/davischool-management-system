@@ -13809,6 +13809,30 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           function closePreview(){{modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('report-preview-open');previewContent.innerHTML='';}}
           document.getElementById('closeReportPreview').addEventListener('click',closePreview);document.getElementById('printPreviewReport').addEventListener('click',function(){{var card=previewContent.querySelector('.report-card');if(!card)return;var w=window.open('','_blank');if(!w){{alert('Please allow pop-ups to print this report.');return;}}var styles=Array.from(document.querySelectorAll('style')).map(function(x){{return x.innerHTML;}}).join('\\n');var clone=card.cloneNode(true);clone.querySelectorAll('.report-card-tools').forEach(function(x){{x.remove();}});w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Learner Report Card</title><style>'+styles+' body{{background:#fff!important}} .report-card{{margin:0 auto!important;box-shadow:none!important}}</style></head><body>'+clone.outerHTML+'</body></html>');w.document.close();w.focus();w.print();}});modal.addEventListener('click',function(e){{if(e.target===modal)closePreview();}});document.addEventListener('keydown',function(e){{if(e.key==='Escape')closePreview();}});
           document.getElementById('printSelectedReports').addEventListener('click',function(){{var chosen=cards().filter(function(c){{var x=c.querySelector('.report-select');return x&&x.checked;}});if(!chosen.length){{alert('Select at least one learner report first.');return;}}var w=window.open('','_blank');if(!w){{alert('Please allow pop-ups to print selected reports.');return;}}var styles=Array.from(document.querySelectorAll('style')).map(function(x){{return x.innerHTML;}}).join('\\n');w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Selected Learner Reports</title><style>'+styles+' .report-card-tools{{display:none!important}} body{{background:#fff!important}} .report-card{{margin:0 auto!important;box-shadow:none!important;page-break-after:always!important}}</style></head><body>'+chosen.map(function(c){{var x=c.cloneNode(true);x.querySelectorAll('.report-card-tools').forEach(function(t){{t.remove();}});return x.outerHTML;}}).join('')+'</body></html>');w.document.close();w.focus();w.print();}});
+          /* Force-remove the Full Class Preview interface from the browser print tree. */
+          var mabalePrintHidden=[];
+          function mabaleHidePreviewControlsForPrint(){{
+            mabalePrintHidden=[];
+            var selectors=['.reports-hero','.reports-summary','.reports-control','.reports-count','.report-card-tools','.report-preview-modal'];
+            document.querySelectorAll(selectors.join(',')).forEach(function(el){{
+              mabalePrintHidden.push({{el:el,display:el.style.getPropertyValue('display'),priority:el.style.getPropertyPriority('display'),visibility:el.style.getPropertyValue('visibility'),visibilityPriority:el.style.getPropertyPriority('visibility')}});
+              el.style.setProperty('display','none','important');
+              el.style.setProperty('visibility','hidden','important');
+            }});
+          }}
+          function mabaleRestorePreviewControlsAfterPrint(){{
+            mabalePrintHidden.forEach(function(item){{
+              if(item.display) item.el.style.setProperty('display',item.display,item.priority); else item.el.style.removeProperty('display');
+              if(item.visibility) item.el.style.setProperty('visibility',item.visibility,item.visibilityPriority); else item.el.style.removeProperty('visibility');
+            }});
+            mabalePrintHidden=[];
+          }}
+          window.addEventListener('beforeprint',mabaleHidePreviewControlsForPrint);
+          window.addEventListener('afterprint',mabaleRestorePreviewControlsAfterPrint);
+          if(window.matchMedia){{
+            var mabalePrintMedia=window.matchMedia('print');
+            if(mabalePrintMedia.addEventListener) mabalePrintMedia.addEventListener('change',function(e){{if(e.matches)mabaleHidePreviewControlsForPrint();else mabaleRestorePreviewControlsAfterPrint();}});
+          }}
           updateCount();
         }})();
         </script>
