@@ -13744,7 +13744,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         doc_postal_line=" ".join(x for x in [postal,postal_code] if x)
         doc_contact_lines="".join("<div>%s</div>" % x for x in [doc_postal_line,("☎ "+school_phone) if school_phone else "",("✉ "+school_email) if school_email else ""] if x)
         logo_html=("<img src='%s' alt='School logo'>" % escape(logo)) if logo else "🏫"
-        brand="<div class='doc-header report-school-header'><div class='doc-logo doc-logo-left'>%s</div><div class='doc-school-block'><div class='doc-school-kicker'>OFFICIAL SCHOOL REPORT</div><div class='doc-school'>%s</div><div class='doc-contact'>%s</div></div><div class='doc-logo doc-logo-right'>%s</div></div>" % (logo_html,school_name,doc_contact_lines,logo_html)
+        brand="<div class='doc-header report-school-header'><div class='doc-logo doc-logo-left'>%s</div><div class='doc-school-block'><div class='doc-school'>%s</div><div class='doc-contact'>%s</div></div><div class='doc-logo doc-logo-right'>%s</div></div>" % (logo_html,school_name,doc_contact_lines,logo_html)
         exam_text=", ".join(escape(str(e["name"] or "")) for e in exams)
         term_values=[]
         for e in exams:
@@ -13767,7 +13767,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 print(traceback.format_exc(), flush=True)
                 cards.append("""<section class='report-card' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
                     <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label><button type='button' class='report-preview-one'>Preview report</button></div>
-                    <h1>Student Report Card</h1>
+                    <h1>STUDENT ACADEMIC REPORT</h1>
                     <div class='student'><b>%s</b><span>Admission No: %s</span></div>
                     <div style='margin-top:20px;padding:14px;border:1px solid #fca5a5;background:#fff1f2'>
                       This student's report could not be generated. Other students in the selected class/stream remain available.
