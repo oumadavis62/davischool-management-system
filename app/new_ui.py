@@ -13517,15 +13517,15 @@ def _report_card_subject_pie_html(details):
         ty=58+radius*math.sin(middle)
         # Use only the exact initial saved in the Subjects settings.
         short_name=escape(name)
-        font_size=6.2 if share>=0.16 else (5.4 if share>=0.09 else 4.8)
+        font_size=7.0 if share>=0.16 else (6.0 if share>=0.09 else 5.2)
         label=("<text x='%.2f' y='%.2f' text-anchor='middle' font-size='%.1f' font-weight='700' "
                "fill='#fff' stroke='#263b2e' stroke-width='1.25' paint-order='stroke' stroke-linejoin='round'>"
-               "<tspan x='%.2f' dy='-1'>%s</tspan><tspan x='%.2f' dy='7'>%.1f%%</tspan></text>") % (
-                   tx,ty,font_size,tx,short_name,tx,share*100.0)
+               "<tspan x='%.2f' dy='2'>%s</tspan></text>") % (
+                   tx,ty,font_size,tx,short_name)
         slices.append(path+label)
         angle=end
     return ("<div class='subject-share'><div class='report-graph-title'>Subject Performance Share</div>"
-            "<div class='subject-share-content'><svg class='subject-share-pie' viewBox='0 0 116 116' role='img' aria-label='Subject performance share pie chart'>%s</svg></div></div>"
+            "<div class='subject-share-content'><svg class='subject-share-pie' width='56' height='56' viewBox='0 0 116 116' role='img' aria-label='Subject performance share pie chart'>%s</svg></div></div>"
             % "".join(slices))
 
 def _report_card_line_graph_html(trend):
@@ -13826,7 +13826,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         .report-analytics .report-trend,.report-analytics .subject-share{{min-width:0;margin:0;padding:10px 11px 8px;border:1px solid #d6e3d8;border-radius:8px;background:#fff;box-sizing:border-box;break-inside:avoid}}
         .report-analytics .report-trend{{min-height:178px}}
         .subject-share-content{{display:flex;align-items:center;gap:8px;min-width:0}}
-        .subject-share-pie{{display:block;flex:0 0 56px;width:56px;height:56px;max-width:45%%}}
+        .subject-share-pie{{display:block!important;flex:0 0 56px!important;width:56px!important;height:56px!important;max-width:56px!important;min-width:56px!important}}
         .subject-share-legend{{display:grid;gap:4px;min-width:0;flex:1}}
         .subject-share-item{{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:5px;font-size:7px;line-height:1.2;color:#405b49}}
         .subject-share-item i{{width:7px;height:7px;border-radius:2px;display:block}}
