@@ -13381,7 +13381,8 @@ def report_card_pdf(request: Request, exam_id: str = "", exam_ids: str = "", stu
         overall_rules = _load_overall_grading_rules(cur, sid)
         result = _student_result_for_assessments(cur, sid, stid, selected_exam_ids, grading_rules, overall_rules)
         school = cur.execute("SELECT * FROM schools WHERE id=?", (sid,)).fetchone()
-        selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
+        selected_exam_records=[next((e for e in exams if int(e["id"])==int(eid)),None) for eid in selected_exam_ids]
+        selected_exam_records=[e for e in selected_exam_records if e is not None]
         selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
         exam_names=("Average "+selected_terms[0]) if len(selected_exam_ids)>1 and len(selected_terms)==1 else (", ".join(str(e["name"] or "") for e in selected_exam_records))
         multi_exam_report=len(selected_exam_ids)>1
@@ -13470,7 +13471,8 @@ def report_cards_class_pdf(request: Request, exam_id: str = "", exam_ids: str = 
         exams = cur.execute("SELECT * FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)).fetchall()
         period_error=_assessment_period_error(cur,sid,selected_exam_ids)
         if period_error:return HTMLResponse(escape(period_error),400)
-        selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
+        selected_exam_records=[next((e for e in exams if int(e["id"])==int(eid)),None) for eid in selected_exam_ids]
+        selected_exam_records=[e for e in selected_exam_records if e is not None]
         selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
         exam_names=("Average "+selected_terms[0]) if len(selected_exam_ids)>1 and len(selected_terms)==1 else (", ".join(str(e["name"] or "") for e in selected_exam_records))
         multi_exam_report=len(selected_exam_ids)>1
@@ -13892,7 +13894,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 continue
             details=[]
             multi_exam_report=len(selected_exam_ids)>1
-            selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
+            selected_exam_records=[next((e for e in exams if int(e["id"])==int(eid)),None) for eid in selected_exam_ids]
+            selected_exam_records=[e for e in selected_exam_records if e is not None]
             selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
             selected_years=list(dict.fromkeys(str(e["year"] or "").strip() for e in selected_exam_records if str(e["year"] or "").strip()))
             assessment_label=("Average "+selected_terms[0]) if multi_exam_report and len(selected_terms)==1 else ("Average (multiple terms)" if multi_exam_report else (str(selected_exam_records[0]["name"] or "Assessment") if selected_exam_records else "Assessment"))
@@ -15415,7 +15418,8 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
     if result.get("overall_grade") and result.get("overall_grade") != "—":
         grade_comment_rule=cur.execute("SELECT class_teacher_comment,principal_comment FROM overall_grading_rules WHERE school_id=? AND grade=? ORDER BY id DESC LIMIT 1",(sid,str(result["overall_grade"]))).fetchone()
     report_details = sorted(result["details"], key=lambda x: (_report_card_subject_position(x[0]["name"]), str(x[0]["name"] or "").casefold()))
-    selected_exam_records = [e for e in exams if int(e["id"]) in set(selected_exam_ids)]
+    selected_exam_records=[next((e for e in exams if int(e["id"])==int(eid)),None) for eid in selected_exam_ids]
+    selected_exam_records=[e for e in selected_exam_records if e is not None]
     multi_exam_report = len(selected_exam_ids) > 1
     selected_terms = list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
     selected_years = list(dict.fromkeys(str(e["year"] or "").strip() for e in selected_exam_records if str(e["year"] or "").strip()))
