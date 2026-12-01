@@ -14907,6 +14907,82 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   .sign .report-signatory{align-items:center!important;text-align:center!important}
   .sign .report-signatory .signatory-heading{display:flex!important;justify-content:center!important;white-space:nowrap!important}
 }
+
+/* Final correction: keep both signature blocks centred and prevent preview gap overrides
+   from pushing the signature rules out of their intended 40/20/40 positions. */
+.reports-workspace .reports-list>.report-card .sign,
+.report-preview-dialog .report-card .sign{
+  display:grid!important;
+  grid-template-columns:40% 40%!important;
+  column-gap:0!important;
+  row-gap:0!important;
+  gap:0!important;
+  justify-content:space-between!important;
+  align-items:start!important;
+  width:100%!important;
+}
+.reports-workspace .reports-list>.report-card .sign>.report-signatory,
+.report-preview-dialog .report-card .sign>.report-signatory{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  min-width:0!important;
+  text-align:center!important;
+}
+.reports-workspace .reports-list>.report-card .sign .signatory-heading,
+.report-preview-dialog .report-card .sign .signatory-heading{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:baseline!important;
+  justify-content:center!important;
+  gap:6px!important;
+  width:100%!important;
+  margin:0 0 2px!important;
+  padding:0!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+}
+.reports-workspace .reports-list>.report-card .sign .signatory-heading>b,
+.reports-workspace .reports-list>.report-card .sign .signatory-heading .signatory-name,
+.report-preview-dialog .report-card .sign .signatory-heading>b,
+.report-preview-dialog .report-card .sign .signatory-heading .signatory-name{
+  display:inline!important;
+  width:auto!important;
+  margin:0!important;
+  text-align:inherit!important;
+}
+.reports-workspace .reports-list>.report-card .sign .signature-line,
+.report-preview-dialog .report-card .sign .signature-line{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:20px!important;
+  min-height:20px!important;
+  margin:0!important;
+  align-self:stretch!important;
+  border-bottom:1px solid #59665d!important;
+  box-sizing:border-box!important;
+}
+.reports-workspace .reports-list>.report-card .sign .signature-caption,
+.report-preview-dialog .report-card .sign .signature-caption{
+  display:block!important;
+  width:100%!important;
+  margin:2px 0 0!important;
+  text-align:center!important;
+}
+@media print{
+  .reports-workspace .reports-list>.report-card .sign,
+  .report-preview-dialog .report-card .sign{
+    grid-template-columns:40% 40%!important;
+    column-gap:0!important;
+    gap:0!important;
+    justify-content:space-between!important;
+  }
+}
+
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
