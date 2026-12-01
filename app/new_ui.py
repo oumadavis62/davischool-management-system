@@ -14962,14 +14962,14 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 @media screen{
   .reports-workspace .reports-list{align-items:start!important;justify-items:stretch!important}
   .reports-workspace .reports-list>.report-card{
-    width:100%!important;max-width:100%!important;min-width:0!important;
+    width:100%%!important;max-width:100%%!important;min-width:0!important;
     height:auto!important;min-height:0!important;max-height:none!important;
     aspect-ratio:194 / 281!important;box-sizing:border-box!important;
     margin:0!important;padding:5mm 6mm 12mm!important;
     overflow:hidden!important;transform:none!important;
     transform-origin:top center!important;break-after:auto!important;page-break-after:auto!important;
   }
-  .reports-workspace .reports-list>.report-card>*{max-width:100%!important;min-width:0!important}
+  .reports-workspace .reports-list>.report-card>*{max-width:100%%!important;min-width:0!important}
   .reports-workspace .reports-list>.report-card .print-footer{
     position:absolute!important;left:6mm!important;right:6mm!important;bottom:4mm!important;
   }
