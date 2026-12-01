@@ -14958,6 +14958,26 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 .reports-workspace .reports-list>.report-card .student-identity{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
+/* Screen bulk preview: preserve the A4 portrait sheet ratio instead of stretching cards to a fixed page height. */
+@media screen{
+  .reports-workspace .reports-list{align-items:start!important;justify-items:stretch!important}
+  .reports-workspace .reports-list>.report-card{
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    aspect-ratio:194 / 281!important;box-sizing:border-box!important;
+    margin:0!important;padding:5mm 6mm 12mm!important;
+    overflow:hidden!important;transform:none!important;
+    transform-origin:top center!important;break-after:auto!important;page-break-after:auto!important;
+  }
+  .reports-workspace .reports-list>.report-card>*{max-width:100%!important;min-width:0!important}
+  .reports-workspace .reports-list>.report-card .print-footer{
+    position:absolute!important;left:6mm!important;right:6mm!important;bottom:4mm!important;
+  }
+}
+@media screen and (max-width:760px){
+  .reports-workspace .reports-list{grid-template-columns:minmax(0,1fr)!important}
+  .reports-workspace .reports-list>.report-card{aspect-ratio:194 / 281!important;height:auto!important;min-height:0!important}
+}
 /* Final report-card signature and fixed-footer alignment. */
 .report-card .sign .signatory-heading{
   margin:0!important;padding:0!important;line-height:1.15!important;
@@ -15213,7 +15233,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   modal.addEventListener('click',function(event){{if(event.target===modal)closePreview();}});
   document.addEventListener('keydown',function(event){{if(event.key==='Escape'&&modal.classList.contains('is-open'))closePreview();}});
   document.getElementById('printSelectedReports').addEventListener('click',function(){{var chosen=cards().filter(function(card){{var box=card.querySelector('.report-select');return box&&box.checked;}});if(!chosen.length){{alert('Select at least one learner report first.');return;}}openPrintWindow('Selected Learner Reports',chosen);}});
-  function fitReportCards(root){{(root||document).querySelectorAll('.report-card').forEach(function(card){{card.style.removeProperty('--mabale-report-fit');var available=Math.max(1,card.clientHeight-8);var content=Math.max(card.scrollHeight,card.clientHeight);var scale=Math.min(1,available/content);if(scale<1)card.style.setProperty('--mabale-report-fit',String(Math.max(.72,scale)));}});}}
+  function fitReportCards(root){{(root||document).querySelectorAll('.report-card').forEach(function(card){{card.style.removeProperty('--mabale-report-fit');card.style.removeProperty('transform');}});}}
   window.addEventListener('beforeprint',function(){{fitReportCards(document);document.querySelectorAll('.reports-hero,.reports-summary,.reports-control,.reports-count,.report-card-tools,.report-preview-modal').forEach(function(el){{el.dataset.mabalePrintDisplay=el.style.display;el.style.setProperty('display','none','important');}});}});
   window.addEventListener('afterprint',function(){{document.querySelectorAll('.report-card').forEach(function(card){{card.style.removeProperty('--mabale-report-fit');}});document.querySelectorAll('.reports-hero,.reports-summary,.reports-control,.reports-count,.report-card-tools,.report-preview-modal').forEach(function(el){{var old=el.dataset.mabalePrintDisplay;if(old!==undefined){{el.style.display=old;delete el.dataset.mabalePrintDisplay;}}else el.style.removeProperty('display');}});}});
   updateCount();updateSelectAll();fitReportCards(document);
