@@ -14120,7 +14120,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
             border:1px solid #dce8de!important;
             border-left:4px solid #39794d!important;
             border-radius:11px!important;
-            background:linear-gradient(105deg,#edf5ee 0%,#fff 56%,#f6faf6 100%)!important;
+            background:linear-gradient(105deg,#edf5ee 0%%,#fff 56%%,#f6faf6 100%%)!important;
             box-shadow:0 2px 8px rgba(28,67,43,.045)!important;
           }
           .reports-identity{grid-area:identity!important;display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
