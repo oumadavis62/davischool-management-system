@@ -13860,7 +13860,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
          .doc-logo{width:76px!important;height:68px!important}.doc-logo img{max-width:72px!important;max-height:62px!important}
          .doc-school{font-size:19px!important;letter-spacing:.35px!important;color:#174b32!important}.doc-contact{font-size:9px!important;line-height:1.5!important;color:#52665a!important}
          .doc-student-photo{width:66px!important;height:72px!important;border:1px solid #cbd8ce!important;background:#f5f8f5!important}
-         .report-card>h1{font-size:18px!important;line-height:1.2!important;letter-spacing:1.1px!important;text-transform:uppercase!important;color:#174b32!important;margin:12px 0 13px!important;padding:9px 12px!important;background:#edf5ee!important;border:1px solid #d8e7da!important;border-radius:5px!important}
+         .report-card>h1{display:block!important;width:fit-content!important;max-width:100%!important;text-align:center!important;font-size:13px!important;line-height:1.15!important;letter-spacing:.8px!important;text-transform:uppercase!important;color:#174b32!important;margin:7px auto 9px!important;padding:5px 16px!important;background:#edf5ee!important;border:1px solid #d8e7da!important;border-radius:5px!important}
          .student-identity{display:grid!important;grid-template-columns:2fr 1fr 1fr 1fr!important;gap:8px!important;align-items:stretch!important;margin:0!important;padding:11px 12px!important;background:#f5f8f5!important;border:1px solid #dce7de!important;border-left:4px solid #2e7650!important;border-radius:5px!important;font-size:11px!important;white-space:normal!important}
          .student-identity>span{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;color:#263d30!important;font-size:11px!important;font-weight:700!important;overflow-wrap:anywhere}
          .student-identity>span>b{font-size:9px!important;letter-spacing:.55px!important;text-transform:uppercase!important;color:#718477!important}
@@ -13909,7 +13909,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .report-card .doc-school{{font-size:14px!important;line-height:1.1!important}}
            .report-card .doc-contact{{font-size:7px!important;line-height:1.2!important;margin-top:2px!important}}
            .report-card .doc-student-photo{{width:48px!important;height:52px!important;font-size:23px!important}}
-           .report-card>h1{{font-size:13px!important;line-height:1.1!important;margin:4px 0 5px!important;padding:5px!important}}
+           .report-card>h1{{display:block!important;width:fit-content!important;max-width:100%%!important;text-align:center!important;font-size:12px!important;line-height:1.1!important;margin:6px auto 7px!important;padding:5px 14px!important}}
            .report-card .student-identity{{padding:5px 7px!important;gap:4px!important;font-size:8px!important}}
            .report-card .student-identity>span,.report-card .student-identity>span>b{{font-size:7px!important;gap:2px!important}}
            .report-card .student-identity .student-name-value{{font-size:10px!important}}
@@ -13958,7 +13958,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .reports-list>.report-card .doc-school{font-size:14px!important;line-height:1.12!important}
            .reports-list>.report-card .doc-contact,.reports-list>.report-card .doc-right{font-size:7px!important;line-height:1.25!important}
            .reports-list>.report-card .doc-student-photo{width:46px!important;height:52px!important;font-size:23px!important}
-           .reports-list>.report-card>h1{font-size:14px!important;margin:8px 0!important;padding:7px!important}
+           .reports-list>.report-card>h1{display:block!important;width:fit-content!important;max-width:100%!important;text-align:center!important;font-size:12px!important;margin:6px auto 7px!important;padding:5px 14px!important}
            .reports-list>.report-card>.student-identity{grid-template-columns:2fr 1fr 1fr 1fr!important;gap:6px!important;padding:8px!important;font-size:9px!important}
            .reports-list>.report-card>.student-identity>span,.reports-list>.report-card>.student-identity>span>b{font-size:8px!important}
            .reports-list>.report-card>.student-identity .student-name-value{font-size:11px!important}
@@ -14090,7 +14090,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .reports-list>.report-card .doc-logo img{{max-width:54px!important;max-height:44px!important}}
            .reports-list>.report-card .doc-school{{font-size:14px!important;line-height:1.1!important}}
            .reports-list>.report-card .doc-contact{{font-size:7px!important;line-height:1.2!important}}
-           .reports-list>.report-card>h1{{width:100%%!important;font-size:13px!important;line-height:1.1!important;margin:4px 0 5px!important;padding:5px!important}}
+           .reports-list>.report-card>h1{{display:block!important;width:fit-content!important;max-width:100%%!important;text-align:center!important;font-size:12px!important;line-height:1.1!important;margin:6px auto 7px!important;padding:5px 14px!important}}
            .reports-list>.report-card>.student-identity{{
              display:grid!important;width:100%%!important;grid-template-columns:2fr 1fr 1fr 1fr!important;
              gap:4px!important;padding:5px 7px!important;font-size:8px!important;
