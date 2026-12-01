@@ -13764,9 +13764,9 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
          /* A4 portrait: compact every learner report into one physical sheet. */
          @page{{size:A4 portrait;margin:6mm}}
          @media print{{
-           html,body{{width:100%!important;margin:0!important;padding:0!important;background:#fff!important}}
-           .reports-workspace{{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}}
-           .reports-list{{display:block!important;width:100%!important;margin:0!important;padding:0!important}}
+           html,body{{width:100%%!important;margin:0!important;padding:0!important;background:#fff!important}}
+           .reports-workspace{{width:100%%!important;max-width:none!important;margin:0!important;padding:0!important}}
+           .reports-list{{display:block!important;width:100%%!important;margin:0!important;padding:0!important}}
            .report-card{{
              width:198mm!important;max-width:198mm!important;height:285mm!important;min-height:0!important;max-height:285mm!important;
              margin:0 auto!important;padding:5mm 6mm 4mm!important;gap:0!important;overflow:hidden!important;
@@ -13788,7 +13788,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .report-card .student-identity .student-name-value{{font-size:10px!important}}
            .report-card .student-term{{margin:4px 0 6px!important;padding:4px 7px!important;gap:6px!important;font-size:8px!important}}
            .report-card .student-term>span,.report-card .assessment-name{{font-size:8px!important}}
-           .report-card table{{flex:0 0 auto!important;width:100%!important}}
+           .report-card table{{flex:0 0 auto!important;width:100%%!important}}
            .report-card table th{{font-size:7px!important;padding:4px 3px!important}}
            .report-card table td{{font-size:7px!important;line-height:1.15!important;padding:3px!important}}
            .report-card table th:nth-child(5),.report-card table td:nth-child(5){{font-size:6.5px!important;line-height:1.1!important}}
