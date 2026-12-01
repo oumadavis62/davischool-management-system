@@ -13812,7 +13812,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 grade_rule=None
             cards.append("""<section class='report-card' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
                     <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label><button type='button' class='report-preview-one'>Preview report</button></div>
-              %s<h1>Student Report Card</h1>
+              %s<h1>STUDENT ACADEMIC REPORT</h1>
               <div class='student student-identity'><span><b>Student Name:</b> <span class='student-name-value'>%s</span></span><span><b>Adm No:</b> %s</span><span><b>Class:</b> %s</span><span><b>Stream:</b> %s</span></div>
               <div class='student student-term'><span><b>Term:</b> %s</span><span><b>Assessment:</b> <span class='assessment-name'>%s</span></span></div>
               <table><thead><tr><th>Subject</th><th>Marks</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr></thead>
@@ -14735,7 +14735,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         .report-preview-dialog .report-card>h1{{display:block!important;width:fit-content!important;max-width:100%%!important;text-align:center!important;font-size:12px!important;line-height:1.1!important;margin:6px auto 7px!important;padding:5px 14px!important}}
         .report-preview-dialog .report-card .student-identity{{display:grid!important;grid-template-columns:2fr 1fr 1fr 1fr!important;width:100%%!important;padding:5px 7px!important;gap:4px!important;font-size:8px!important}}
         .report-preview-dialog .report-card .student-identity>span,.report-preview-dialog .report-card .student-identity>span>b{{font-size:7px!important;gap:2px!important}}
-        .report-preview-dialog .report-card .student-identity .student-name-value{{font-size:10px!important}}
+        .report-preview-dialog .report-card .student-identity .student-name-value{{font-size:7px!important}}
         .report-preview-dialog .report-card .student-term{{display:flex!important;flex-direction:row!important;justify-content:space-between!important;width:100%%!important;margin:4px 0 6px!important;padding:4px 7px!important;gap:6px!important;font-size:8px!important}}
         .report-preview-dialog .report-card .student-term>span,.report-preview-dialog .report-card .assessment-name{{font-size:8px!important}}
         .report-preview-dialog .report-card table{{display:table!important;flex:0 0 auto!important;width:100%%!important;max-width:100%%!important;table-layout:fixed!important}}
@@ -14793,7 +14793,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 .reports-workspace .reports-list>.report-card>h1{display:block!important;width:fit-content!important;max-width:100%%!important;text-align:center!important;font-size:12px!important;line-height:1.1!important;margin:6px auto 7px!important;padding:5px 14px!important}
 .reports-workspace .reports-list>.report-card .student-identity{display:grid!important;grid-template-columns:2fr 1fr 1fr 1fr!important;width:100%%!important;padding:5px 7px!important;gap:4px!important;font-size:8px!important}
 .reports-workspace .reports-list>.report-card .student-identity>span,.reports-workspace .reports-list>.report-card .student-identity>span>b{font-size:7px!important;gap:2px!important}
-.reports-workspace .reports-list>.report-card .student-identity .student-name-value{font-size:10px!important}
+.reports-workspace .reports-list>.report-card .student-identity .student-name-value{font-size:7px!important}
 .reports-workspace .reports-list>.report-card .student-term{display:flex!important;flex-direction:row!important;justify-content:space-between!important;width:100%%!important;margin:4px 0 6px!important;padding:4px 7px!important;gap:6px!important;font-size:8px!important}
 .reports-workspace .reports-list>.report-card .student-term>span,.reports-workspace .reports-list>.report-card .assessment-name{font-size:8px!important}
 .reports-workspace .reports-list>.report-card table{display:table!important;flex:0 0 auto!important;width:100%%!important;max-width:100%%!important;table-layout:fixed!important}
