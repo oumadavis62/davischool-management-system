@@ -14864,6 +14864,50 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
     bottom:4mm!important;margin:0!important;flex:none!important;
   }
 }
+
+/* Keep each signatory's heading, line and signature text in one centred block. */
+.sign{
+  display:grid!important;
+  grid-template-columns:40%% 40%%!important;
+  column-gap:0!important;
+  justify-content:space-between!important;
+  align-items:start!important;
+}
+.sign .report-signatory{
+  width:100%%!important;min-width:0!important;
+  display:flex!important;flex-direction:column!important;
+  align-items:center!important;text-align:center!important;
+}
+.sign .report-signatory .signatory-heading{
+  order:0!important;display:block!important;width:100%%!important;
+  margin:0 0 2px!important;text-align:center!important;
+}
+.sign .report-signatory .signatory-heading b{
+  display:block!important;width:100%%!important;text-align:center!important;
+}
+.sign .report-signatory .signature-line{
+  order:1!important;display:block!important;width:100%%!important;
+  height:20px!important;min-height:20px!important;
+  margin:0!important;border-bottom:1px solid #59665d!important;
+}
+.sign .report-signatory .signatory-name{
+  order:2!important;display:block!important;width:100%%!important;
+  margin:3px 0 0!important;text-align:center!important;
+  line-height:1.2!important;
+}
+.sign .report-signatory .signature-caption{
+  order:3!important;display:block!important;width:100%%!important;
+  margin:1px 0 0!important;text-align:center!important;
+  line-height:1.15!important;
+}
+@media print{
+  .sign{grid-template-columns:40%% 40%%!important;column-gap:0!important;justify-content:space-between!important}
+  .sign .report-signatory{align-items:center!important;text-align:center!important}
+  .sign .report-signatory .signatory-heading,
+  .sign .report-signatory .signatory-heading b,
+  .sign .report-signatory .signatory-name,
+  .sign .report-signatory .signature-caption{text-align:center!important;width:100%%!important}
+}
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
