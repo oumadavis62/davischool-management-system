@@ -13559,9 +13559,9 @@ def _report_card_line_graph_html(trend):
         points.append((index,score,str(label or "Assessment")))
     if not points:
         return ""
-    width,height=640.0,178.0
+    width,height=640.0,156.0
     # Reserve a clear left gutter for readable Y-axis tick labels.
-    left,right,top,bottom=58.0,18.0,18.0,42.0
+    left,right,top,bottom=58.0,18.0,15.0,29.0
     plot_width=width-left-right
     plot_height=height-top-bottom
     count=len(points)
@@ -13584,12 +13584,12 @@ def _report_card_line_graph_html(trend):
         marks.append(
             "<circle class='trend-point' cx='%.1f' cy='%.1f' r='4'></circle>"
             "<text x='%.1f' y='%.1f' class='trend-value' text-anchor='middle'>%.1f%%</text>"
-            "<text x='%.1f' y='153' class='trend-label' text-anchor='middle'>%s</text>"
+            "<text x='%.1f' y='136' class='trend-label' text-anchor='middle'>%s</text>"
             % (x,y,x,value_y,score,x,escape(short_label))
         )
     return (
         "<div class='report-trend'><div class='report-graph-title'>Academic Performance Trend</div>"
-        "<div class='trend-chart'><svg viewBox='0 0 640 178' preserveAspectRatio='xMinYMid meet' role='img' aria-label='Academic performance trend'>"
+        "<div class='trend-chart'><svg viewBox='0 0 640 156' preserveAspectRatio='xMinYMid meet' role='img' aria-label='Academic performance trend'>"
         "<g class='trend-grid'>%s</g><polygon class='trend-area' points='%s'></polygon>"
         "<polyline class='trend-line' points='%s'></polyline><g>%s</g>"
         "</svg></div></div>"
@@ -13841,8 +13841,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         h1{{text-align:center;font-size:14px;margin:14px 0 6px}}.student{{display:flex;gap:24px;flex-wrap:wrap;font-size:12px;margin:4px 0}}.student span{{font-weight:600}}.student-name-value{{font-size:16px;font-weight:900;display:inline-block}}.student-identity{{display:flex;flex-wrap:wrap;gap:7px 18px;font-size:10px;white-space:normal;align-items:baseline}}.student-identity .student-name-value{{font-size:10px}}.report-signatory{{font-size:8px;line-height:1.3}}.report-signatory b,.report-signatory .signatory-name{{font-size:8px}}.student-class,.student-term{{margin-top:6px}}.assessment-name{{font-size:10px;font-weight:600}}.report-dates{{display:flex;justify-content:flex-start;align-items:center;gap:10px 24px;flex-wrap:wrap;width:100%%;font-size:9px;margin:16px 0 0;padding:9px 12px;background:#f1f6f1;border:1px solid #d7e5d9;border-radius:7px;break-inside:avoid}}.report-dates .dates-kicker{{flex:0 0 100%%;font-size:7px;letter-spacing:.8px;font-weight:900;color:#66816e;text-align:left}}.report-dates div{{display:flex;align-items:baseline;gap:7px}}.report-dates div b{{font-size:8px;color:#617366}}.report-dates div strong{{font-size:10px;color:#204e35}}
         table{{width:100%%;border-collapse:collapse;table-layout:fixed}}th,td{{border:1px solid #172033;padding:4px;font-size:9px;text-align:left;overflow-wrap:anywhere}}th{{font-weight:900}}.report-card table th:nth-child(1),.report-card table td:nth-child(1){{width:55%%}}.report-card table th:nth-child(2),.report-card table td:nth-child(2){{width:12%%}}.report-card table th:nth-child(3),.report-card table td:nth-child(3){{width:10%%}}.report-card table th:nth-child(4),.report-card table td:nth-child(4){{width:10%%}}.report-card table th:nth-child(5),.report-card table td:nth-child(5){{width:13%%;font-size:8px;line-height:1.2}}.report-card>.summary{{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:space-between!important;gap:8px!important;width:100%%!important;margin:14px 0 0!important;padding:0!important}}.report-card>.summary>div{{display:flex!important;flex:1 1 0!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:62px!important;padding:9px 5px!important;text-align:center!important;background:#f1f6f1!important;border:1px solid #d4e2d6!important;border-top:3px solid #397b54!important;border-radius:7px!important;box-sizing:border-box!important}}.summary-label{{display:block!important;margin:0!important;color:#64776a!important;font-size:8px!important;font-weight:800!important;line-height:1.2!important;letter-spacing:.35px!important;text-transform:uppercase!important;white-space:normal!important}}.summary-value{{display:block!important;margin:6px 0 0!important;color:#174b32!important;font-size:16px!important;font-weight:900!important;line-height:1.1!important;overflow-wrap:anywhere!important}}.report-analytics{{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(190px,1fr);gap:10px;align-items:stretch;margin-top:14px;break-inside:avoid}}
         .report-analytics .report-trend,.report-analytics .subject-share{{min-width:0;margin:0;padding:10px 11px 8px;border:1px solid #d6e3d8;border-radius:8px;background:#fff;box-sizing:border-box;break-inside:avoid}}
-        .report-analytics .report-trend{{min-height:178px}}
-        .report-analytics .subject-share{{display:flex;flex-direction:column;min-height:178px}}
+        .report-analytics .report-trend{{min-height:0}}
+        .report-analytics .subject-share{{display:flex;flex-direction:column;min-height:0}}
         .subject-share-content{{display:flex;flex:1;align-items:center;justify-content:center;min-width:0;min-height:0}}
         .subject-share-pie{{display:block!important;flex:0 0 80px!important;width:80px!important;height:80px!important;max-width:80px!important;min-width:80px!important}}
         .subject-share-legend{{display:grid;gap:4px;min-width:0;flex:1}}
@@ -13851,7 +13851,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         .subject-share-item span{{overflow-wrap:anywhere}}
         .subject-share-item b{{font-size:7px;white-space:nowrap}}
         .subject-share-empty{{font-size:8px;color:#718176;margin:8px 0}}
-        .report-trend{{position:relative;margin-top:14px;padding:12px 14px 8px;border:1px solid #d6e3d8;border-radius:8px;background:#fff;min-height:178px;break-inside:avoid}}.report-graph-title{{text-align:left;font-weight:800;font-size:12px;color:#214b37;margin:0 0 8px}}.trend-chart{{position:relative;width:100%%;height:145px}}.trend-chart svg{{display:block;width:100%%;height:145px;overflow:visible}}.trend-grid line{{stroke:#e5ece6;stroke-width:.6}}.trend-line{{fill:none;stroke:#267247;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}}.trend-point{{fill:#267247;stroke:#fff;stroke-width:.8;vector-effect:non-scaling-stroke}}.trend-value{{font-size:3.5px;font-weight:800;text-anchor:middle;fill:#214b37}}.trend-label{{font-size:3.2px;text-anchor:middle;fill:#53685a}}.trend-axis-label{{font-size:9px;font-family:Arial,sans-serif;text-anchor:end;fill:#718176}}.comments{{margin-top:14px}}.comments p{{border:1px solid #cbd5e1;min-height:34px;padding:7px;font-size:11px}}.sign{{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:22px;align-items:end;break-inside:avoid}}.sign .report-signatory{{display:flex;flex-direction:column;align-items:flex-start;text-align:left!important;min-width:0;color:#244b35}}.sign .report-signatory>b{{font-size:8px;letter-spacing:.45px;color:#64776a}}.sign .signatory-name{{font-size:10px!important;font-weight:800;margin-top:5px}}.sign .signature-line{{width:100%%;height:20px;border-bottom:1px solid #59665d;margin-top:2px}}.sign .signature-caption{{font-size:8px;color:#718176;margin-top:4px}}.report-signatories .report-signatory{{text-align:center!important}}.report-signatories .report-signatory div[style*='border-bottom']{{width:68%%!important;margin-left:auto!important;margin-right:auto!important}}
+        .report-trend{{position:relative;margin-top:14px;padding:8px 10px 5px;border:1px solid #d6e3d8;border-radius:8px;background:#fff;min-height:0;break-inside:avoid}}.report-graph-title{{text-align:left;font-weight:800;font-size:11px;line-height:1.2;color:#214b37;margin:0 0 5px}}.trend-chart{{position:relative;width:100%%;height:108px}}.trend-chart svg{{display:block;width:100%%;height:108px;overflow:visible}}.trend-grid line{{stroke:#e5ece6;stroke-width:.6}}.trend-line{{fill:none;stroke:#267247;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}}.trend-point{{fill:#267247;stroke:#fff;stroke-width:.8;vector-effect:non-scaling-stroke}}.trend-value{{font-size:3.5px;font-weight:800;text-anchor:middle;fill:#214b37}}.trend-label{{font-size:3.2px;text-anchor:middle;fill:#53685a}}.trend-axis-label{{font-size:9px;font-family:Arial,sans-serif;text-anchor:end;fill:#718176}}.comments{{margin-top:14px}}.comments p{{border:1px solid #cbd5e1;min-height:34px;padding:7px;font-size:11px}}.sign{{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:22px;align-items:end;break-inside:avoid}}.sign .report-signatory{{display:flex;flex-direction:column;align-items:flex-start;text-align:left!important;min-width:0;color:#244b35}}.sign .report-signatory>b{{font-size:8px;letter-spacing:.45px;color:#64776a}}.sign .signatory-name{{font-size:10px!important;font-weight:800;margin-top:5px}}.sign .signature-line{{width:100%%;height:20px;border-bottom:1px solid #59665d;margin-top:2px}}.sign .signature-caption{{font-size:8px;color:#718176;margin-top:4px}}.report-signatories .report-signatory{{text-align:center!important}}.report-signatories .report-signatory div[style*='border-bottom']{{width:68%%!important;margin-left:auto!important;margin-right:auto!important}}
         @page{{size:A4 portrait;margin:12mm}} .reports-list{{grid-template-columns:minmax(0,1fr)}} @media(max-width:900px){{.reports-list{{grid-template-columns:1fr}}.reports-summary{{grid-template-columns:repeat(2,minmax(0,1fr))}}.reports-workspace{{padding:12px}}}} @media(max-width:560px){{.reports-hero{{padding:18px;align-items:flex-start}}.reports-hero h1{{font-size:22px}}.reports-summary{{gap:8px}}.reports-summary>div{{padding:11px}}.reports-control{{align-items:stretch}}.reports-search{{flex-basis:100%%}}.reports-actions{{width:100%%}}.reports-actions button{{flex:1}}.report-card{{padding:14px 12px 10mm}}.report-card-tools{{margin-top:0}}}} @media print{{body{{background:#fff!important}}.reports-workspace{{max-width:none;padding:0}}.reports-hero,.reports-summary,.reports-control,.reports-count{{display:none!important}}.reports-list{{display:block!important}}.report-card{{box-shadow:none!important;border-radius:0!important;margin:0 auto!important;max-width:none!important;width:100%%!important;min-height:273mm;page-break-after:always;break-after:page}}.report-card-tools,.report-preview-modal{{display:none!important}}}} @media print{{body{{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}}.toolbar{{display:none!important}}.report-card{{box-shadow:none;margin:0;max-width:none;width:100%%;min-height:273mm;page-break-after:always;break-after:page;border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;outline:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}.report-card:before,.report-card:after{{content:''!important;display:block!important;position:absolute!important;top:0!important;bottom:0!important;width:2px!important;background:#176B3A!important;z-index:999!important;pointer-events:none!important}}.report-card:before{{left:0!important}}.report-card:after{{right:0!important}}}}
 
          /* Clear report-card information hierarchy: school, learner, assessment and results. */
@@ -14370,7 +14370,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         }
         .reports-workspace .reports-list>.report-card .report-trend{
           display:block!important;width:100%%!important;height:auto!important;min-height:0!important;
-          max-width:100%%!important;margin:0!important;padding:10px 11px 8px!important;
+          max-width:100%%!important;margin:0!important;padding:7px 9px 4px!important;
           box-sizing:border-box!important;border:1px solid #d6e3d8!important;border-radius:8px!important;
           background:#fff!important;overflow:visible!important;
         }
@@ -14379,7 +14379,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           text-align:left!important;font-size:12px!important;line-height:1.25!important;color:#214b37!important;
         }
         .reports-workspace .reports-list>.report-card .trend-chart{
-          display:block!important;position:static!important;width:100%%!important;height:110px!important;
+          display:block!important;position:static!important;width:100%%!important;height:100px!important;
           margin-left:0!important;margin-right:auto!important;text-align:left!important;
         }
         .reports-workspace .reports-list>.report-card .trend-chart svg{
