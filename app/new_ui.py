@@ -24053,6 +24053,12 @@ def admission_letter_print(request: Request, application_id: int):
          .fees-receipt-paper .fees-arrears-section .fees-term-table th:nth-child(6),.fees-receipt-paper .fees-arrears-section .fees-term-table td:nth-child(6){{width:21%!important;}}
          .fees-receipt-paper .receipt-allocation-table th,.fees-receipt-paper .receipt-allocation-table td,.fees-receipt-paper .fees-arrears-section .fees-term-table th,.fees-receipt-paper .fees-arrears-section .fees-term-table td{{border-width:1.25px!important;border-style:solid!important;border-color:#333!important;}}
       }}
+      /* Keep the admission letter's full page frame inside the printable page area. */
+      @media print{{
+        .letter-page{{width:210mm!important;max-width:none!important;margin:0!important;padding:0!important;}}
+        .letter-paper{{position:relative!important;box-sizing:border-box!important;width:210mm!important;height:297mm!important;min-height:297mm!important;max-height:297mm!important;margin:0!important;border:1.6px solid #263d2b!important;outline:none!important;overflow:hidden!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}}
+        .letter-paper::after{{content:"";position:absolute;inset:4mm;border:1.4px solid #263d2b;pointer-events:none;z-index:20;box-sizing:border-box;}}
+      }}
       </style>"""
     # Return a clean, standalone print document rather than embedding it in the
     # application shell. This prevents dashboard overlays/layout scripts from
