@@ -4619,7 +4619,7 @@ def _bulk_student_results_for_assessments(cur, school_id, students, exam_ids, gr
     student_ph = ",".join("?" for _ in student_ids)
     _ensure_student_subject_allocations_table(cur)
     rows = cur.execute(
-        "SELECT sub.id subject_id,sub.name,m.student_id,m.exam_id,m.marks "
+        "SELECT sub.id subject_id,sub.name,sub.initial subject_initial,m.student_id,m.exam_id,m.marks "
         "FROM marks m JOIN subjects sub ON sub.id=m.subject_id "
         "JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id "
         "WHERE m.school_id=? AND m.student_id IN (" + student_ph + ") "
@@ -13482,7 +13482,7 @@ def _report_card_line_graph(story,trend,styles):
     except Exception as exc:print("MABALE_ICT REPORT CARD TREND GRAPH FALLBACK:",repr(exc),flush=True)
 
 def _report_card_subject_pie_html(details):
-    """Show each subject and its share directly inside its pie slice."""
+    """Show configured subject initials and each subject's share inside its pie slice."""
     subjects=[]
     for row,mark,grade,points in details:
         try:
@@ -13490,7 +13490,8 @@ def _report_card_subject_pie_html(details):
         except (TypeError,ValueError):
             continue
         if score>0:
-            subjects.append((str(row["name"] or "Subject"),score))
+            configured_initial=str(row["subject_initial"] or "").strip()
+            subjects.append((configured_initial,score))
     total=sum(score for _,score in subjects)
     if not subjects or total<=0:
         return "<div class='subject-share'><div class='report-graph-title'>Subject Performance Share</div><p class='subject-share-empty'>No subject marks available</p></div>"
@@ -13514,18 +13515,8 @@ def _report_card_subject_pie_html(details):
         radius=30.0
         tx=58+radius*math.cos(middle)
         ty=58+radius*math.sin(middle)
-        # Prefer the exact initials configured for this subject in Subjects settings.
-        # Fall back to an acronym from the subject name if an older query omits it.
-        try:
-            configured_initial = str(row["initial"] or "").strip().upper()
-        except (KeyError, IndexError, TypeError):
-            configured_initial = ""
-        if not configured_initial:
-            words = [word for word in name.replace("-", " ").split() if word]
-            configured_initial = "".join(word[0] for word in words).upper()
-            if len(words) == 1:
-                configured_initial = words[0][:3].upper()
-        short_name=escape(configured_initial)
+        # Use only the exact initial saved in the Subjects settings.
+        short_name=escape(name)
         font_size=6.2 if share>=0.16 else (5.4 if share>=0.09 else 4.8)
         label=("<text x='%.2f' y='%.2f' text-anchor='middle' font-size='%.1f' font-weight='700' "
                "fill='#fff' stroke='#263b2e' stroke-width='1.25' paint-order='stroke' stroke-linejoin='round'>"
