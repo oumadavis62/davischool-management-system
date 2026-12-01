@@ -14322,21 +14322,21 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         
         /* AUTHORITATIVE REPORT-CARD PRINT LAYOUT
            One learner report per A4 portrait sheet. Shared by all print paths. */
-        @page{{size:A4 portrait;margin:8mm}}
-        @media print{{
-          html,body{{
+        @page{size:A4 portrait;margin:8mm}
+        @media print{
+          html,body{
             width:100%%!important;min-width:0!important;margin:0!important;padding:0!important;
             background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
-          }}
-          .reports-workspace,.reports-workspace .reports-list{{
+          }
+          .reports-workspace,.reports-workspace .reports-list{
             display:block!important;float:none!important;position:static!important;
             width:100%%!important;min-width:0!important;max-width:none!important;
             height:auto!important;min-height:0!important;max-height:none!important;
             margin:0!important;padding:0!important;overflow:visible!important;
             columns:1!important;column-count:1!important;column-gap:0!important;
             grid-template-columns:none!important;gap:0!important;
-          }}
-          .reports-workspace .reports-list>.report-card{{
+          }
+          .reports-workspace .reports-list>.report-card{
             display:flex!important;flex-direction:column!important;align-items:stretch!important;
             position:relative!important;float:none!important;clear:both!important;
             box-sizing:border-box!important;width:100%%!important;min-width:0!important;max-width:100%%!important;
@@ -14346,42 +14346,42 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
             page-break-inside:avoid!important;break-inside:avoid-page!important;
             page-break-after:always!important;break-after:page!important;
             border-radius:0!important;box-shadow:none!important;
-          }}
-          .reports-workspace .reports-list>.report-card:last-child{{
+          }
+          .reports-workspace .reports-list>.report-card:last-child{
             page-break-after:auto!important;break-after:auto!important;
-          }}
-          .reports-workspace .reports-list>.report-card>*{{box-sizing:border-box!important;max-width:100%%!important}}
-          .reports-workspace .report-card .doc-header.report-school-header{{
+          }
+          .reports-workspace .reports-list>.report-card>*{box-sizing:border-box!important;max-width:100%%!important}
+          .reports-workspace .report-card .doc-header.report-school-header{
             display:grid!important;grid-template-columns:58px minmax(0,1fr) 58px!important;
             width:100%%!important;min-width:0!important;flex:0 0 auto!important;
-          }}
-          .reports-workspace .report-card .student-identity{{
+          }
+          .reports-workspace .report-card .student-identity{
             display:grid!important;grid-template-columns:2fr 1fr 1fr 1fr!important;width:100%%!important;
-          }}
-          .reports-workspace .report-card .student-term{{
+          }
+          .reports-workspace .report-card .student-term{
             display:flex!important;flex-direction:row!important;justify-content:space-between!important;width:100%%!important;
-          }}
-          .reports-workspace .report-card table{{
+          }
+          .reports-workspace .report-card table{
             display:table!important;width:100%%!important;max-width:100%%!important;table-layout:fixed!important;
-          }}
-          .reports-workspace .report-card>.summary{{
+          }
+          .reports-workspace .report-card>.summary{
             display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;width:100%%!important;
-          }}
+          }
           .reports-workspace .report-card .report-trend,
           .reports-workspace .report-card .comments,
           .reports-workspace .report-card .sign,
           .reports-workspace .report-card .report-dates,
-          .reports-workspace .report-card .print-footer{{
+          .reports-workspace .report-card .print-footer{
             width:100%%!important;max-width:100%%!important;flex-shrink:0!important;
-          }}
-          .reports-workspace .report-card .sign{{
+          }
+          .reports-workspace .report-card .sign{
             display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-          }}
-          .reports-workspace .report-card .print-footer{{margin-top:auto!important}}
-          .reports-workspace .report-card *{{writing-mode:horizontal-tb!important;max-inline-size:100%%!important}}
+          }
+          .reports-workspace .report-card .print-footer{margin-top:auto!important}
+          .reports-workspace .report-card *{writing-mode:horizontal-tb!important;max-inline-size:100%%!important}
           .reports-hero,.reports-summary,.reports-control,.reports-count,
-          .report-card-tools,.report-preview-modal{{display:none!important}}
-        }}
+          .report-card-tools,.report-preview-modal{display:none!important}
+        }
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
