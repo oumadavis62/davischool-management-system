@@ -3054,8 +3054,9 @@ def students_add(request: Request, admission_no:str=Form(""), name:str=Form(...)
     insert_values = [sid,admission,assessment_no.strip(),name.strip(),cid,gender.strip(),saved_parent_name,parent_phone.strip(),class_stream,"active"]
     if "category" in student_columns:
         insert_columns.append("category"); insert_values.append((category or "Day").strip().title())
-    if "created_at" in student_columns:
-        insert_columns.append("created_at"); insert_values.append(now)
+    for date_column in ("date_of_admission", "admission_date", "created_at"):
+        if date_column in student_columns and date_column not in insert_columns:
+            insert_columns.append(date_column); insert_values.append(now)
     cur.execute("INSERT INTO students(" + ",".join(insert_columns) + ") VALUES(" + ",".join("?" for _ in insert_columns) + ")", insert_values)
     new_student_row = cur.execute("SELECT id FROM students WHERE school_id=? AND lower(admission_no)=lower(?) ORDER BY id DESC LIMIT 1",(sid,admission)).fetchone()
     if new_student_row:
@@ -23693,6 +23694,36 @@ def admission_letter_print(request: Request, application_id: int):
                 if app_row.get(date_key):
                     app_row["application_date"] = app_row[date_key]
                     break
+            if not app_row.get("application_date"):
+                # Older Students List records may predate the optional student
+                # date columns. Recover the original save/enrolment timestamp
+                # instead of rendering a blank admission-letter date.
+                try:
+                    history_date = con.execute(
+                        """SELECT changed_at FROM student_class_history
+                           WHERE school_id=? AND student_id=?
+                           ORDER BY changed_at ASC LIMIT 1""",
+                        (sid, student_id)
+                    ).fetchone()
+                    if history_date and history_date["changed_at"]:
+                        app_row["application_date"] = history_date["changed_at"]
+                except Exception:
+                    pass
+            if not app_row.get("application_date"):
+                try:
+                    admission_no_for_audit = str(app_row.get("admission_no") or "").strip()
+                    if admission_no_for_audit:
+                        audit_date = con.execute(
+                            """SELECT timestamp FROM system_audit
+                               WHERE school_id=? AND action='STUDENT_CREATE'
+                                 AND details LIKE ?
+                               ORDER BY timestamp ASC LIMIT 1""",
+                            (sid, "%(" + admission_no_for_audit + ")%")
+                        ).fetchone()
+                        if audit_date and audit_date["timestamp"]:
+                            app_row["application_date"] = audit_date["timestamp"]
+                except Exception:
+                    pass
         else:
             app_row = con.execute(
                 "SELECT * FROM admission_applications WHERE id=? AND school_id=?",
