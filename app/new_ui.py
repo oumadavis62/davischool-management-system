@@ -13812,6 +13812,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           /* Force-remove the Full Class Preview interface from the browser print tree. */
           var mabalePrintHidden=[];
           function mabaleHidePreviewControlsForPrint(){{
+            if(mabalePrintHidden.length)return;
             mabalePrintHidden=[];
             var selectors=['.reports-hero','.reports-summary','.reports-control','.reports-count','.report-card-tools','.report-preview-modal'];
             document.querySelectorAll(selectors.join(',')).forEach(function(el){{
