@@ -14545,54 +14545,54 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         }
 
         /* Final A4 fit: keep school calendar notice and Mabale_ICT footer on-page. */
-        @media print{{
-          .reports-workspace .reports-list>.report-card{{
+        @media print{
+          .reports-workspace .reports-list>.report-card{
             overflow:visible!important;transform-origin:top center!important;
             transform:scaleY(var(--mabale-report-fit,1))!important;
-          }}
-          .reports-workspace .reports-list>.report-card .report-analytics{{
+          }
+          .reports-workspace .reports-list>.report-card .report-analytics{
             display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)!important;
             align-items:stretch!important;gap:6px!important;margin-top:6px!important;width:100%%!important;
-          }}
+          }
           .reports-workspace .reports-list>.report-card .report-trend,
-          .reports-workspace .reports-list>.report-card .subject-share{{
+          .reports-workspace .reports-list>.report-card .subject-share{
             min-width:0!important;height:76px!important;min-height:0!important;
             margin:0!important;padding:5px 6px!important;overflow:hidden!important;
-          }}
-          .reports-workspace .reports-list>.report-card .report-graph-title{{font-size:7px!important;margin:0 0 2px!important}}
+          }
+          .reports-workspace .reports-list>.report-card .report-graph-title{font-size:7px!important;margin:0 0 2px!important}
           .reports-workspace .reports-list>.report-card .trend-chart,
-          .reports-workspace .reports-list>.report-card .trend-chart svg{{height:57px!important}}
-          .reports-workspace .reports-list>.report-card .subject-share-content{{
+          .reports-workspace .reports-list>.report-card .trend-chart svg{height:57px!important}
+          .reports-workspace .reports-list>.report-card .subject-share-content{
             display:flex!important;flex-direction:row!important;align-items:center!important;
             justify-content:flex-start!important;gap:5px!important;overflow:hidden!important;
-          }}
-          .reports-workspace .reports-list>.report-card .subject-share-pie{{
+          }
+          .reports-workspace .reports-list>.report-card .subject-share-pie{
             flex:0 0 58px!important;width:58px!important;height:58px!important;
             min-width:58px!important;max-width:58px!important;
-          }}
-          .reports-workspace .reports-list>.report-card .subject-share-legend{{
+          }
+          .reports-workspace .reports-list>.report-card .subject-share-legend{
             display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
             align-content:center!important;gap:2px 4px!important;max-height:62px!important;
             min-width:0!important;overflow:hidden!important;
-          }}
-          .reports-workspace .reports-list>.report-card .subject-share-item{{
+          }
+          .reports-workspace .reports-list>.report-card .subject-share-item{
             display:grid!important;grid-template-columns:5px minmax(0,1fr) auto!important;
             gap:2px!important;font-size:5.5px!important;line-height:1.05!important;
-          }}
+          }
           .reports-workspace .reports-list>.report-card .subject-share-item span,
-          .reports-workspace .reports-list>.report-card .subject-share-item b{{font-size:5.5px!important}}
-          .reports-workspace .reports-list>.report-card .comments{{margin-top:6px!important;padding:5px 6px!important}}
-          .reports-workspace .reports-list>.report-card .sign{{margin-top:8px!important;gap:18px!important}}
-          .reports-workspace .reports-list>.report-card .sign .signature-line{{
+          .reports-workspace .reports-list>.report-card .subject-share-item b{font-size:5.5px!important}
+          .reports-workspace .reports-list>.report-card .comments{margin-top:6px!important;padding:5px 6px!important}
+          .reports-workspace .reports-list>.report-card .sign{margin-top:8px!important;gap:18px!important}
+          .reports-workspace .reports-list>.report-card .sign .signature-line{
             height:14px!important;min-height:14px!important;margin-top:4px!important;
-          }}
-          .reports-workspace .reports-list>.report-card .report-dates{{
+          }
+          .reports-workspace .reports-list>.report-card .report-dates{
             margin-top:6px!important;padding:5px 7px!important;gap:5px 14px!important;
-          }}
-          .reports-workspace .reports-list>.report-card .print-footer{{
+          }
+          .reports-workspace .reports-list>.report-card .print-footer{
             margin-top:5px!important;padding-top:4px!important;flex:0 0 auto!important;
-          }}
-        }}
+          }
+        }
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
