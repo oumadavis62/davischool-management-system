@@ -14594,7 +14594,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           }
         }
 
-        /* Centre each signatory block and keep a clear 20% gap between them. */
+        /* Centre each signatory block and keep a clear 20%% gap between them. */
         .report-card .sign{{
           display:grid!important;
           grid-template-columns:40%% 40%%!important;
