@@ -13861,6 +13861,49 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .reports-list>.report-card{padding:18px 14px!important}
          }
 
+
+         /* Full Class Preview header hierarchy and aligned report controls. */
+         @media screen{
+           .reports-workspace{max-width:1500px!important;padding:20px clamp(16px,2.2vw,34px) 44px!important}
+           .reports-hero{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:8px 20px!important;padding:17px 22px!important;border-radius:15px!important}
+           .reports-hero>div{display:grid!important;grid-template-columns:1fr auto!important;grid-template-areas:"eyebrow eyebrow" "title close" "class meta"!important;align-items:center!important;gap:4px 12px!important;min-width:0!important}
+           .reports-eyebrow{grid-area:eyebrow!important;font-size:10px!important;letter-spacing:1.6px!important}
+           .reports-hero h1{grid-area:title!important;margin:2px 0!important;font-size:24px!important;line-height:1.15!important}
+           .reports-hero p{grid-area:class!important;justify-self:start!important;display:inline-flex!important;align-items:center!important;width:max-content!important;max-width:100%%!important;margin:3px 0 0!important;padding:5px 10px!important;border:1px solid #cfe1d0!important;border-radius:999px!important;background:#fff!important;color:#24583b!important;font-size:12px!important;font-weight:850!important;letter-spacing:.35px!important}
+           .reports-meta{grid-area:meta!important;justify-self:end!important;margin:3px 0 0!important;text-align:right!important;font-size:11px!important;white-space:nowrap!important}
+           .reports-close{grid-column:2!important;grid-row:1!important;align-self:start!important;white-space:nowrap!important;padding:9px 13px!important}
+           .reports-summary{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;margin:13px 0!important}
+           .reports-summary>div{display:flex!important;flex-direction:column!important;justify-content:center!important;min-height:76px!important;padding:12px 15px!important;border-radius:12px!important}
+           .reports-summary span{font-size:10px!important;letter-spacing:.2px!important}
+           .reports-summary strong{margin-top:5px!important;font-size:15px!important;line-height:1.2!important}
+           .reports-control{display:grid!important;grid-template-columns:minmax(220px,1fr) auto auto!important;align-items:center!important;gap:10px 16px!important;position:relative!important;top:auto!important;padding:11px 13px!important;border-radius:12px!important}
+           .reports-search{min-width:0!important;flex:initial!important}
+           .reports-search input{padding:10px 0!important}
+           .reports-select-all{display:flex!important;align-items:center!important;gap:7px!important;font-size:11px!important}
+           .reports-select-all input{width:16px!important;height:16px!important;accent-color:#28734a!important}
+           .reports-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:7px!important;flex-wrap:nowrap!important}
+           .reports-actions button,.reports-actions a{white-space:nowrap!important;padding:10px 12px!important;font-size:11px!important}
+           .reports-count{padding:13px 3px 9px!important;font-size:12px!important;color:#496b53!important}
+         }
+         @media screen and (max-width:1050px){
+           .reports-control{grid-template-columns:minmax(200px,1fr) auto!important}
+           .reports-actions{grid-column:1/-1!important;justify-content:flex-start!important;flex-wrap:wrap!important}
+         }
+         @media screen and (max-width:700px){
+           .reports-hero{grid-template-columns:minmax(0,1fr) auto!important;padding:15px!important;gap:8px!important}
+           .reports-hero>div{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"eyebrow" "title" "class" "meta"!important}
+           .reports-hero h1{font-size:20px!important}
+           .reports-meta{justify-self:start!important;white-space:normal!important;text-align:left!important}
+           .reports-close{grid-column:2!important;grid-row:1!important;padding:8px 10px!important;font-size:11px!important}
+           .reports-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+           .reports-summary>div{min-height:68px!important;padding:10px 11px!important}
+           .reports-control{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+           .reports-select-all{justify-self:start!important}
+           .reports-actions{grid-column:auto!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%%!important}
+           .reports-actions button,.reports-actions a{width:100%%!important;white-space:normal!important}
+           .reports-actions .reports-primary{grid-column:1/-1!important}
+         }
+
          /* Screen controls stay on the Full Class Preview page; print only learner report cards. */
          @media print {
            html,body { background:#fff!important; }
