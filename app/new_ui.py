@@ -15038,6 +15038,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
              width:47.6%%!important;max-width:47.6%%!important;
            }
          }
+         .report-card .report-dates .dates-kicker{align-self:center!important;margin-left:auto!important;margin-right:auto!important;text-align:center!important;width:100%%!important}
          /* Report title and assessment period emphasis. */
          .report-card>h1{
            text-decoration:underline!important;text-decoration-thickness:1px!important;
