@@ -13835,7 +13835,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         .report-analytics .report-trend,.report-analytics .subject-share{{min-width:0;margin:0;padding:10px 11px 8px;border:1px solid #d6e3d8;border-radius:8px;background:#fff;box-sizing:border-box;break-inside:avoid}}
         .report-analytics .report-trend{{min-height:178px}}
         .subject-share-content{{display:flex;align-items:center;gap:8px;min-width:0}}
-        .subject-share-pie{{display:block;flex:0 0 112px;width:112px;height:112px;max-width:45%%}}
+        .subject-share-pie{{display:block;flex:0 0 56px;width:56px;height:56px;max-width:45%%}}
         .subject-share-legend{{display:grid;gap:4px;min-width:0;flex:1}}
         .subject-share-item{{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:5px;font-size:7px;line-height:1.2;color:#405b49}}
         .subject-share-item i{{width:7px;height:7px;border-radius:2px;display:block}}
