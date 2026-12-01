@@ -194,6 +194,9 @@ def _is_transient_database_startup_error(exc):
     message = (repr(exc) + " " + str(exc)).lower()
     transient_markers = (
         "pooltimeout",
+        # check_database_dns() wraps socket.gaierror in this RuntimeError;
+        # match the wrapper so transient DNS failures actually enter the retry loop.
+        "database host dns lookup failed",
         "temporary failure in name resolution",
         "could not translate host name",
         "name or service not known",
