@@ -13500,7 +13500,7 @@ def _report_card_line_graph_html(trend):
     grid=[]
     for tick in (0,25,50,75,100):
         y=86.0-(tick*.68)
-        grid.append("<line x1='9' y1='%.1f' x2='91' y2='%.1f'></line><text x='7' y='%.1f' class='trend-axis-label'>%s</text>" % (y,y+1.1,tick))
+        grid.append("<line x1='9' y1='%.1f' x2='91' y2='%.1f'></line><text x='7' y='%.1f' class='trend-axis-label'>%s</text>" % (y,y,y+1.1,tick))
     polyline=" ".join("%.1f,%.1f" % (x,y) for x,y,score,label in points)
     marks=[]
     for x,y,score,label in points:
