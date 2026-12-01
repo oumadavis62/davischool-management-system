@@ -13826,7 +13826,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
               %s
               <div class='comments'><b>Class Teacher's Comment</b><p>%s</p><b>Principal's Comment</b><p>%s</p></div>
               <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div></div>
-              <div class='report-dates'><span class='dates-kicker'>SCHOOL CALENDAR NOTICE</span><div><b>This term ends on</b><strong>%s</strong></div><div><b>Next term begins on</b><strong>%s</strong></div><p class='holiday-wish'>We wish you a Happy Holiday.</p></div>
+              <div class='report-dates'><span class='dates-kicker'>SCHOOL CALENDAR NOTICE</span><div class='calendar-notice-line'><span class='calendar-notice-item'>This term ends on <strong>%s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item'>Next term begins on <strong>%s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item holiday-wish'>We wish you a Happy Holiday!</span></div></div>
               %s
             </section>""" % (brand,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
                               escape(str(cls["name"] or "")),escape(str(cls["stream"] or "")),
@@ -15003,6 +15003,20 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
  /* Centre all result values while keeping the Subject column left aligned. */
  .report-card table th,.report-card table td{{text-align:center!important}}
  .report-card table th:first-child,.report-card table td:first-child{{text-align:left!important}}
+
+        /* One-line school calendar announcement with three compact diamond separators. */
+        .report-card .report-dates{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:center!important;gap:4px!important;text-align:center!important}
+        .report-card .report-dates .dates-kicker{display:block!important;flex:0 0 auto!important;width:100%%!important;text-align:center!important}
+        .report-card .report-dates .calendar-notice-line{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:100%%!important;min-width:0!important;white-space:nowrap!important;text-align:center!important;line-height:1.25!important}
+        .report-card .report-dates .calendar-notice-item{display:inline!important;flex:0 0 auto!important;font-size:8px!important;color:#204e35!important;white-space:nowrap!important}
+        .report-card .report-dates .calendar-notice-item strong{font-size:8px!important;color:#204e35!important}
+        .report-card .report-dates .calendar-notice-diamonds{display:inline-block!important;flex:0 0 auto!important;color:#176b3a!important;font-size:8px!important;letter-spacing:1px!important;white-space:nowrap!important}
+        .report-card .report-dates .holiday-wish{margin:0!important;font-weight:800!important;color:#176b3a!important}
+        @media print{
+          .report-card .report-dates .calendar-notice-line{gap:6px!important}
+          .report-card .report-dates .calendar-notice-item,.report-card .report-dates .calendar-notice-item strong{font-size:7.5px!important}
+          .report-card .report-dates .calendar-notice-diamonds{font-size:7.5px!important}
+        }
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
