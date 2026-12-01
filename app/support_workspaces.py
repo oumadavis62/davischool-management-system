@@ -192,7 +192,7 @@ def _render(request, prefix, section):
             rid = int(x["id"])
             actions = ""
             if can_edit:
-                data = json.dumps({k: str(x[k] or "") for k in ("title","reference","status","location","assigned_to","quantity","unit","details")})
+                data = json.dumps({"id": rid, **{k: str(x[k] or "") for k in ("title","reference","status","location","assigned_to","quantity","unit","details")}})
                 data = data.replace("</", "<\\/")
                 actions = "<button type='button' class='ws-small' onclick='wsEdit(%s)'>Edit</button><form class='ws-delete' method='post' action='%s/delete/%s' onsubmit='return confirm(\"Delete this record?\")'><button class='ws-small danger'>Delete</button></form>" % (escape(data), _path(prefix, section), rid)
             rows.append("<tr><td><b>%s</b><small>%s</small></td><td>%s</td><td>%s</td><td>%s</td><td>%s %s</td><td>%s</td></tr>" % (
