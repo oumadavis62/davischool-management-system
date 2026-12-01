@@ -14042,6 +14042,40 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           .reports-select-all,.reports-actions{grid-column:1!important;justify-content:flex-start!important}
           .reports-actions{flex-wrap:wrap!important}
         }
+
+        /* Tighten label-to-value spacing in the four summary fields. */
+        @media screen{
+          .reports-summary{align-items:stretch!important}
+          .reports-summary>div{
+            display:grid!important;
+            grid-template-columns:minmax(0,1fr) auto!important;
+            grid-template-rows:auto auto!important;
+            align-content:center!important;
+            justify-content:initial!important;
+            align-items:center!important;
+            column-gap:8px!important;
+            row-gap:1px!important;
+            padding:5px 9px!important;
+            min-height:0!important;
+          }
+          .reports-summary>div>span{
+            grid-column:1!important;grid-row:1!important;
+            margin:0!important;padding:0!important;
+            line-height:1.05!important;font-size:9px!important;
+          }
+          .reports-summary>div>strong{
+            grid-column:1!important;grid-row:2!important;
+            display:block!important;margin:0!important;padding:0!important;
+            line-height:1.05!important;font-size:11px!important;
+            text-align:left!important;align-self:start!important;
+          }
+          .reports-summary>div:nth-child(1)>strong,
+          .reports-summary>div:nth-child(2)>strong{
+            grid-column:2!important;grid-row:1 / span 2!important;
+            font-size:13px!important;text-align:right!important;
+            align-self:center!important;
+          }
+        }
         </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div><div class='reports-eyebrow'>MABALE_ICT · ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1><p>%s</p><div class='reports-meta'>%s · %d learner report(s) · %d assessment(s)</div></div><button class='reports-close' onclick='window.close()'>✕ Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
