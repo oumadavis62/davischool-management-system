@@ -13218,7 +13218,10 @@ def class_analysis_pdf(request: Request, exam_id: str = "", exam_ids: str = "", 
             ranking.append((st, res))
         ranking.sort(key=lambda x: (-float(x[1].get("total", 0) or 0), str(x[0]["name"] or "").casefold()))
         school = cur.execute("SELECT * FROM schools WHERE id=?", (sid,)).fetchone()
-        exam_names = ", ".join(str(e["name"] or "") for e in exams if int(e["id"]) in set(selected_exam_ids))
+        selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
+        selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
+        exam_names=("Average "+selected_terms[0]) if len(selected_exam_ids)>1 and len(selected_terms)==1 else (", ".join(str(e["name"] or "") for e in selected_exam_records))
+        multi_exam_report=len(selected_exam_ids)>1
         styles = _pdf_styles()
         story = _pdf_school_header(school, styles, "Class Analysis", f"{cls['name']} {cls['stream'] or ''} · {exam_names}")
         story.append(Paragraph("Subject Performance", styles["normal"]))
@@ -13274,7 +13277,10 @@ def student_analysis_pdf(request: Request, exam_id: str = "", exam_ids: str = ""
             return HTMLResponse("Student or examination not found.", 404)
         result = _student_result_for_assessments(cur, sid, stid, selected_exam_ids, _load_grading_rules(cur,sid), _load_overall_grading_rules(cur,sid))
         school = cur.execute("SELECT * FROM schools WHERE id=?", (sid,)).fetchone()
-        exam_names = ", ".join(str(e["name"] or "") for e in exams if int(e["id"]) in set(selected_exam_ids))
+        selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
+        selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
+        exam_names=("Average "+selected_terms[0]) if len(selected_exam_ids)>1 and len(selected_terms)==1 else (", ".join(str(e["name"] or "") for e in selected_exam_records))
+        multi_exam_report=len(selected_exam_ids)>1
         styles = _pdf_styles()
         story = _pdf_school_header(school, styles, "Student Analysis", f"{st['name']} · {exam_names}")
         from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
@@ -13346,16 +13352,30 @@ def report_card_pdf(request: Request, exam_id: str = "", exam_ids: str = "", stu
         from reportlab.lib.units import mm
         story = _pdf_school_header(school, styles, "Student Report Card", f"{st['name']} · Admission {st['admission_no'] or ''} · {exam_names}")
         story.append(Paragraph(f"Class: {escape(class_name)}", styles["normal"]))
-        data = [["Subject","Mark","Grade","Points","Performance Comment"]]
-        pdf_details = sorted(
-            result.get("details", []),
-            key=lambda x: (_report_card_subject_position(x[0]["name"]), str(x[0]["name"] or "").casefold())
-        )
+        exam_records=selected_exam_records
+        if multi_exam_report:
+            data=[["Subject"]+[str(e["name"] or "Exam") for e in exam_records]+["Average","Grade","Points","Performance Comment"]]
+        else:
+            data=[["Subject","Mark","Grade","Points","Performance Comment"]]
+        pdf_details = sorted(result.get("details", []),key=lambda x: (_report_card_subject_position(x[0]["name"]), str(x[0]["name"] or "").casefold()))
         for rr, mark, grade, points in pdf_details:
-            data.append([str(rr["name"]), f"{float(mark):.1f}", str(grade), f"{float(points):.1f}", comments.get(int(rr["subject_id"]), "")])
+            row=[str(rr["name"])]
+            if multi_exam_report:
+                subject_exam_marks=result.get("exam_marks",{}).get(int(rr["subject_id"]),{})
+                row.extend("—" if subject_exam_marks.get(int(eid)) is None else f"{float(subject_exam_marks[int(eid)]):.1f}" for eid in selected_exam_ids)
+                row.append(f"{float(mark):.1f}")
+            else:
+                row.append(f"{float(mark):.1f}")
+            row.extend([str(grade),f"{float(points):.1f}",comments.get(int(rr["subject_id"]), "")])
+            data.append(row)
         if len(data) == 1:
-            data.append(["No marks recorded.","","","",""])
-        t = Table(data, colWidths=[35*mm,18*mm,20*mm,20*mm,80*mm], repeatRows=1)
+            data.append(["No marks recorded."]+[""]*(len(data[0])-1))
+        if multi_exam_report:
+            comment_width=max(35,190-35-(len(selected_exam_ids)+3)*12)
+            col_widths=[35*mm]+[12*mm]*len(selected_exam_ids)+[12*mm,12*mm,12*mm,comment_width*mm]
+        else:
+            col_widths=[35*mm,18*mm,20*mm,20*mm,80*mm]
+        t = Table(data, colWidths=col_widths, repeatRows=1)
         t.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.4,colors.black),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7),("VALIGN",(0,0),(-1,-1),"TOP")]))
         story += [t, Spacer(1,7), Paragraph(
             f"Subjects: {result.get('count',0)} · Total: {float(result.get('total',0)):.1f} · Average: {float(result.get('average',0)):.1f}% · Points: {float(result.get('points',0)):.1f} · Overall Grade: {escape(str(result.get('overall_grade','—')))}",
@@ -13419,12 +13439,28 @@ def report_cards_class_pdf(request: Request, exam_id: str = "", exam_ids: str = 
             story += _pdf_school_header(school, styles, "Student Report Card",
                                         f"{st['name']} · Admission {st['admission_no'] or ''} · {exam_names}")
             story.append(Paragraph(f"Class: {escape(str(cls['name'] or ''))} {escape(str(cls['stream'] or ''))}", styles["normal"]))
-            data = [["Subject","Mark","Grade","Points","Performance Comment"]]
+            if multi_exam_report:
+                data=[["Subject"]+[str(e["name"] or "Exam") for e in selected_exam_records]+["Average","Grade","Points","Performance Comment"]]
+            else:
+                data=[["Subject","Mark","Grade","Points","Performance Comment"]]
             for rr, mark, grade, points in result.get("details", []):
-                data.append([str(rr["name"]), f"{float(mark):.1f}", str(grade), f"{float(points):.1f}", ""])
+                row=[str(rr["name"])]
+                if multi_exam_report:
+                    subject_exam_marks=result.get("exam_marks",{}).get(int(rr["subject_id"]),{})
+                    row.extend("—" if subject_exam_marks.get(int(eid)) is None else f"{float(subject_exam_marks[int(eid)]):.1f}" for eid in selected_exam_ids)
+                    row.append(f"{float(mark):.1f}")
+                else:
+                    row.append(f"{float(mark):.1f}")
+                row.extend([str(grade),f"{float(points):.1f}",""])
+                data.append(row)
             if len(data) == 1:
-                data.append(["No marks recorded.","","","",""])
-            t = Table(data, colWidths=[35*mm,18*mm,20*mm,20*mm,80*mm], repeatRows=1)
+                data.append(["No marks recorded."]+[""]*(len(data[0])-1))
+            if multi_exam_report:
+                comment_width=max(35,190-35-(len(selected_exam_ids)+3)*12)
+                col_widths=[35*mm]+[12*mm]*len(selected_exam_ids)+[12*mm,12*mm,12*mm,comment_width*mm]
+            else:
+                col_widths=[35*mm,18*mm,20*mm,20*mm,80*mm]
+            t = Table(data, colWidths=col_widths, repeatRows=1)
             t.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.4,colors.black),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7)]))
             story.append(t)
             story.append(Paragraph(
@@ -13474,9 +13510,13 @@ def _report_card_selected_exam_trend(cur, school_id, student_id, selected_exam_i
         return []
 
 def _report_card_exam_trend(cur, school_id, student_id, selected_exam_ids, grading_rules=None, overall_rules=None):
-    """Return chronological exam means using the same result engine as report cards."""
+    """Single-exam selection retains its existing trend; multi-exam selection charts its average."""
     ids=_parse_assessment_ids(",".join(str(x) for x in (selected_exam_ids or [])))
     if not ids:return []
+    if len(ids)>1:
+        result=_student_result_for_assessments(cur,school_id,student_id,ids,grading_rules,overall_rules)
+        if int(result.get("count",0) or 0)<=0:return []
+        return [("Average",max(0.0,min(100.0,float(result.get("average",0.0)))),ids[-1])]
     selected=cur.execute("SELECT id,year,term FROM exams WHERE school_id=? AND id IN (%s) ORDER BY id ASC"%",".join("?" for _ in ids),[school_id]+ids).fetchall()
     if not selected:return []
     anchor=selected[-1]; year=str(anchor["year"] or "").strip(); term=str(anchor["term"] or "").strip(); sql="SELECT id,name,year,term FROM exams WHERE school_id=?"; params=[school_id]
