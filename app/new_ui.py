@@ -14076,6 +14076,34 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
             align-self:center!important;
           }
         }
+
+        /* Refined visual hierarchy for the Full Class Preview toolbar. */
+        @media screen{
+          .reports-workspace{max-width:1640px!important;padding:14px clamp(16px,2vw,30px) 34px!important;background:#f5f8f5!important}
+          .reports-hero{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto!important;align-items:center!important;gap:14px!important;padding:13px 18px!important;margin:0 0 10px!important;border:1px solid #dce8de!important;border-radius:14px!important;background:linear-gradient(110deg,#edf5ee 0%,#fff 58%,#f4f8f4 100%)!important;box-shadow:0 3px 12px rgba(28,67,43,.055)!important}
+          .reports-hero>div{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"brand" "title"!important;gap:2px!important;min-width:0!important}
+          .reports-eyebrow{grid-area:brand!important;color:#64806b!important;font:800 9px/1.2 Arial,sans-serif!important;letter-spacing:1.5px!important}
+          .reports-hero h1{grid-area:title!important;margin:0!important;color:#193f2c!important;font:750 21px/1.15 Arial,sans-serif!important}
+          .reports-hero p{grid-area:auto!important;justify-self:center!important;margin:0!important;padding:7px 13px!important;border:1px solid #c9ddce!important;border-radius:999px!important;background:#fff!important;color:#20583a!important;font:800 12px/1.2 Arial,sans-serif!important;letter-spacing:.45px!important;white-space:nowrap!important}
+          .reports-meta{justify-self:end!important;margin:0!important;padding-left:15px!important;border-left:1px solid #d5e3d8!important;color:#637568!important;font:600 10px/1.35 Arial,sans-serif!important;text-align:right!important;white-space:nowrap!important}
+          .reports-close{justify-self:end!important;padding:7px 11px!important;border:1px solid #cbd9ce!important;border-radius:8px!important;background:#fff!important;color:#355d43!important;font:700 11px Arial,sans-serif!important;box-shadow:none!important}
+          .reports-summary{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important;margin:0 0 10px!important}
+          .reports-summary>div{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important;min-width:0!important;min-height:58px!important;padding:8px 12px!important;border:1px solid #e0e9e1!important;border-radius:10px!important;background:#fff!important;box-shadow:0 2px 8px rgba(30,65,42,.035)!important}
+          .reports-summary>div>span{display:block!important;margin:0!important;padding:0!important;color:#758379!important;font:700 9px/1.15 Arial,sans-serif!important;letter-spacing:.25px!important}
+          .reports-summary>div>strong{display:block!important;margin:0!important;padding:0!important;color:#214d34!important;font:750 14px/1.15 Arial,sans-serif!important;text-align:left!important;overflow-wrap:anywhere!important}
+          .reports-control{display:grid!important;grid-template-columns:minmax(240px,1fr) auto auto!important;align-items:center!important;gap:10px 14px!important;padding:9px 11px!important;border:1px solid #e0e9e1!important;border-radius:11px!important;background:#fff!important;box-shadow:0 2px 8px rgba(30,65,42,.035)!important;position:relative!important;top:auto!important}
+          .reports-search{min-width:0!important;min-height:35px!important;padding:0 10px!important;border:1px solid #dce6dd!important;border-radius:8px!important;background:#f9fbf9!important}
+          .reports-search span{font-size:17px!important;color:#64806b!important}
+          .reports-search input{padding:8px 0!important;color:#294b35!important;font:12px Arial,sans-serif!important}
+          .reports-select-all{display:flex!important;align-items:center!important;gap:7px!important;color:#506b58!important;font:650 10px Arial,sans-serif!important;white-space:nowrap!important}
+          .reports-select-all input{width:15px!important;height:15px!important;accent-color:#267347!important}
+          .reports-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:7px!important;flex-wrap:nowrap!important}
+          .reports-actions button,.reports-actions a{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:34px!important;padding:7px 11px!important;border:1px solid #cbdccf!important;border-radius:8px!important;background:#fff!important;color:#28583a!important;font:700 10px Arial,sans-serif!important;text-decoration:none!important;white-space:nowrap!important}
+          .reports-actions .reports-primary{border-color:#246b40!important;background:#246b40!important;color:#fff!important}
+          .reports-count{padding:7px 2px 0!important;color:#718276!important;font:600 10px Arial,sans-serif!important}
+        }
+        @media screen and (max-width:1050px){.reports-hero{grid-template-columns:minmax(0,1fr) auto!important}.reports-hero p{justify-self:start!important}.reports-meta{justify-self:start!important;border:0!important;padding:0!important;text-align:left!important;white-space:normal!important}.reports-close{grid-column:2!important;grid-row:1!important}.reports-control{grid-template-columns:minmax(0,1fr) auto!important}.reports-actions{grid-column:1/-1!important;justify-content:flex-start!important;flex-wrap:wrap!important}}
+        @media screen and (max-width:650px){.reports-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}.reports-control{grid-template-columns:minmax(0,1fr)!important}.reports-actions{grid-column:1!important;flex-wrap:wrap!important}.reports-actions button,.reports-actions a{flex:1 1 auto!important}}
         </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div><div class='reports-eyebrow'>MABALE_ICT · ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1><p>%s</p><div class='reports-meta'>%s · %d learner report(s) · %d assessment(s)</div></div><button class='reports-close' onclick='window.close()'>✕ Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
