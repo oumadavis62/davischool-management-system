@@ -13761,18 +13761,34 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
          @media print{.report-card{border-radius:0!important;border-top:5px solid #176b3a!important}.report-card>h1,.student-identity,.student-term,.summary>div,.comments,.report-dates{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 
 
-         /* Keep selection and navigation controls on screen only; never print them with learner documents. */
-         @media print{{
-           .reports-hero,.reports-summary,.reports-control,.reports-count,.reports-close,
-           .reports-search,.reports-select-all,.reports-actions,.report-card-tools,
-           .report-select,.report-select-label,.report-preview-one,.report-preview-modal,
-           .report-preview-head,.report-preview-head-actions,
-           #selectAllReports,#printSelectedReports,#printPreviewReport,#closeReportPreview,
-           button.no-print,.no-print{{display:none!important;visibility:hidden!important}}
-           .reports-workspace{{padding:0!important;margin:0!important;max-width:none!important}}
-           .reports-list{{display:block!important}}
-           .report-card{{display:flex!important;visibility:visible!important}}
-         }}
+         /* Screen controls stay on the Full Class Preview page; print only learner report cards. */
+         @media print {
+           html,body { background:#fff!important; }
+           .reports-workspace > .reports-hero,
+           .reports-workspace > .reports-summary,
+           .reports-workspace > .reports-control,
+           .reports-workspace > .reports-count,
+           .reports-close,
+           .reports-search,
+           .reports-select-all,
+           .reports-actions,
+           .reports-actions *,
+           .report-card-tools,
+           .report-card-tools *,
+           .report-select,
+           .report-select-label,
+           .report-preview-one,
+           .report-preview-modal,
+           .report-preview-modal *,
+           #selectAllReports,
+           #printSelectedReports,
+           #printPreviewReport,
+           #closeReportPreview,
+           .no-print { display:none!important; visibility:hidden!important; }
+           .reports-workspace { padding:0!important; margin:0!important; max-width:none!important; }
+           .reports-list { display:block!important; }
+           .report-card { display:flex!important; visibility:visible!important; }
+         }
 
         </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div><div class='reports-eyebrow'>MABALE_ICT · ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1><p>%s</p><div class='reports-meta'>%s · %d learner report(s) · %d assessment(s)</div></div><button class='reports-close' onclick='window.close()'>✕ Close</button></header>
