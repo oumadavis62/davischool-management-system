@@ -13482,7 +13482,7 @@ def _report_card_line_graph(story,trend,styles):
     except Exception as exc:print("MABALE_ICT REPORT CARD TREND GRAPH FALLBACK:",repr(exc),flush=True)
 
 def _report_card_subject_pie_html(details):
-    """Show each subject's share of the learner's total subject marks."""
+    """Show each subject and its share directly inside its pie slice."""
     subjects=[]
     for row,mark,grade,points in details:
         try:
@@ -13498,7 +13498,6 @@ def _report_card_subject_pie_html(details):
     import math
     angle=-90.0
     slices=[]
-    legend=[]
     for index,(name,score) in enumerate(subjects):
         share=score/total
         end=angle+share*360.0
@@ -13510,13 +13509,23 @@ def _report_card_subject_pie_html(details):
             x2=58+48*math.cos(math.radians(end)); y2=58+48*math.sin(math.radians(end))
             large=1 if end-angle>180 else 0
             path="<path d='M 58 58 L %.2f %.2f A 48 48 0 %d 1 %.2f %.2f Z' fill='%s' stroke='#fff' stroke-width='1'></path>" % (x1,y1,large,x2,y2,color)
-        slices.append(path)
-        legend.append("<div class='subject-share-item'><i style='background:%s'></i><span>%s</span><b>%.1f%%</b></div>" % (color,escape(name),share*100.0))
+        # Place a compact two-line label at the middle of this slice.
+        middle=math.radians((angle+end)/2.0)
+        radius=30.0
+        tx=58+radius*math.cos(middle)
+        ty=58+radius*math.sin(middle)
+        label_limit=12 if share>=0.18 else (9 if share>=0.10 else 6)
+        short_name=escape(name if len(name)<=label_limit else name[:label_limit-1]+"…")
+        font_size=6.0 if share>=0.16 else (5.2 if share>=0.09 else 4.4)
+        label=("<text x='%.2f' y='%.2f' text-anchor='middle' font-size='%.1f' font-weight='700' "
+               "fill='#fff' stroke='#263b2e' stroke-width='1.25' paint-order='stroke' stroke-linejoin='round'>"
+               "<tspan x='%.2f' dy='-1'>%s</tspan><tspan x='%.2f' dy='7'>%.1f%%</tspan></text>") % (
+                   tx,ty,font_size,tx,short_name,tx,share*100.0)
+        slices.append(path+label)
         angle=end
     return ("<div class='subject-share'><div class='report-graph-title'>Subject Performance Share</div>"
-            "<div class='subject-share-content'><svg class='subject-share-pie' viewBox='0 0 116 116' role='img' aria-label='Subject performance share pie chart'>%s</svg>"
-            "<div class='subject-share-legend'>%s</div></div></div>" % ("".join(slices),"".join(legend)))
-
+            "<div class='subject-share-content'><svg class='subject-share-pie' viewBox='0 0 116 116' role='img' aria-label='Subject performance share pie chart'>%s</svg></div></div>"
+            % "".join(slices))
 
 def _report_card_line_graph_html(trend):
     """Render a clean, balanced academic trend chart for screen and print."""
