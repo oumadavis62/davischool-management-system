@@ -14080,7 +14080,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         /* Refined visual hierarchy for the Full Class Preview toolbar. */
         @media screen{
           .reports-workspace{max-width:1640px!important;padding:14px clamp(16px,2vw,30px) 34px!important;background:#f5f8f5!important}
-          .reports-hero{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto!important;align-items:center!important;gap:14px!important;padding:13px 18px!important;margin:0 0 10px!important;border:1px solid #dce8de!important;border-radius:14px!important;background:linear-gradient(110deg,#edf5ee 0%,#fff 58%,#f4f8f4 100%)!important;box-shadow:0 3px 12px rgba(28,67,43,.055)!important}
+          .reports-hero{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto!important;align-items:center!important;gap:14px!important;padding:13px 18px!important;margin:0 0 10px!important;border:1px solid #dce8de!important;border-radius:14px!important;background:linear-gradient(110deg,#edf5ee 0%%,#fff 58%%,#f4f8f4 100%%)!important;box-shadow:0 3px 12px rgba(28,67,43,.055)!important}
           .reports-hero>div{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"brand" "title"!important;gap:2px!important;min-width:0!important}
           .reports-eyebrow{grid-area:brand!important;color:#64806b!important;font:800 9px/1.2 Arial,sans-serif!important;letter-spacing:1.5px!important}
           .reports-hero h1{grid-area:title!important;margin:0!important;color:#193f2c!important;font:750 21px/1.15 Arial,sans-serif!important}
