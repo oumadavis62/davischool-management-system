@@ -15240,44 +15240,56 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
     overall_rules_for_key=_load_overall_grading_rules(cur,sid) if st else []
     grade_key_html="".join("<span><b>%s</b> %.1f%%–%.1f%%</span>" % (escape(str(r["grade"] or "")),float(r["min_total"] or 0),float(r["max_total"] or 0)) for r in overall_rules_for_key)
     grade_key_html=("<div class=\"report-grade-key\"><b>Grading Key</b><div>"+grade_key_html+"</div></div>") if grade_key_html else ""
-    # Compact per-assessment performance graph using only this student's recorded marks.
+    # Multi-exam charts use the same average values as the results table.
     performance_points=[]
     if st and selected_exam_ids:
-        ph=",".join("?" for _ in selected_exam_ids)
-        _ensure_student_subject_allocations_table(cur)
-        perf_rows=cur.execute("SELECT m.exam_id,m.marks FROM marks m JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id "
-                              "WHERE m.school_id=? AND m.student_id=? AND m.exam_id IN ("+ph+") AND m.marks IS NOT NULL "
-                              "AND (EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
-                              "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id "
-                              "AND a.subject_id=m.subject_id AND a.student_id=m.student_id) "
-                              "OR NOT EXISTS (SELECT 1 FROM student_subject_allocation_registers r "
-                              "WHERE r.school_id=m.school_id AND r.academic_year=CAST(e.year AS TEXT)))",[sid,stid]+selected_exam_ids).fetchall()
-        perf_by_exam={}
-        for pr in perf_rows:
-            try: perf_by_exam.setdefault(int(pr["exam_id"]),[]).append(float(pr["marks"]))
-            except (TypeError,ValueError): pass
-        exam_name_by_id={int(e["id"]):str(e["name"] or "") for e in exams}
-        for peid in selected_exam_ids:
-            vals=perf_by_exam.get(int(peid),[])
-            if vals: performance_points.append((exam_name_by_id.get(int(peid),"Assessment"),sum(vals)/len(vals)))
+        if len(selected_exam_ids) > 1:
+            performance_points=[("Average",float(result.get("average",0.0)))]
+        else:
+            ph=",".join("?" for _ in selected_exam_ids)
+            _ensure_student_subject_allocations_table(cur)
+            perf_rows=cur.execute("SELECT m.exam_id,m.marks FROM marks m JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id "
+                                  "WHERE m.school_id=? AND m.student_id=? AND m.exam_id IN ("+ph+") AND m.marks IS NOT NULL "
+                                  "AND (EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
+                                  "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id "
+                                  "AND a.subject_id=m.subject_id AND a.student_id=m.student_id) "
+                                  "OR NOT EXISTS (SELECT 1 FROM student_subject_allocation_registers r "
+                                  "WHERE r.school_id=m.school_id AND r.academic_year=CAST(e.year AS TEXT)))",[sid,stid]+selected_exam_ids).fetchall()
+            vals=[]
+            for pr in perf_rows:
+                try: vals.append(float(pr["marks"]))
+                except (TypeError,ValueError): pass
+            if vals:
+                exam_name_by_id={int(e["id"]):str(e["name"] or "") for e in exams}
+                performance_points=[(exam_name_by_id.get(int(selected_exam_ids[0]),"Assessment"),sum(vals)/len(vals))]
     graph_bars="".join("<div class='performance-bar-item'><div class='performance-bar-value'>%.1f%%</div><div class='performance-bar-track'><div class='performance-bar-fill' style='height:%s%%'></div></div><div class='performance-bar-label'>%s</div></div>" % (score,max(0.0,min(100.0,score)),escape(name)) for name,score in performance_points)
-    performance_graph=("<div class='report-performance'><b>Performance by Assessment</b><div class='performance-chart'>%s</div></div>" % graph_bars) if performance_points else ""
+    performance_title="Average Performance" if len(selected_exam_ids)>1 else "Performance by Assessment"
+    performance_graph=("<div class='report-performance'><b>%s</b><div class='performance-chart'>%s</div></div>" % (performance_title,graph_bars)) if performance_points else ""
     if st:
         class_teacher_name, principal_name = _report_signatories(cur,sid,int(st["class_id"] or 0),next((e["year"] for e in exams if int(e["id"])==int(eid)),None))
     if result.get("overall_grade") and result.get("overall_grade") != "—":
         grade_comment_rule=cur.execute("SELECT class_teacher_comment,principal_comment FROM overall_grading_rules WHERE school_id=? AND grade=? ORDER BY id DESC LIMIT 1",(sid,str(result["overall_grade"]))).fetchone()
     report_details = sorted(result["details"], key=lambda x: (_report_card_subject_position(x[0]["name"]), str(x[0]["name"] or "").casefold()))
-    markrows="".join(f"<tr><td>{escape(str(r['name']))}</td><td>{mark:.1f}</td><td>{escape(str(grade))}</td><td>{points:.1f}</td></tr>" for r,mark,grade,points in report_details)
-    report_subject_rows="".join(
-        "<tr><td>%s</td><td>%.1f</td><td>%s</td><td>%.1f</td><td>%s</td></tr>" % (
-            escape(str(r["name"])),
-            mark,
-            escape(str(grade)),
-            points,
-            escape(str(subject_comments.get(int(r["subject_id"]),"")))
-        )
-        for r,mark,grade,points in report_details
-    )
+    selected_exam_records = [e for e in exams if int(e["id"]) in set(selected_exam_ids)]
+    multi_exam_report = len(selected_exam_ids) > 1
+    selected_terms = list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
+    selected_years = list(dict.fromkeys(str(e["year"] or "").strip() for e in selected_exam_records if str(e["year"] or "").strip()))
+    assessment_label = ("Average " + selected_terms[0]) if multi_exam_report and len(selected_terms) == 1 else ("Average (multiple terms)" if multi_exam_report else (str(selected_exam_records[0]["name"] or "Assessment") if selected_exam_records else "Assessment"))
+    exam_column_headers = "".join("<th>%s</th>" % escape(str(e["name"] or "Exam")) for e in selected_exam_records)
+    report_table_head = ("<tr><th>Subject</th>%s<th>Average</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>" % exam_column_headers) if multi_exam_report else "<tr><th>Subject</th><th>Marks</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>"
+    report_subject_rows_list = []
+    for r, mark, grade, points in report_details:
+        cells = ["<td>%s</td>" % escape(str(r["name"]))]
+        if multi_exam_report:
+            subject_exam_marks = result.get("exam_marks", {}).get(int(r["subject_id"]), {})
+            cells.extend("<td>%s</td>" % ("—" if subject_exam_marks.get(int(eid)) is None else "%.1f" % float(subject_exam_marks[int(eid)])) for eid in selected_exam_ids)
+            cells.append("<td>%.1f</td>" % float(mark))
+        else:
+            cells.append("<td>%.1f</td>" % float(mark))
+        cells.extend(["<td>%s</td>" % escape(str(grade)), "<td>%.1f</td>" % float(points),
+                      "<td>%s</td>" % escape(str(subject_comments.get(int(r["subject_id"]), "")))])
+        report_subject_rows_list.append("<tr>%s</tr>" % "".join(cells))
+    report_subject_rows = "".join(report_subject_rows_list)
     school_row=cur.execute("SELECT * FROM schools WHERE id=?",(sid,)).fetchone()
     school_name=escape(str(school_row["name"] or "Mabale_ICT")) if school_row else "Mabale_ICT"
     school_email=escape(str(school_row["email"] or "")) if school_row else ""
@@ -15331,7 +15343,7 @@ function printReportCard(){
         "<button type='button' class='btn' style='margin-top:8px;background:#176B3A' onclick='printReportCard()'>🖨️ Print MarkSheet / Report Preview</button> "
         + f"<a class='btn' style='display:inline-block;margin-top:8px;text-decoration:none' href='/app/report-cards/pdf?exam_ids={report_pdf_query}&student_id={stid}'>⬇️ Download PDF</a>"
     ) if st and eid else "")
-    report_html=f"""<div class='card section' id='report' style='background:white'>{doc_brand}<h2>{escape(str(st['name']))}</h2><div class='student student-identity'><span><b>Student Name:</b> <span class='student-name-value'>{escape(str(st['name'] or ''))}</span></span><span><b>Adm No:</b> {escape(str(st['admission_no'] or ''))}</span><span><b>Class:</b> {escape(str(st['class_name'] or ''))}</span><span><b>Stream:</b> {escape(str(st['stream'] or ''))}</span></div><div class='student student-term'><span><b>Year:</b> {escape(', '.join(dict.fromkeys(str(e['year'] or '').strip() for e in exams if str(e['year'] or '').strip())))}</span><span><b>Term:</b> {escape(', '.join(dict.fromkeys(str(e['term'] or '').strip() for e in exams if str(e['term'] or '').strip())))}</span><span><b>Assessment:</b> <span class='assessment-name'>{escape(', '.join(str(e['name'] or '') for e in exams if e['name']))}</span></span></div>{final_banner}<table style='margin-top:14px'><thead><tr><th>Subject</th><th>Marks</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr></thead><tbody>{report_subject_rows}</tbody></table><div class='grid'><div class='card'><div class='label'>Subjects</div><div class='kpi'>{len(rows)}</div></div><div class='card'><div class='label'><b>Total marks</b></div><div class='kpi'>{total:.1f}</div></div><div class='card'><div class='label'>Average</div><div class='kpi'>{avg:.1f}%</div></div><div class='card'><div class='label'><b>Total points</b></div><div class='kpi'>{result['points']:.1f}</div></div><div class='card'><div class='label'><b>Overall grade</b></div><div class='kpi'>{escape(str(result["overall_grade"]))}</div></div><div class='card'><div class='label'>Position</div><div class='kpi'>{position} / {class_total_students}</div></div></div><div class='report-summary-extra'><div><b>Class Mean</b><strong>{class_mean:.1f}%</strong></div><div><b>Difference</b><strong>{(avg-class_mean):+.1f}%</strong></div><div><b>Subjects Recorded</b><strong>{len(result['details'])}</strong></div><div><b>Result Status</b><strong>{'Final' if report_final else 'Draft'}</strong></div></div>{performance_graph}<div class='report-attendance'><b>Attendance</b><span>Days Recorded: {attendance_summary['open']}</span><span>Present: {attendance_summary['present']}</span><span>Absent: {attendance_summary['absent']}</span></div><div class='report-comment-form'><form method='post' action='/app/report-cards/comment'><input type='hidden' name='exam_id' value='{eid}'><input type='hidden' name='student_id' value='{stid}'><textarea name='comment' class='field' rows='3' placeholder='Teacher / principal comment'>{escape(str(comment or ''))}</textarea><button class='btn' style='margin-top:8px'>Save Comment</button></form></div><div style='margin-top:14px'><b>Class Teacher's Comment</b><div class='actual-comment' style='border:1px solid #cbd5e1;border-radius:8px;padding:10px;min-height:55px;font-style:italic'>{escape(str((grade_comment_rule['class_teacher_comment'] if grade_comment_rule else "") or class_teacher_comment or ""))}</div></div><div style='margin-top:14px'><b>Principal's Comment</b><div class='actual-comment' style='border:1px solid #cbd5e1;border-radius:8px;padding:10px;min-height:55px;font-style:italic'>{escape(str((grade_comment_rule['principal_comment'] if grade_comment_rule else "") or ""))}</div></div><div class='grid report-signatories' style='margin-top:18px'><div class='report-signatory' style='text-align:center'><b>Class Teacher:</b> <span class='signatory-name'>{escape(str(class_teacher_name or 'Not Assigned'))}</span><div style='margin-top:18px;border-bottom:1px solid #172033;width:68%;margin-left:auto;margin-right:auto'></div><small>Signature</small></div><div class='report-signatory' style='text-align:center'><b>Principal:</b> <span class='signatory-name'>{escape(str(principal_name or 'Not Assigned'))}</span><div style='margin-top:18px;border-bottom:1px solid #172033;width:68%;margin-left:auto;margin-right:auto'></div><small>Signature</small></div></div><div class='report-dates' style='display:flex;justify-content:center;align-items:center;width:100%;text-align:center'><b>The School Officially Closes on <u>{escape(_format_report_card_date(closing_date))}</u> and Officially Opens on <u>{escape(_format_report_card_date(opening_date))}</u>.</b></div>{grade_key_html}<div style='margin-top:14px'><b>Additional Report Comment</b><div style='border:1px solid #cbd5e1;border-radius:8px;padding:10px;min-height:45px'>{escape(str(comment or ''))}</div></div><div class='print-footer'><i>Mabale_ICT Software</i> · {datetime.now(ZoneInfo('Africa/Nairobi')).strftime('%d/%m/%Y')}</div>{print_btn}{print_script}</div>""" if st else "<div class='card section'>Select a student and examination.</div>"
+    report_html=f"""<div class='card section' id='report' style='background:white'>{doc_brand}<h2>{escape(str(st['name']))}</h2><div class='student student-identity'><span><b>Student Name:</b> <span class='student-name-value'>{escape(str(st['name'] or ''))}</span></span><span><b>Adm No:</b> {escape(str(st['admission_no'] or ''))}</span><span><b>Class:</b> {escape(str(st['class_name'] or ''))}</span><span><b>Stream:</b> {escape(str(st['stream'] or ''))}</span></div><div class='student student-term'><span><b>Year:</b> {escape(', '.join(dict.fromkeys(str(e['year'] or '').strip() for e in selected_exam_records if str(e['year'] or '').strip())))}</span><span><b>Term:</b> {escape(', '.join(dict.fromkeys(str(e['term'] or '').strip() for e in selected_exam_records if str(e['term'] or '').strip())))}</span><span><b>Assessment:</b> <span class='assessment-name'>{escape(assessment_label)}</span></span></div>{final_banner}<table style='margin-top:14px'><thead>{report_table_head}</thead><tbody>{report_subject_rows}</tbody></table><div class='grid'><div class='card'><div class='label'>Subjects</div><div class='kpi'>{len(rows)}</div></div><div class='card'><div class='label'><b>Total marks</b></div><div class='kpi'>{total:.1f}</div></div><div class='card'><div class='label'>Average</div><div class='kpi'>{avg:.1f}%</div></div><div class='card'><div class='label'><b>Total points</b></div><div class='kpi'>{result['points']:.1f}</div></div><div class='card'><div class='label'><b>Overall grade</b></div><div class='kpi'>{escape(str(result["overall_grade"]))}</div></div><div class='card'><div class='label'>Position</div><div class='kpi'>{position} / {class_total_students}</div></div></div><div class='report-summary-extra'><div><b>Class Mean</b><strong>{class_mean:.1f}%</strong></div><div><b>Difference</b><strong>{(avg-class_mean):+.1f}%</strong></div><div><b>Subjects Recorded</b><strong>{len(result['details'])}</strong></div><div><b>Result Status</b><strong>{'Final' if report_final else 'Draft'}</strong></div></div>{performance_graph}<div class='report-attendance'><b>Attendance</b><span>Days Recorded: {attendance_summary['open']}</span><span>Present: {attendance_summary['present']}</span><span>Absent: {attendance_summary['absent']}</span></div><div class='report-comment-form'><form method='post' action='/app/report-cards/comment'><input type='hidden' name='exam_id' value='{eid}'><input type='hidden' name='student_id' value='{stid}'><textarea name='comment' class='field' rows='3' placeholder='Teacher / principal comment'>{escape(str(comment or ''))}</textarea><button class='btn' style='margin-top:8px'>Save Comment</button></form></div><div style='margin-top:14px'><b>Class Teacher's Comment</b><div class='actual-comment' style='border:1px solid #cbd5e1;border-radius:8px;padding:10px;min-height:55px;font-style:italic'>{escape(str((grade_comment_rule['class_teacher_comment'] if grade_comment_rule else "") or class_teacher_comment or ""))}</div></div><div style='margin-top:14px'><b>Principal's Comment</b><div class='actual-comment' style='border:1px solid #cbd5e1;border-radius:8px;padding:10px;min-height:55px;font-style:italic'>{escape(str((grade_comment_rule['principal_comment'] if grade_comment_rule else "") or ""))}</div></div><div class='grid report-signatories' style='margin-top:18px'><div class='report-signatory' style='text-align:center'><b>Class Teacher:</b> <span class='signatory-name'>{escape(str(class_teacher_name or 'Not Assigned'))}</span><div style='margin-top:18px;border-bottom:1px solid #172033;width:68%;margin-left:auto;margin-right:auto'></div><small>Signature</small></div><div class='report-signatory' style='text-align:center'><b>Principal:</b> <span class='signatory-name'>{escape(str(principal_name or 'Not Assigned'))}</span><div style='margin-top:18px;border-bottom:1px solid #172033;width:68%;margin-left:auto;margin-right:auto'></div><small>Signature</small></div></div><div class='report-dates' style='display:flex;justify-content:center;align-items:center;width:100%;text-align:center'><b>The School Officially Closes on <u>{escape(_format_report_card_date(closing_date))}</u> and Officially Opens on <u>{escape(_format_report_card_date(opening_date))}</u>.</b></div>{grade_key_html}<div style='margin-top:14px'><b>Additional Report Comment</b><div style='border:1px solid #cbd5e1;border-radius:8px;padding:10px;min-height:45px'>{escape(str(comment or ''))}</div></div><div class='print-footer'><i>Mabale_ICT Software</i> · {datetime.now(ZoneInfo('Africa/Nairobi')).strftime('%d/%m/%Y')}</div>{print_btn}{print_script}</div>""" if st else "<div class='card section'>Select a student and examination.</div>"
     subject_editor="".join(f"""<div class='card' style='margin-top:10px'><div style='font-weight:800;margin-bottom:7px'>{escape(str(r['name']))}</div><form method='post' action='/app/report-cards/subject-comment'><input type='hidden' name='student_id' value='{stid}'><input type='hidden' name='exam_id' value='{eid}'><input type='hidden' name='subject_id' value='{r['subject_id']}'><textarea name='comment' class='field' rows='2' placeholder='Performance comment for this subject'>{escape(str(subject_comments.get(int(r['subject_id']),'')))}</textarea><button class='btn' style='margin-top:7px'>Save Subject Comment</button></form></div>""" for r in rows) if st and eid else ""
     teacher_editor=f"""<div class='card section no-print'><h2>Class Teacher's Comment</h2><form method='post' action='/app/report-cards/class-teacher-comment'><input type='hidden' name='student_id' value='{stid}'><input type='hidden' name='exam_id' value='{eid}'><textarea name='comment' class='field' rows='4' placeholder='Enter the class teacher's comment'>{escape(str(class_teacher_comment or ''))}</textarea><button class='btn' style='margin-top:8px'>Save Class Teacher Comment</button></form></div>""" if st and eid else ""
     overall_rows=cur.execute("SELECT id,grade,min_total,max_total,class_teacher_comment,principal_comment FROM overall_grading_rules WHERE school_id=? ORDER BY CASE WHEN upper(trim(grade))='X' THEN 1 ELSE 0 END,min_total DESC,id DESC",(sid,)).fetchall()
