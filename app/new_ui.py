@@ -14765,13 +14765,23 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         @media(max-width:760px){{
           .report-preview-dialog .report-card{{width:100%%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}}
         }}
-</style></head><body><main class='reports-workspace'>
+/* Keep the modal clone in the same list selector scope as print sheets. */
+        .report-preview-dialog #reportPreviewContent.reports-list{{
+          display:block!important;width:100%%!important;max-width:none!important;
+          min-width:0!important;margin:0!important;padding:0!important;
+          grid-template-columns:none!important;gap:0!important;justify-items:stretch!important;
+        }}
+        .report-preview-dialog #reportPreviewContent.reports-list>.report-card{{
+          transform:scaleY(var(--mabale-report-fit,1))!important;
+          transform-origin:top center!important;overflow:visible!important;
+        }}
+        </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
         <section class='reports-control'><div class='reports-search'><span>⌕</span><input id='reportSearch' type='search' placeholder='Search learner name or admission number...'></div><label class='reports-select-all'><input type='checkbox' id='selectAllReports'> Select all learners</label><div class='reports-actions'><button type='button' class='reports-secondary' id='printSelectedReports'>Print selected</button><a class='reports-download' href='%s'>Download all PDF</a><button class='reports-primary' onclick='window.print()'>Print all reports</button></div></section>
         <div class='reports-count' id='reportsCount'>Showing %d of %d learner reports</div>
         <section class='reports-list' id='reportsList'>%s</section>
-        <div class='report-preview-modal' id='reportPreviewModal' aria-hidden='true'><div class='report-preview-dialog' role='dialog' aria-modal='true' aria-label='Learner report preview'><div class='report-preview-head'><div><b>Report preview</b><span>Individual learner report card</span></div><div class='report-preview-head-actions'><button type='button' id='printPreviewReport'>Print this report</button><button type='button' id='closeReportPreview' aria-label='Close preview'>×</button></div></div><div id='reportPreviewContent'></div></div></div>
+        <div class='report-preview-modal' id='reportPreviewModal' aria-hidden='true'><div class='report-preview-dialog' role='dialog' aria-modal='true' aria-label='Learner report preview'><div class='report-preview-head'><div><b>Report preview</b><span>Individual learner report card</span></div><div class='report-preview-head-actions'><button type='button' id='printPreviewReport'>Print this report</button><button type='button' id='closeReportPreview' aria-label='Close preview'>×</button></div></div><div id='reportPreviewContent' class='reports-list'></div></div></div>
         </main>
         <script>
         (function(){{
@@ -14786,7 +14796,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   search.addEventListener('input',function(){{var q=this.value.trim().toLowerCase();cards().forEach(function(card){{card.hidden=!!q&&!card.textContent.toLowerCase().includes(q);}});updateCount();updateSelectAll();}});
   all.addEventListener('change',function(){{cards().filter(function(card){{return !card.hidden;}}).forEach(function(card){{var box=card.querySelector('.report-select');if(box)box.checked=all.checked;}});all.indeterminate=false;updateSelectAll();}});
   list.addEventListener('change',function(event){{if(event.target&&event.target.matches('.report-select'))updateSelectAll();}});
-  list.addEventListener('click',function(event){{var button=event.target.closest('.report-preview-one');if(!button)return;event.preventDefault();var card=button.closest('.report-card');if(!card)return;previewContent.innerHTML='';var clone=card.cloneNode(true);clone.querySelectorAll('.report-card-tools').forEach(function(tool){{tool.remove();}});previewContent.appendChild(clone);modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');document.body.classList.add('report-preview-open');}});
+  list.addEventListener('click',function(event){{var button=event.target.closest('.report-preview-one');if(!button)return;event.preventDefault();var card=button.closest('.report-card');if(!card)return;previewContent.innerHTML='';var clone=card.cloneNode(true);clone.querySelectorAll('.report-card-tools').forEach(function(tool){{tool.remove();}});previewContent.appendChild(clone);modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');document.body.classList.add('report-preview-open');fitReportCards(clone);}});
   document.getElementById('closeReportPreview').addEventListener('click',closePreview);
   document.getElementById('printPreviewReport').addEventListener('click',function(){{var card=previewContent.querySelector('.report-card');if(card)openPrintWindow('Learner Report Card',[card]);}});
   modal.addEventListener('click',function(event){{if(event.target===modal)closePreview();}});
