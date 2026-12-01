@@ -1588,7 +1588,7 @@ document.addEventListener('submit',function(event){{
       var url=new URL(link.href,location.href);
       if(url.origin!==location.origin||!/^https?:$/.test(url.protocol))return false;
       // Staff edit links are handled by their own modal click handler, not AJAX page navigation.
-      if(/^\/app\/staff\/edit\/\d+\/?$/.test(url.pathname))return false;
+      if(/^\\/app\\/staff\\/edit\\/\\d+\\/?$/.test(url.pathname))return false;
       if(/\\/(logout|login)(\\/|$)/i.test(url.pathname))return false;
       // Page-local User Management scripts are now safe to rerun during AJAX navigation.
       if(/\\.(pdf|csv|xlsx?|zip)(?:$)/i.test(url.pathname))return false;
