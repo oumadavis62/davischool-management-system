@@ -13761,6 +13761,62 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
          @media print{.report-card{border-radius:0!important;border-top:5px solid #176b3a!important}.report-card>h1,.student-identity,.student-term,.summary>div,.comments,.report-dates{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 
 
+         /* A4 portrait: compact every learner report into one physical sheet. */
+         @page{{size:A4 portrait;margin:6mm}}
+         @media print{{
+           html,body{{width:100%!important;margin:0!important;padding:0!important;background:#fff!important}}
+           .reports-workspace{{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}}
+           .reports-list{{display:block!important;width:100%!important;margin:0!important;padding:0!important}}
+           .report-card{{
+             width:198mm!important;max-width:198mm!important;height:285mm!important;min-height:0!important;max-height:285mm!important;
+             margin:0 auto!important;padding:5mm 6mm 4mm!important;gap:0!important;overflow:hidden!important;
+             display:flex!important;flex-direction:column!important;box-sizing:border-box!important;
+             border:1px solid #d5e2d8!important;border-top:3px solid #176b3a!important;border-radius:0!important;
+             box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;
+             break-after:page!important;page-break-after:always!important;
+           }}
+           .report-card:last-child{{break-after:auto!important;page-break-after:auto!important}}
+           .report-card .doc-header{{grid-template-columns:58px minmax(0,1fr) 58px!important;gap:7px!important;padding:4px 2px 6px!important;margin:0 0 5px!important}}
+           .report-card .doc-logo{{width:58px!important;height:48px!important}}
+           .report-card .doc-logo img{{max-width:54px!important;max-height:44px!important}}
+           .report-card .doc-school{{font-size:14px!important;line-height:1.1!important}}
+           .report-card .doc-contact{{font-size:7px!important;line-height:1.2!important;margin-top:2px!important}}
+           .report-card .doc-student-photo{{width:48px!important;height:52px!important;font-size:23px!important}}
+           .report-card>h1{{font-size:13px!important;line-height:1.1!important;margin:4px 0 5px!important;padding:5px!important}}
+           .report-card .student-identity{{padding:5px 7px!important;gap:4px!important;font-size:8px!important}}
+           .report-card .student-identity>span,.report-card .student-identity>span>b{{font-size:7px!important;gap:2px!important}}
+           .report-card .student-identity .student-name-value{{font-size:10px!important}}
+           .report-card .student-term{{margin:4px 0 6px!important;padding:4px 7px!important;gap:6px!important;font-size:8px!important}}
+           .report-card .student-term>span,.report-card .assessment-name{{font-size:8px!important}}
+           .report-card table{{flex:0 0 auto!important;width:100%!important}}
+           .report-card table th{{font-size:7px!important;padding:4px 3px!important}}
+           .report-card table td{{font-size:7px!important;line-height:1.15!important;padding:3px!important}}
+           .report-card table th:nth-child(5),.report-card table td:nth-child(5){{font-size:6.5px!important;line-height:1.1!important}}
+           .report-card .summary{{gap:4px!important;margin-top:6px!important}}
+           .report-card .summary>div{{padding:4px 3px!important;font-size:7px!important}}
+           .report-card .summary>div b{{font-size:11px!important;margin-top:2px!important}}
+           .report-card .report-graph{{height:105px!important;margin-top:6px!important;padding:6px 6px 4px 25px!important}}
+           .report-card .report-graph-title{{font-size:8px!important;margin-bottom:3px!important}}
+           .report-card .report-graph-bars,.report-card .report-graph-item{{height:65px!important}}
+           .report-card .report-graph-track{{height:55px!important}}
+           .report-card .report-graph-axis{{top:24px!important;bottom:18px!important;font-size:6px!important}}
+           .report-card .report-graph-label{{font-size:5.5px!important;margin-top:2px!important}}
+           .report-card .report-trend{{height:100px!important;margin-top:5px!important;padding:5px 5px 3px 25px!important}}
+           .report-card .trend-chart,.report-card .trend-chart svg{{height:82px!important}}
+           .report-card .trend-y{{font-size:6px!important;top:4px!important;bottom:15px!important}}
+           .report-card .comments{{margin-top:6px!important;padding:5px 6px!important}}
+           .report-card .comments b{{font-size:7px!important}}
+           .report-card .comments p{{font-size:7px!important;line-height:1.15!important;min-height:0!important;padding:4px 5px!important;margin:3px 0 5px!important}}
+           .report-card .sign{{margin-top:9px!important;gap:16px!important}}
+           .report-card .report-signatory,.report-card .report-signatory b,.report-card .report-signatory .signatory-name{{font-size:7px!important}}
+           .report-card .sign hr{{margin-top:9px!important}}
+           .report-card .report-dates{{margin-top:6px!important;padding:4px!important;font-size:7px!important}}
+           .report-card .print-footer{{margin-top:auto!important;padding-top:4px!important;font-size:6.5px!important}}
+           .report-card-tools,.report-preview-modal{{display:none!important}}
+           .reports-hero,.reports-summary,.reports-control,.reports-count{{display:none!important}}
+           *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
+         }}
+ 
          /* Screen controls stay on the Full Class Preview page; print only learner report cards. */
          @media print {
            html,body { background:#fff!important; }
