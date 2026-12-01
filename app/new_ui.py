@@ -22352,132 +22352,6 @@ def admission_letter_print(request: Request, application_id: int):
         <div class='letter-signoff'><div><p>Yours faithfully,</p><div class='signature-space'></div><strong>School Administration</strong></div></div>
         <footer class='letter-footer'><em>Mabale_ICT Software</em></footer>
       </article>
-      <article class='letter-paper fees-receipt-paper'>
-        <header class='letter-header'>
-          <div class='letter-brand'><div class='letter-logo-left'>{logo_html}</div><div class='letter-school-name'><h1>{escape(school_name)}</h1><p>{escape(school_contacts)}</p></div><div class='letter-logo-right'>{logo_html}</div></div>
-          <div class='letter-rule'></div>
-          <div class='letter-meta'><span>OFFICIAL SCHOOL FINANCIAL RECORD</span><span>ORIGINAL COPY</span></div>
-        </header>
-        <div class='receipt-title-row'>
-          <div><h2>PAYMENT RECEIPT</h2><p>School fees payment acknowledgement</p></div>
-          <div class='receipt-number-box'><span>RECEIPT NO.</span><strong class='manual-entry'>&nbsp;</strong></div>
-        </div>
-        <section class='receipt-meta-grid'>
-          <div><span>DATE RECEIVED</span><strong class='manual-entry'>&nbsp;</strong></div>
-          <div><span>ACADEMIC YEAR</span><strong class='manual-entry'>&nbsp;</strong></div>
-          <div><span>TERM</span><strong class='manual-entry'>&nbsp;</strong></div>
-        </section>
-        <section class='receipt-section'>
-          <h3>RECEIVED FROM</h3>
-          <div class='receipt-student-grid'>
-<div><span>STUDENT NAME</span><strong>{escape(learner_name or ' ')}</strong></div>
-            <div><span>ADMISSION NUMBER</span><strong>{escape(admission_no or ' ')}</strong></div>
-            <div><span>CLASS / STREAM</span><strong>{escape(class_name or ' ')}{(' - ' + escape(class_stream)) if class_stream else ''}</strong></div>
-          </div>
-        </section>
-        <section class='receipt-amount-panel'>
-          <div><span>AMOUNT RECEIVED</span><strong>KSh&nbsp; __________________</strong></div>
-          <div><span>AMOUNT IN WORDS</span><strong>&nbsp;</strong></div>
-        </section>
-        <section class='receipt-section'>
-          <h3>PAYMENT DETAILS</h3>
-          <div class='receipt-payment-grid'>
-            <div><span>PAYMENT METHOD</span><strong>&nbsp;</strong></div>
-            <div><span>TRANSACTION / REFERENCE NUMBER</span><strong>&nbsp;</strong></div>
-            <div><span>BANK / MPESA / CASH DETAILS</span><strong>&nbsp;</strong></div>
-            
-          </div>
-        </section>
-        <section class='receipt-section'>
-          <h3>1. PAYMENT ALLOCATION</h3>
-          <table class='receipt-allocation-table'>
-            <thead><tr><th colspan='2'>ALLOCATION</th><th>TERM</th><th>AMOUNT (KSh)</th></tr></thead>
-            <tbody>
-              <tr><td colspan='2'>Current Tuition Fees</td><td></td><td></td></tr>
-              <tr><td colspan='2'>Arrears (specify year)</td><td></td><td></td></tr>
-              <tr><td colspan='2'>Other charges (specify)</td><td></td><td></td></tr>
-              <tr class='receipt-total-row'><td style='border:0!important'></td><td colspan='2' style='text-align:center'>TOTAL RECEIVED</td><td></td></tr>
-            </tbody>
-          </table>
-        </section>
-        <section class='fees-table-section fees-arrears-section'>
-          <h3>2. REMAINING ARREARS</h3>
-          <table class='fees-table fees-term-table'>
-            <thead><tr><th>ACADEMIC YEAR</th><th>DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
-            <tbody>
-              <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr class='fees-term-total-row'><td style='border:0!important'></td><td style='border:0!important'></td><td colspan='3' style='text-align:center'>TOTAL ARREARS</td><td></td></tr>
-            </tbody>
-          </table>
-        </section>
-        <section class='receipt-section'>
-          <h3>3. BALANCE SUMMARY &amp; ARREARS</h3>
-        </section>
-        <section class='receipt-balance-grid'>
-          <div><span>PREVIOUS BALANCE</span><strong>&nbsp;</strong></div>
-          <div><span>CURRENT BALANCE</span><strong>&nbsp;</strong></div>
-        </section>
-        <p class='receipt-note'>This receipt confirms only the amount stated above as received by the school. Please keep it safely for future reference and quote the receipt number when making enquiries.</p>
-        <div class='receipt-signatures'>
-          <div><i></i><span>Cashier / Authorised Officer</span></div>
-          <div><i></i><span>Official School Stamp</span></div>
-        </div>
-        <footer class='letter-footer'><em>Thank you for your payment · Mabale_ICT Software</em></footer>
-      </article>
-      <article class='letter-paper fees-statement-paper'>
-        <header class='letter-header'>
-          <div class='letter-brand'><div class='letter-logo-left'>{logo_html}</div><div class='letter-school-name'><h1>{escape(school_name)}</h1><p>{escape(school_contacts)}</p></div><div class='letter-logo-right'>{logo_html}</div></div>
-          <div class='letter-rule'></div>
-          <div class='letter-meta'><span>OFFICIAL SCHOOL FINANCIAL RECORD</span><span>FEES STATEMENT</span></div>
-        </header>
-        <h2>FEES STATEMENT</h2>
-        <section class='fees-student-details'>
-          <div><span>ACADEMIC YEAR</span><strong class='manual-entry'>&nbsp;</strong></div>
-          <div><span>TERM</span><strong class='manual-entry'>&nbsp;</strong></div>
-          <div><span>STATEMENT DATE</span><strong class='manual-entry'>&nbsp;</strong></div>
-        </section>
-        <section class='fees-table-section'>
-          <h3>1. CURRENT SCHOOL FEES</h3>
-          <table class='fees-table fees-term-table'>
-            <thead><tr><th>FEE DESCRIPTION</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
-            <tbody>
-              <tr><td>Tuition fees</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Learning materials</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Activity / Development</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Boarding / Meals</td><td></td><td></td><td></td><td></td></tr>
-              <tr><td>Other school fee (specify)</td><td></td><td></td><td></td><td></td></tr>
-              <tr class='fees-term-total-row'><td>TOTAL CURRENT FEES</td><td></td><td></td><td></td><td></td></tr>
-            </tbody>
-          </table>
-        </section>
-        <section class='fees-table-section fees-other-section'>
-          <h3>3. OTHER CHARGES</h3>
-          <table class='fees-table fees-term-table'>
-            <thead><tr><th>CHARGE / REASON</th><th>TERM 1</th><th>TERM 2</th><th>TERM 3</th><th>ANNUAL TOTAL</th></tr></thead>
-            <tbody>
-              <tr><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr><td></td><td></td><td></td><td></td><td></td></tr>
-              <tr class='fees-term-total-row'><td>TOTAL OTHER CHARGES</td><td></td><td></td><td></td><td></td></tr>
-            </tbody>
-          </table>
-        </section>
-        <section class='fees-total-summary'>
-          <h3>TOTAL FEES SUMMARY</h3>
-          <div class='fees-total-summary-grid'>
-            <div class='fees-total-summary-final'><strong>KSh&nbsp; __________________</strong></div>
-          </div>
-        </section>
-
-        <p class='fees-note'>This statement records assessed charges and their allocation by term. Payments received are documented separately on an official payment receipt.</p>
-        <div class='fees-authorisation'>
-          <div><span>Prepared by / Accounts Office</span><i></i></div>
-          <div><span>Parent / Guardian acknowledgement</span><i></i></div>
-        </div>
-        <footer class='letter-footer'><em>Mabale_ICT Software</em></footer>
-      </article>
     </div>
     <style>
       .letter-page{{max-width:100%;padding:0 10px 24px;box-sizing:border-box}}
@@ -22532,8 +22406,6 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-signoff span{{font-size:8pt;color:#687c6d;margin-top:1mm}}
 
       .letter-footer{{border-top:1px solid #cbdccc;margin-top:7mm;padding-top:3mm;text-align:center;color:#718276;font-size:7.5pt}}
-      .fees-statement-paper{{break-before:page;page-break-before:always}}
-       .fees-receipt-paper{{break-before:page;page-break-before:always}}
        .receipt-title-row{{display:flex;align-items:center;justify-content:space-between;gap:8mm;margin:8mm 0 6mm}}
        .receipt-title-row h2{{text-align:left;text-decoration:none;margin:0;color:#176b3a;font-size:17pt;letter-spacing:.5px}}
        .receipt-title-row>div:first-child{{flex:1;text-align:center}}
@@ -23027,6 +22899,8 @@ def _finance_interaction_enhancements():
       .fx-workspace .fx-modal-body .fx-form button{grid-column:1/-1;min-height:42px}
       .fx-workspace .fx-card>h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
       .fx-workspace .fx-card>h2+ p{line-height:1.5}
+      .fx-workspace .fx-doc-link{display:inline-block;padding:6px 9px;border-radius:7px;background:#e7f2e9;color:#176b3d;text-decoration:none;font-size:11px;font-weight:800}
+      .fx-workspace .fx-doc-link:hover{background:#176b3d;color:#fff}
       @media(max-width:560px){.fx-workspace .fx-modal-backdrop{padding:8px;align-items:flex-end}.fx-workspace .fx-modal{max-height:94vh;border-radius:16px 16px 10px 10px}.fx-workspace .fx-modal-body{padding:12px}.fx-workspace .fx-filterbar>*{flex:1 1 100%}.fx-workspace .fx-filter-count{margin-left:0}}
     </style>
     <script>
@@ -23170,21 +23044,22 @@ def finance_workspace_section(request: Request, section: str):
         content = ""
         if section == "billing":
             charges = cur.execute("""SELECT f.id,f.amount,f.paid,f.status,f.description,f.due_date,
-                s.name student_name,s.admission_no FROM fees f JOIN students s ON s.id=f.student_id
+                s.id student_id,s.name student_name,s.admission_no FROM fees f JOIN students s ON s.id=f.student_id
                 AND s.school_id=f.school_id WHERE f.school_id=? ORDER BY f.id DESC LIMIT 250""",(sid,)).fetchall()
             students = cur.execute("SELECT id,name,admission_no FROM students WHERE school_id=? AND lower(COALESCE(status,'active')) NOT IN ('inactive','transferred','graduated') ORDER BY name",(sid,)).fetchall()
             opts = "".join("<option value='%s'>%s (%s)</option>"%(int(x["id"]),_finance_cell(x["name"]),_finance_cell(x["admission_no"])) for x in students)
             rows = "".join("<tr><td>%s</td><td>%s</td><td>KES %.2f</td><td>KES %.2f</td><td>KES %.2f</td><td>%s</td><td>%s</td></tr>"%(
                 _finance_cell(x["student_name"]),_finance_cell(x["admission_no"]),float(x["amount"] or 0),
                 float(x["paid"] or 0),max(0,float(x["amount"] or 0)-float(x["paid"] or 0)),
-                _finance_cell(x["status"] or "Pending"),_finance_cell(x["due_date"] or "")) for x in charges)
+                _finance_cell(x["status"] or "Pending"),_finance_cell(x["due_date"] or ""),
+                "<a class='fx-doc-link' href='/app/finance/billing/statement/%s'>View statement</a>"%int(x["student_id"])) for x in charges)
             content = """<div class='fx-card'><h2>Create learner charge</h2><p>Charges are attached to the learner record and appear in their running fee balance.</p>
             <form method='post' action='/app/finance/billing/charge' class='fx-form'>
             <select name='student_id' required><option value=''>Select learner</option>%s</select>
             <input name='description' required placeholder='Charge description / fee item'>
             <input name='amount' type='number' min='0.01' step='0.01' required placeholder='Amount (KES)'>
             <input name='due_date' type='date'><button type='submit'>Create charge</button></form></div>
-            <div class='fx-card'><h2>Fee accounts</h2>%s</div>""" % (opts,_finance_table(["Learner","Admission No.","Billed","Paid","Balance","Status","Due date"],rows,"No fee charges recorded."))
+            <div class='fx-card'><h2>Fee accounts</h2><p>Open a learner's consolidated statement from any of their fee entries.</p>%s</div>""" % (opts,_finance_table(["Learner","Admission No.","Billed","Paid","Balance","Status","Due date","Statement"],rows,"No fee charges recorded."))
         elif section == "collections":
             payments = cur.execute("""SELECT p.id,p.amount,p.reference,p.method,p.date,p.received_by,s.name learner
                 FROM fee_payments p LEFT JOIN students s ON s.id=p.student_id AND s.school_id=p.school_id
@@ -23193,14 +23068,15 @@ def finance_workspace_section(request: Request, section: str):
             opts = "".join("<option value='%s'>%s (%s)</option>"%(int(x["id"]),_finance_cell(x["name"]),_finance_cell(x["admission_no"])) for x in students)
             rows = "".join("<tr><td>RCP-%s</td><td>%s</td><td>KES %.2f</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"%(
                 int(x["id"]),_finance_cell(x["learner"]),float(x["amount"] or 0),_finance_cell(x["method"]),
-                _finance_cell(x["reference"]),_finance_cell(x["date"]),_finance_cell(x["received_by"])) for x in payments)
+                _finance_cell(x["reference"]),_finance_cell(x["date"]),_finance_cell(x["received_by"]),
+                "<a class='fx-doc-link' href='/app/finance/collections/receipt/%s'>View receipt</a>"%int(x["id"])) for x in payments)
             content = """<div class='fx-card'><h2>Receive payment</h2><p>Payments are allocated against the learner's oldest outstanding charges. Overpayments are rejected.</p>
             <form method='post' action='/app/finance/collections/receive' class='fx-form'>
             <select name='student_id' required><option value=''>Select learner</option>%s</select>
             <input name='amount' type='number' min='0.01' step='0.01' required placeholder='Amount (KES)'>
             <select name='method'><option>Cash</option><option>Bank</option><option>Mobile Money</option><option>Cheque</option><option>Card</option><option>Other</option></select>
             <input name='reference' placeholder='M-Pesa / bank / receipt reference'><button type='submit'>Record & issue receipt</button></form></div>
-            <div class='fx-card'><h2>Receipt register</h2>%s</div>"""%(opts,_finance_table(["Receipt No.","Learner","Amount","Method","Reference","Date","Received by"],rows,"No payments recorded."))
+            <div class='fx-card'><h2>Receipt register</h2><p>Open or reprint the official receipt for any recorded payment.</p>%s</div>"""%(opts,_finance_table(["Receipt No.","Learner","Amount","Method","Reference","Date","Received by","Receipt"],rows,"No payments recorded."))
         elif section == "payables":
             suppliers = cur.execute("SELECT * FROM ds_fin_suppliers WHERE school_id=? ORDER BY name",(sid,)).fetchall()
             bills = cur.execute("""SELECT b.*,s.name supplier_name FROM ds_fin_bills b
@@ -23362,6 +23238,146 @@ def finance_workspace_section(request: Request, section: str):
                      .replace(_percent, "%%").replace(_slot, "%s"))
     body = body_template % (escape(title), _finance_tabs(section), content)
     return _school_page(request,title,body)
+
+
+
+@router.get("/app/finance/billing/statement/{student_id}", response_class=HTMLResponse)
+def finance_fee_statement_print(request: Request, student_id: int):
+    sid = _finance_access(request)
+    if not sid:
+        return RedirectResponse("/", 303)
+    con = _db()
+    try:
+        cur = con.cursor()
+        _finance_prepare(cur, sid)
+        student = cur.execute(
+            """SELECT s.id,s.name,s.admission_no,s.class_id,c.name class_name,c.stream
+               FROM students s LEFT JOIN classes c ON c.id=s.class_id AND c.school_id=s.school_id
+               WHERE s.id=? AND s.school_id=?""", (student_id, sid)
+        ).fetchone()
+        if not student:
+            return HTMLResponse("Learner not found in this school.", 404)
+        charges = cur.execute(
+            """SELECT description,due_date,amount,paid,status FROM fees
+               WHERE school_id=? AND student_id=? ORDER BY due_date,id""", (sid, student_id)
+        ).fetchall()
+        school = cur.execute("SELECT name,phone,email,postal_address,postal_code,logo_data FROM schools WHERE id=?", (sid,)).fetchone()
+    finally:
+        con.close()
+    total = sum(float(x["amount"] or 0) for x in charges)
+    paid = sum(float(x["paid"] or 0) for x in charges)
+    rows = "".join(
+        "<tr><td>%s</td><td>%s</td><td>KES %.2f</td><td>KES %.2f</td><td>KES %.2f</td><td>%s</td></tr>" % (
+            escape(str(x["description"] or "School fees")),
+            escape(str(x["due_date"] or "")),
+            float(x["amount"] or 0), float(x["paid"] or 0),
+            max(0, float(x["amount"] or 0)-float(x["paid"] or 0)),
+            escape(str(x["status"] or "Pending"))
+        ) for x in charges
+    )
+    logo = str(school["logo_data"] or "").strip() if school else ""
+    if logo and not logo.startswith(("data:", "http://", "https://", "/")):
+        logo = "data:image/png;base64," + logo
+    logo_html = "<img class='doc-logo' src='%s' alt='School logo'>" % escape(logo, quote=True) if logo else ""
+    school_name = str(school["name"] or "Mabale_ICT") if school else "Mabale_ICT"
+    contacts = " · ".join(x for x in (
+        ("Tel: " + str(school["phone"])) if school and school["phone"] else "",
+        ("Email: " + str(school["email"])) if school and school["email"] else "",
+        ("P.O. Box " + str(school["postal_address"]) + (" " + str(school["postal_code"]) if school["postal_code"] else "")) if school and school["postal_address"] else ""
+    ) if x)
+    today = datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%d %B %Y")
+    body = """<div class='finance-document'><div class='doc-tools'><a href='/app/finance/billing'>Back to Fees &amp; Billing</a><button onclick='window.print()' type='button'>Print / Save PDF</button></div>
+      <article class='doc-paper'><header>%s<div><h1>%s</h1><p>%s</p></div></header><h2>FEE STATEMENT</h2>
+      <div class='doc-meta'><div><small>LEARNER</small><b>%s</b></div><div><small>ADMISSION NUMBER</small><b>%s</b></div><div><small>CLASS / STREAM</small><b>%s</b></div><div><small>STATEMENT DATE</small><b>%s</b></div></div>
+      <table><thead><tr><th>Fee description</th><th>Due date</th><th>Charged</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody>%s</tbody></table>
+      <section class='doc-totals'><div><small>Total charged</small><b>KES %.2f</b></div><div><small>Total paid</small><b>KES %.2f</b></div><div><small>Outstanding balance</small><b>KES %.2f</b></div></section>
+      <p class='doc-note'>This statement reflects fee charges and payments currently recorded in the school's finance system.</p><footer>Mabale_ICT Software</footer></article></div>""" % (
+        logo_html, escape(school_name), escape(contacts), escape(str(student["name"] or "")),
+        escape(str(student["admission_no"] or "")),
+        escape(str(student["class_name"] or "") + ((" - " + str(student["stream"])) if student["stream"] else "")),
+        escape(today), rows or "<tr><td colspan='6' class='doc-empty'>No fee charges recorded for this learner.</td></tr>",
+        total, paid, max(0,total-paid)
+    )
+    return _school_page(request, "Fee Statement", _finance_document_styles() + body)
+
+
+@router.get("/app/finance/collections/receipt/{payment_id}", response_class=HTMLResponse)
+def finance_fee_receipt_print(request: Request, payment_id: int):
+    sid = _finance_access(request)
+    if not sid:
+        return RedirectResponse("/", 303)
+    con = _db()
+    try:
+        cur = con.cursor()
+        _finance_prepare(cur, sid)
+        payment = cur.execute(
+            """SELECT p.id,p.student_id,p.amount,p.reference,p.method,p.date,p.received_by,
+                      s.name student_name,s.admission_no,c.name class_name,c.stream
+               FROM fee_payments p
+               JOIN students s ON s.id=p.student_id AND s.school_id=p.school_id
+               LEFT JOIN classes c ON c.id=s.class_id AND c.school_id=s.school_id
+               WHERE p.id=? AND p.school_id=?""", (payment_id, sid)
+        ).fetchone()
+        if not payment:
+            return HTMLResponse("Payment receipt not found.", 404)
+        school = cur.execute("SELECT name,phone,email,postal_address,postal_code,logo_data FROM schools WHERE id=?", (sid,)).fetchone()
+        balance = cur.execute(
+            "SELECT COALESCE(SUM(amount-paid),0) balance FROM fees WHERE school_id=? AND student_id=?",
+            (sid, int(payment["student_id"]))
+        ).fetchone()
+    finally:
+        con.close()
+    logo = str(school["logo_data"] or "").strip() if school else ""
+    if logo and not logo.startswith(("data:", "http://", "https://", "/")):
+        logo = "data:image/png;base64," + logo
+    logo_html = "<img class='doc-logo' src='%s' alt='School logo'>" % escape(logo, quote=True) if logo else ""
+    school_name = str(school["name"] or "Mabale_ICT") if school else "Mabale_ICT"
+    contacts = " · ".join(x for x in (
+        ("Tel: " + str(school["phone"])) if school and school["phone"] else "",
+        ("Email: " + str(school["email"])) if school and school["email"] else ""
+    ) if x)
+    body = """<div class='finance-document'><div class='doc-tools'><a href='/app/finance/collections'>Back to Collections &amp; Receipting</a><button onclick='window.print()' type='button'>Print / Save PDF</button></div>
+      <article class='doc-paper'><header>%s<div><h1>%s</h1><p>%s</p></div></header><h2>OFFICIAL PAYMENT RECEIPT</h2>
+      <div class='doc-receipt-no'><small>RECEIPT NUMBER</small><b>RCP-%s</b></div>
+      <div class='doc-meta'><div><small>RECEIVED FROM</small><b>%s</b></div><div><small>ADMISSION NUMBER</small><b>%s</b></div><div><small>CLASS / STREAM</small><b>%s</b></div><div><small>DATE RECEIVED</small><b>%s</b></div></div>
+      <section class='doc-amount'><small>AMOUNT RECEIVED</small><b>KES %.2f</b></section>
+      <table><tbody><tr><th>Payment method</th><td>%s</td></tr><tr><th>Transaction / reference</th><td>%s</td></tr><tr><th>Received by</th><td>%s</td></tr></tbody></table>
+      <section class='doc-totals'><div><small>Remaining fee balance</small><b>KES %.2f</b></div></section>
+      <p class='doc-note'>This receipt confirms only the payment amount shown above as received by the school. Please retain it for your records.</p><div class='doc-signatures'><span>Cashier / Authorised Officer</span><span>Official School Stamp</span></div><footer>Thank you for your payment · Mabale_ICT Software</footer></article></div>""" % (
+        logo_html, escape(school_name), escape(contacts), int(payment["id"]),
+        escape(str(payment["student_name"] or "")), escape(str(payment["admission_no"] or "")),
+        escape(str(payment["class_name"] or "") + ((" - " + str(payment["stream"])) if payment["stream"] else "")),
+        escape(str(payment["date"] or "")), float(payment["amount"] or 0),
+        escape(str(payment["method"] or "")), escape(str(payment["reference"] or "")),
+        escape(str(payment["received_by"] or "")), float(balance["balance"] or 0)
+    )
+    return _school_page(request, "Fee Receipt", _finance_document_styles() + body)
+
+
+def _finance_document_styles():
+    return """<style>
+      .finance-document{max-width:1100px;margin:0 auto;padding:8px;color:#263d2b}
+      .doc-tools{display:flex;justify-content:space-between;gap:10px;max-width:210mm;margin:0 auto 12px}
+      .doc-tools a,.doc-tools button{border:0;border-radius:8px;padding:10px 14px;background:#e5f1e7;color:#176b3d;text-decoration:none;font-weight:800;cursor:pointer}
+      .doc-tools button{background:#176b3d;color:#fff}
+      .doc-paper{box-sizing:border-box;width:210mm;min-height:180mm;margin:0 auto;padding:15mm;background:#fff;border:1px solid #d7e4d9;box-shadow:0 4px 20px #183d2515}
+      .doc-paper header{display:flex;align-items:center;gap:16px;border-bottom:2px solid #176b3d;padding-bottom:12px;text-align:center}
+      .doc-paper header>div{flex:1}.doc-logo{width:20mm;height:20mm;object-fit:contain}
+      .doc-paper h1{font-size:19pt;color:#176b3d;margin:0}.doc-paper header p{font-size:9pt;color:#66796c;margin:5px 0 0}
+      .doc-paper h2{text-align:center;color:#174b2b;letter-spacing:1px;margin:20px 0}
+      .doc-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0;padding:14px;background:#f4f8f4;border:1px solid #dce8de}
+      .doc-meta div,.doc-totals div{display:grid;gap:4px}.doc-meta small,.doc-totals small,.doc-amount small,.doc-receipt-no small{font-size:8pt;color:#6d7d71;font-weight:800}
+      .doc-meta b{font-size:10pt;overflow-wrap:anywhere}.doc-paper table{width:100%;border-collapse:collapse;font-size:9pt;margin:14px 0}
+      .doc-paper th,.doc-paper td{border:1px solid #dce5dd;padding:9px;text-align:left}.doc-paper th{background:#f0f6f1;color:#315342}
+      .doc-totals{display:flex;justify-content:flex-end;gap:18px;flex-wrap:wrap;margin:18px 0}.doc-totals b{font-size:12pt;color:#176b3d}
+      .doc-note{font-size:9pt;color:#637568;margin-top:22px}.doc-paper footer{text-align:center;border-top:1px solid #dce5dd;padding-top:10px;margin-top:28px;font-size:8pt;color:#718276}
+      .doc-empty{text-align:center;color:#849087}.doc-receipt-no{text-align:right;display:grid;gap:4px;color:#176b3d}
+      .doc-receipt-no b{font-size:16pt}.doc-amount{background:#edf6ef;border:1px solid #cfe2d2;padding:18px;text-align:center;display:grid;gap:5px;margin:18px 0}
+      .doc-amount b{font-size:22pt;color:#176b3d}.doc-signatures{display:flex;justify-content:space-between;gap:30px;margin-top:42px;font-size:9pt}
+      @media(max-width:760px){.doc-paper{width:100%;min-height:0;padding:18px}.doc-meta{grid-template-columns:1fr 1fr}}
+      @media print{@page{size:A4;margin:12mm}body{background:#fff!important}.finance-document{padding:0}.doc-tools{display:none}.doc-paper{width:100%;min-height:0;border:0;box-shadow:none;padding:0}}
+    </style>"""
+
 
 
 @router.post("/app/finance/billing/charge")
