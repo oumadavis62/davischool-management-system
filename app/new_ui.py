@@ -15448,7 +15448,7 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
     school_postal_code=escape(str(school_row["postal_code"] or "")) if school_row and "postal_code" in school_row.keys() else ""
     school_logo=str(school_row["logo_data"] or "") if school_row and "logo_data" in school_row.keys() else ""
     doc_postal_line = " ".join(x for x in [school_postal, school_postal_code] if x)
-    doc_contact_lines = "".join("<div>%s</div>" % x for x in [doc_postal_line, ("Email: " + school_email) if school_email else "", ("Phone: " + school_phone) if school_phone else ""] if x)
+    doc_contact_lines = "".join("<div>%s</div>" % x for x in [doc_postal_line, ("✉ " + school_email) if school_email else "", ("Phone: " + school_phone) if school_phone else ""] if x)
     doc_brand="<div class='doc-header report-school-header'><div class='doc-logo'>%s</div><div class='doc-school-block'><div class='doc-school'>%s</div><div class='doc-contact'>%s</div></div></div>" % (("<img src='%s' alt='School logo'>" % escape(school_logo)) if school_logo else "", school_name, doc_contact_lines)
     final_banner=("<div style='padding:10px;background:#dcfce7;color:#166534;border-radius:9px;font-weight:800'>✅ FINAL REPORT — all recorded subjects are finalized.</div>" if report_final else "<div style='padding:10px;background:#fef3c7;color:#92400e;border-radius:9px;font-weight:800'>📝 DRAFT REPORT — finalize all recorded subject marks before printing the final report.</div>")
     print_script="""<script>
