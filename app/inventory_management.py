@@ -89,6 +89,14 @@ def _guard(request, permission="inventory.view"):
     sid = _school_session(request)
     if not sid:
         return None, RedirectResponse("/", 303)
+    role = str(request.session.get("role", "")).strip().lower()
+    if role == "support_staff":
+        if not _require_permission(request, sid, "support_staff_portal.view"):
+            return None, HTMLResponse("Support Staff portal access has not been enabled.", 403)
+        key = "support_staff.inventory.edit" if permission == "inventory.manage" else "support_staff.inventory.view"
+        if not _require_permission(request, sid, key):
+            return None, HTMLResponse("You do not have permission to access Inventory & Stores.", 403)
+        return sid, None
     if not _require_permission(request, sid, permission):
         return None, HTMLResponse("You do not have permission to access Inventory & Stores.", 403)
     return sid, None
