@@ -14775,7 +14775,56 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           transform:scaleY(var(--mabale-report-fit,1))!important;
           transform-origin:top center!important;overflow:visible!important;
         }}
-        </style></head><body><main class='reports-workspace'>
+        /* Bulk class-preview screen: use the same A4 sheet geometry and compact layout as Print Preview. */
+@media screen{
+.reports-workspace{width:100%%!important;max-width:none!important;margin:0 auto!important;padding:18px 12px 36px!important}
+.reports-workspace .reports-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:center!important;align-items:start!important;gap:18px!important;width:100%%!important;margin:0!important;padding:0!important}
+.reports-workspace .reports-list>.report-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;box-sizing:border-box!important;width:198mm!important;max-width:100%%!important;min-width:0!important;height:285mm!important;min-height:285mm!important;max-height:285mm!important;margin:0 auto!important;padding:5mm 6mm 12mm!important;gap:0!important;overflow:hidden!important;position:relative!important;border:3px solid #176b3a!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;transform:scaleY(var(--mabale-report-fit,1))!important;transform-origin:top center!important}
+.reports-workspace .reports-list>.report-card>*{box-sizing:border-box!important;max-width:100%%!important}
+.reports-workspace .reports-list>.report-card .report-card-tools{display:flex!important;margin:0 0 5px!important;padding:0!important;border:0!important;background:transparent!important}
+.reports-workspace .reports-list>.report-card .doc-header{display:grid!important;grid-template-columns:58px minmax(0,1fr) 58px!important;width:100%%!important;min-width:0!important;gap:7px!important;padding:4px 2px 6px!important;margin:0 0 5px!important;flex:0 0 auto!important}
+.reports-workspace .reports-list>.report-card .doc-logo{width:58px!important;height:48px!important}
+.reports-workspace .reports-list>.report-card .doc-logo img{max-width:54px!important;max-height:44px!important}
+.reports-workspace .reports-list>.report-card .doc-school{font-size:14px!important;line-height:1.1!important}
+.reports-workspace .reports-list>.report-card .doc-contact{font-size:7px!important;line-height:1.2!important;margin-top:2px!important}
+.reports-workspace .reports-list>.report-card .doc-student-photo{width:48px!important;height:52px!important;font-size:23px!important}
+.reports-workspace .reports-list>.report-card>h1{display:block!important;width:fit-content!important;max-width:100%%!important;text-align:center!important;font-size:12px!important;line-height:1.1!important;margin:6px auto 7px!important;padding:5px 14px!important}
+.reports-workspace .reports-list>.report-card .student-identity{display:grid!important;grid-template-columns:2fr 1fr 1fr 1fr!important;width:100%%!important;padding:5px 7px!important;gap:4px!important;font-size:8px!important}
+.reports-workspace .reports-list>.report-card .student-identity>span,.reports-workspace .reports-list>.report-card .student-identity>span>b{font-size:7px!important;gap:2px!important}
+.reports-workspace .reports-list>.report-card .student-identity .student-name-value{font-size:10px!important}
+.reports-workspace .reports-list>.report-card .student-term{display:flex!important;flex-direction:row!important;justify-content:space-between!important;width:100%%!important;margin:4px 0 6px!important;padding:4px 7px!important;gap:6px!important;font-size:8px!important}
+.reports-workspace .reports-list>.report-card .student-term>span,.reports-workspace .reports-list>.report-card .assessment-name{font-size:8px!important}
+.reports-workspace .reports-list>.report-card table{display:table!important;flex:0 0 auto!important;width:100%%!important;max-width:100%%!important;table-layout:fixed!important}
+.reports-workspace .reports-list>.report-card table th{font-size:7px!important;padding:4px 3px!important}
+.reports-workspace .reports-list>.report-card table td{font-size:7px!important;line-height:1.15!important;padding:3px!important}
+.reports-workspace .reports-list>.report-card table th:nth-child(5),.reports-workspace .reports-list>.report-card table td:nth-child(5){font-size:6.5px!important;line-height:1.1!important}
+.reports-workspace .reports-list>.report-card>.summary{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:space-between!important;width:100%%!important;gap:4px!important;margin:6px 0 0!important;padding:0!important}
+.reports-workspace .reports-list>.report-card>.summary>div{display:flex!important;flex:1 1 0!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-width:0!important;padding:4px 3px!important;font-size:7px!important}
+.reports-workspace .reports-list>.report-card .summary-label{font-size:8px!important}
+.reports-workspace .reports-list>.report-card .summary-value{font-size:16px!important;margin-top:2px!important}
+.reports-workspace .reports-list>.report-card .report-analytics{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)!important;align-items:stretch!important;gap:6px!important;margin-top:6px!important;width:100%%!important;break-inside:avoid!important}
+.reports-workspace .reports-list>.report-card .report-trend,.reports-workspace .reports-list>.report-card .subject-share{min-width:0!important;height:76px!important;min-height:0!important;margin:0!important;padding:5px 6px!important;overflow:hidden!important}
+.reports-workspace .reports-list>.report-card .report-graph-title{font-size:7px!important;margin:0 0 2px!important}
+.reports-workspace .reports-list>.report-card .trend-chart,.reports-workspace .reports-list>.report-card .trend-chart svg{height:57px!important}
+.reports-workspace .reports-list>.report-card .subject-share-content{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;overflow:hidden!important}
+.reports-workspace .reports-list>.report-card .subject-share-pie{flex:0 0 58px!important;width:58px!important;height:58px!important;min-width:58px!important;max-width:58px!important}
+.reports-workspace .reports-list>.report-card .subject-share-legend{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:center!important;gap:2px 4px!important;max-height:62px!important;min-width:0!important;overflow:hidden!important}
+.reports-workspace .reports-list>.report-card .subject-share-item{display:grid!important;grid-template-columns:5px minmax(0,1fr) auto!important;gap:2px!important;font-size:5.5px!important;line-height:1.05!important}
+.reports-workspace .reports-list>.report-card .subject-share-item span,.reports-workspace .reports-list>.report-card .subject-share-item b{font-size:5.5px!important}
+.reports-workspace .reports-list>.report-card .comments{margin-top:6px!important;padding:5px 6px!important}
+.reports-workspace .reports-list>.report-card .comments b{font-size:6px!important}
+.reports-workspace .reports-list>.report-card .comments p{font-size:7px!important;line-height:1.15!important;min-height:0!important;padding:4px 5px!important;margin:3px 0 5px!important}
+.reports-workspace .reports-list>.report-card .sign{display:grid!important;grid-template-columns:40%% minmax(0,40%%)!important;column-gap:20%%!important;justify-content:center!important;align-items:start!important;width:100%%!important;margin-top:8px!important;gap:18px!important}
+.reports-workspace .reports-list>.report-card .sign .signature-line{height:14px!important;min-height:14px!important;margin:4px auto 0!important}
+.reports-workspace .reports-list>.report-card .report-signatory,.reports-workspace .reports-list>.report-card .report-signatory b,.reports-workspace .reports-list>.report-card .report-signatory .signatory-name{font-size:7px!important}
+.reports-workspace .reports-list>.report-card .report-dates{margin-top:6px!important;padding:5px 7px!important;gap:5px 14px!important;font-size:7px!important}
+.reports-workspace .reports-list>.report-card .print-footer{position:static!important;width:100%%!important;margin-top:auto!important;padding-top:4px!important;flex:0 0 auto!important;font-size:6.5px!important;border-top:1px solid #d5e2d8!important}
+}
+@media screen and (max-width:760px){
+.reports-workspace .reports-list>.report-card{width:100%%!important;height:auto!important;min-height:285mm!important;max-height:none!important;transform:none!important;overflow:visible!important}
+.reports-workspace .reports-list>.report-card .student-identity{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+</style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
         <section class='reports-control'><div class='reports-search'><span>⌕</span><input id='reportSearch' type='search' placeholder='Search learner name or admission number...'></div><label class='reports-select-all'><input type='checkbox' id='selectAllReports'> Select all learners</label><div class='reports-actions'><button type='button' class='reports-secondary' id='printSelectedReports'>Print selected</button><a class='reports-download' href='%s'>Download all PDF</a><button class='reports-primary' onclick='window.print()'>Print all reports</button></div></section>
