@@ -13817,6 +13817,50 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
          }}
  
+
+         /* Full Class Preview screen: display learner report cards in a readable two-column gallery. */
+         @media screen{
+           .reports-workspace{max-width:1500px!important;padding:22px clamp(16px,2.2vw,34px) 48px!important}
+           .reports-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:22px!important;align-items:stretch!important;justify-items:stretch!important}
+           .reports-list>.report-card{width:100%%!important;max-width:none!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0!important;padding:20px 18px 18px!important;border:1px solid #d5e2d8!important;border-top:5px solid #176b3a!important;border-radius:12px!important;box-shadow:0 5px 18px rgba(35,82,53,.09)!important;overflow:hidden!important;break-after:auto!important;page-break-after:auto!important}
+           .reports-list>.report-card .report-card-tools{margin:0 0 12px!important;padding:7px 9px!important}
+           .reports-list>.report-card .doc-header{grid-template-columns:54px minmax(0,1fr) 54px!important;gap:8px!important;padding:7px 2px 9px!important;margin-bottom:9px!important}
+           .reports-list>.report-card .doc-logo{width:54px!important;height:50px!important}
+           .reports-list>.report-card .doc-logo img{max-width:50px!important;max-height:46px!important}
+           .reports-list>.report-card .doc-school{font-size:14px!important;line-height:1.12!important}
+           .reports-list>.report-card .doc-contact,.reports-list>.report-card .doc-right{font-size:7px!important;line-height:1.25!important}
+           .reports-list>.report-card .doc-student-photo{width:46px!important;height:52px!important;font-size:23px!important}
+           .reports-list>.report-card>h1{font-size:14px!important;margin:8px 0!important;padding:7px!important}
+           .reports-list>.report-card>.student-identity{grid-template-columns:2fr 1fr 1fr 1fr!important;gap:6px!important;padding:8px!important;font-size:9px!important}
+           .reports-list>.report-card>.student-identity>span,.reports-list>.report-card>.student-identity>span>b{font-size:8px!important}
+           .reports-list>.report-card>.student-identity .student-name-value{font-size:11px!important}
+           .reports-list>.report-card>.student-term{gap:8px!important;margin:7px 0 9px!important;padding:7px 8px!important;font-size:9px!important}
+           .reports-list>.report-card>table{width:100%%!important;table-layout:fixed!important}
+           .reports-list>.report-card>table th:nth-child(1),.reports-list>.report-card>table td:nth-child(1){width:31%%!important}
+           .reports-list>.report-card>table th:nth-child(2),.reports-list>.report-card>table td:nth-child(2){width:11%%!important}
+           .reports-list>.report-card>table th:nth-child(3),.reports-list>.report-card>table td:nth-child(3){width:10%%!important}
+           .reports-list>.report-card>table th:nth-child(4),.reports-list>.report-card>table td:nth-child(4){width:11%%!important}
+           .reports-list>.report-card>table th:nth-child(5),.reports-list>.report-card>table td:nth-child(5){width:37%%!important;font-size:8px!important;line-height:1.2!important}
+           .reports-list>.report-card>table th,.reports-list>.report-card>table td{padding:5px 4px!important;font-size:8px!important;overflow-wrap:anywhere!important}
+           .reports-list>.report-card>.summary{gap:5px!important;margin-top:9px!important}
+           .reports-list>.report-card>.summary>div{padding:6px 3px!important;font-size:7px!important}
+           .reports-list>.report-card>.summary>div b{font-size:12px!important}
+           .reports-list>.report-card .report-graph,.reports-list>.report-card .report-trend{height:112px!important;margin-top:9px!important;padding:7px 7px 5px 25px!important}
+           .reports-list>.report-card .report-graph-bars,.reports-list>.report-card .report-graph-item{height:72px!important}
+           .reports-list>.report-card .report-graph-track{height:60px!important}
+           .reports-list>.report-card .trend-chart,.reports-list>.report-card .trend-chart svg{height:88px!important}
+           .reports-list>.report-card .comments{margin-top:9px!important;padding:7px 8px!important}
+           .reports-list>.report-card .comments p{font-size:8px!important;line-height:1.25!important;min-height:0!important;padding:5px!important;margin:4px 0 6px!important}
+           .reports-list>.report-card .sign{margin-top:12px!important;gap:16px!important}
+           .reports-list>.report-card .sign hr{margin-top:10px!important}
+           .reports-list>.report-card .report-dates{margin-top:8px!important;padding:6px!important;font-size:8px!important}
+           .reports-list>.report-card .print-footer{margin-top:10px!important;padding-top:6px!important;font-size:7px!important}
+         }
+         @media screen and (max-width:760px){
+           .reports-list{grid-template-columns:minmax(0,1fr)!important}
+           .reports-list>.report-card{padding:18px 14px!important}
+         }
+
          /* Screen controls stay on the Full Class Preview page; print only learner report cards. */
          @media print {
            html,body { background:#fff!important; }
