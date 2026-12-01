@@ -14222,42 +14222,26 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         </main>
         <script>
         (function(){{
-          var list=document.getElementById('reportsList'),search=document.getElementById('reportSearch'),count=document.getElementById('reportsCount'),all=document.getElementById('selectAllReports'),modal=document.getElementById('reportPreviewModal'),previewContent=document.getElementById('reportPreviewContent');
-          function cards(){{return Array.from(list.querySelectorAll('.report-card'));}}
-          function updateCount(){{var visible=cards().filter(function(c){{return !c.hidden;}}).length;count.textContent='Showing '+visible+' of '+cards().length+' learner reports';}}
-          search.addEventListener('input',function(){{var q=this.value.trim().toLowerCase();cards().forEach(function(c){{c.hidden=q && !c.textContent.toLowerCase().includes(q);}});updateCount();}});
-          all.addEventListener('change',function(){{cards().filter(function(c){{return !c.hidden;}}).forEach(function(c){{var x=c.querySelector('.report-select');if(x)x.checked=all.checked;}});}});
-          list.addEventListener('click',function(e){{var btn=e.target.closest('.report-preview-one');if(!btn)return;var card=btn.closest('.report-card');if(!card)return;previewContent.innerHTML='';var clone=card.cloneNode(true);clone.querySelectorAll('.report-card-tools').forEach(function(x){{x.remove();}});previewContent.appendChild(clone);modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');document.body.classList.add('report-preview-open');}});
-          function closePreview(){{modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('report-preview-open');previewContent.innerHTML='';}}
-          document.getElementById('closeReportPreview').addEventListener('click',closePreview);document.getElementById('printPreviewReport').addEventListener('click',function(){{var card=previewContent.querySelector('.report-card');if(!card)return;var w=window.open('','_blank');if(!w){{alert('Please allow pop-ups to print this report.');return;}}var styles=Array.from(document.querySelectorAll('style')).map(function(x){{return x.innerHTML;}}).join('\\n');var clone=card.cloneNode(true);clone.querySelectorAll('.report-card-tools').forEach(function(x){{x.remove();}});w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Learner Report Card</title><style>'+styles+' body{{background:#fff!important}} .report-card{{margin:0 auto!important;box-shadow:none!important}}</style></head><body><main class="reports-workspace"><div class="reports-list">'+clone.outerHTML+'</div></main></body></html>');w.document.close();w.focus();w.print();}});modal.addEventListener('click',function(e){{if(e.target===modal)closePreview();}});document.addEventListener('keydown',function(e){{if(e.key==='Escape')closePreview();}});
-          document.getElementById('printSelectedReports').addEventListener('click',function(){{var chosen=cards().filter(function(c){{var x=c.querySelector('.report-select');return x&&x.checked;}});if(!chosen.length){{alert('Select at least one learner report first.');return;}}var w=window.open('','_blank');if(!w){{alert('Please allow pop-ups to print selected reports.');return;}}var styles=Array.from(document.querySelectorAll('style')).map(function(x){{return x.innerHTML;}}).join('\\n');w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Selected Learner Reports</title><style>'+styles+' .report-card-tools{{display:none!important}} body{{background:#fff!important}}</style></head><body><main class="reports-workspace"><div class="reports-list">'+chosen.map(function(c){{var x=c.cloneNode(true);x.querySelectorAll('.report-card-tools').forEach(function(t){{t.remove();}});return x.outerHTML;}}).join('')+'</div></main></body></html>');w.document.close();w.focus();w.print();}});
-          /* Force-remove the Full Class Preview interface from the browser print tree. */
-          var mabalePrintHidden=[];
-          function mabaleHidePreviewControlsForPrint(){{
-            if(mabalePrintHidden.length)return;
-            mabalePrintHidden=[];
-            var selectors=['.reports-hero','.reports-summary','.reports-control','.reports-count','.report-card-tools','.report-preview-modal'];
-            document.querySelectorAll(selectors.join(',')).forEach(function(el){{
-              mabalePrintHidden.push({{el:el,display:el.style.getPropertyValue('display'),priority:el.style.getPropertyPriority('display'),visibility:el.style.getPropertyValue('visibility'),visibilityPriority:el.style.getPropertyPriority('visibility')}});
-              el.style.setProperty('display','none','important');
-              el.style.setProperty('visibility','hidden','important');
-            }});
-          }}
-          function mabaleRestorePreviewControlsAfterPrint(){{
-            mabalePrintHidden.forEach(function(item){{
-              if(item.display) item.el.style.setProperty('display',item.display,item.priority); else item.el.style.removeProperty('display');
-              if(item.visibility) item.el.style.setProperty('visibility',item.visibility,item.visibilityPriority); else item.el.style.removeProperty('visibility');
-            }});
-            mabalePrintHidden=[];
-          }}
-          window.addEventListener('beforeprint',mabaleHidePreviewControlsForPrint);
-          window.addEventListener('afterprint',mabaleRestorePreviewControlsAfterPrint);
-          if(window.matchMedia){{
-            var mabalePrintMedia=window.matchMedia('print');
-            if(mabalePrintMedia.addEventListener) mabalePrintMedia.addEventListener('change',function(e){{if(e.matches)mabaleHidePreviewControlsForPrint();else mabaleRestorePreviewControlsAfterPrint();}});
-          }}
-          updateCount();
-        }})();
+  var list=document.getElementById('reportsList'),search=document.getElementById('reportSearch'),count=document.getElementById('reportsCount'),all=document.getElementById('selectAllReports'),modal=document.getElementById('reportPreviewModal'),previewContent=document.getElementById('reportPreviewContent');
+  if(!list||!search||!count||!all||!modal||!previewContent)return;
+  function cards(){{return Array.prototype.slice.call(list.querySelectorAll('.report-card'));}}
+  function updateCount(){{var items=cards(),visible=items.filter(function(card){{return !card.hidden;}}).length;count.textContent='Showing '+visible+' of '+items.length+' learner reports';}}
+  function updateSelectAll(){{var items=cards(),visible=items.filter(function(card){{return !card.hidden;}}),selected=visible.filter(function(card){{var box=card.querySelector('.report-select');return box&&box.checked;}}).length;all.checked=visible.length>0&&selected===visible.length;all.indeterminate=selected>0&&selected<visible.length;}}
+  function closePreview(){{modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('report-preview-open');previewContent.innerHTML='';}}
+  function openPrintWindow(title,selectedCards){{var w=window.open('about:blank','_blank');if(!w){{alert('Your browser blocked the print window. Allow pop-ups for this site, then try again.');return;}}var styles=Array.prototype.map.call(document.querySelectorAll('style'),function(style){{return style.innerHTML;}}).join('\\n');var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>'+styles+' .report-card-tools{{display:none!important}} body{{background:#fff!important}} .report-card{{margin:0 auto!important;box-shadow:none!important}}</style></head><body><main class="reports-workspace"><div class="reports-list">'+selectedCards.map(function(card){{var clone=card.cloneNode(true);clone.querySelectorAll('.report-card-tools').forEach(function(tool){{tool.remove();}});return clone.outerHTML;}}).join('')+'</div></main></body></html>';w.document.open();w.document.write(html);w.document.close();w.onload=function(){{w.focus();w.print();}};}}
+  search.addEventListener('input',function(){{var q=this.value.trim().toLowerCase();cards().forEach(function(card){{card.hidden=!!q&&!card.textContent.toLowerCase().includes(q);}});updateCount();updateSelectAll();}});
+  all.addEventListener('change',function(){{cards().filter(function(card){{return !card.hidden;}}).forEach(function(card){{var box=card.querySelector('.report-select');if(box)box.checked=all.checked;}});all.indeterminate=false;updateSelectAll();}});
+  list.addEventListener('change',function(event){{if(event.target&&event.target.matches('.report-select'))updateSelectAll();}});
+  list.addEventListener('click',function(event){{var button=event.target.closest('.report-preview-one');if(!button)return;event.preventDefault();var card=button.closest('.report-card');if(!card)return;previewContent.innerHTML='';var clone=card.cloneNode(true);clone.querySelectorAll('.report-card-tools').forEach(function(tool){{tool.remove();}});previewContent.appendChild(clone);modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');document.body.classList.add('report-preview-open');}});
+  document.getElementById('closeReportPreview').addEventListener('click',closePreview);
+  document.getElementById('printPreviewReport').addEventListener('click',function(){{var card=previewContent.querySelector('.report-card');if(card)openPrintWindow('Learner Report Card',[card]);}});
+  modal.addEventListener('click',function(event){{if(event.target===modal)closePreview();}});
+  document.addEventListener('keydown',function(event){{if(event.key==='Escape'&&modal.classList.contains('is-open'))closePreview();}});
+  document.getElementById('printSelectedReports').addEventListener('click',function(){{var chosen=cards().filter(function(card){{var box=card.querySelector('.report-select');return box&&box.checked;}});if(!chosen.length){{alert('Select at least one learner report first.');return;}}openPrintWindow('Selected Learner Reports',chosen);}});
+  window.addEventListener('beforeprint',function(){{document.querySelectorAll('.reports-hero,.reports-summary,.reports-control,.reports-count,.report-card-tools,.report-preview-modal').forEach(function(el){{el.dataset.mabalePrintDisplay=el.style.display;el.style.setProperty('display','none','important');}});}});
+  window.addEventListener('afterprint',function(){{document.querySelectorAll('.reports-hero,.reports-summary,.reports-control,.reports-count,.report-card-tools,.report-preview-modal').forEach(function(el){{var old=el.dataset.mabalePrintDisplay;if(old!==undefined){{el.style.display=old;delete el.dataset.mabalePrintDisplay;}}else el.style.removeProperty('display');}});}});
+  updateCount();updateSelectAll();
+}})();
         </script>
         </body></html>""" % (escape(str(cls["name"] or ""))+(((" · "+escape(str(cls["stream"] or ""))) if cls["stream"] else "")),escape(exam_text),len(students),len(exams),len(students),len(exams),escape(str(class_teacher_name or "Not Assigned")),escape(str(principal_name or "Not Assigned")),class_pdf_url,len(students),len(students),body)
         return HTMLResponse(html)
