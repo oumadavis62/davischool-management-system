@@ -4577,6 +4577,38 @@ def _student_result(cur, school_id, student_id, exam_id, grading_rules=None, ove
     return {"rows":rows,"details":details,"total":total,"points":points,
             "count":graded,"average":average,"overall_grade":overall}
 
+def _complete_allocated_assessment_rows(cur, school_id, student_ids, exam_ids, rows):
+    """Add synthetic missing-mark rows for allocated subjects with no marks row yet."""
+    student_ids={int(x) for x in (student_ids or [])}
+    ids=_parse_assessment_ids(",".join(str(x) for x in (exam_ids or [])))
+    completed=list(rows or [])
+    if not student_ids or not ids:
+        return completed
+    existing=set()
+    for row in completed:
+        try:
+            row_student=int(row["student_id"]) if "student_id" in row.keys() else next(iter(student_ids))
+            existing.add((row_student,int(row["exam_id"]),int(row["subject_id"])))
+        except Exception:
+            continue
+    pairs=_allocated_student_subject_pairs(cur,school_id,ids)
+    missing=[(exam_id,subject_id,student_id) for exam_id,class_id,subject_id,student_id in pairs
+             if student_id in student_ids and (student_id,exam_id,subject_id) not in existing]
+    if not missing:
+        return completed
+    subject_ids=sorted({subject_id for _,subject_id,_ in missing})
+    subjects=cur.execute("SELECT id,name,initial FROM subjects WHERE school_id=? AND id IN (%s)" % ",".join("?" for _ in subject_ids),
+                         [school_id]+subject_ids).fetchall()
+    subject_map={int(row["id"]):row for row in subjects}
+    for exam_id,subject_id,student_id in missing:
+        subject=subject_map.get(subject_id)
+        if not subject:
+            continue
+        completed.append({"student_id":student_id,"exam_id":exam_id,"subject_id":subject_id,
+                          "name":subject["name"],"subject_initial":subject["initial"],"marks":None})
+    return completed
+
+
 def _student_result_for_assessments(cur, school_id, student_id, exam_ids, grading_rules=None, overall_rules=None):
     """Safe multi-assessment result engine; existing single-assessment engine remains unchanged."""
     ids = _parse_assessment_ids(",".join(str(x) for x in (exam_ids or [])))
@@ -4598,6 +4630,7 @@ def _student_result_for_assessments(cur, school_id, student_id, exam_ids, gradin
         "ORDER BY sub.name,m.exam_id",
         [school_id, student_id] + ids
     ).fetchall()
+    rows=_complete_allocated_assessment_rows(cur,school_id,[student_id],ids,rows)
     # Keep every subject row, including rows whose mark is missing. Missing
     # marks display as a dash, but contribute zero to the average denominator.
     buckets = {}
@@ -4657,6 +4690,7 @@ def _bulk_student_results_for_assessments(cur, school_id, students, exam_ids, gr
         "ORDER BY m.student_id,sub.name,m.exam_id",
         [school_id] + student_ids + ids
     ).fetchall()
+    rows=_complete_allocated_assessment_rows(cur,school_id,student_ids,ids,rows)
     by_student = {}
     for row in rows:
         try:
