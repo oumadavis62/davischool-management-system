@@ -14827,6 +14827,43 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 .reports-workspace .reports-list>.report-card{width:100%%!important;height:auto!important;min-height:285mm!important;max-height:none!important;transform:none!important;overflow:visible!important}
 .reports-workspace .reports-list>.report-card .student-identity{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+/* Final report-card signature and fixed-footer alignment. */
+.report-card .sign .signatory-heading{
+  margin:0!important;padding:0!important;line-height:1.15!important;
+}
+.report-card .sign .signatory-heading>b{
+  display:block!important;margin:0!important;text-align:center!important;
+}
+.report-card .sign .signature-line{
+  margin:1px auto 0!important;
+}
+.report-card .sign .signatory-name{
+  display:block!important;margin:2px 0 0!important;text-align:center!important;
+  line-height:1.15!important;
+}
+.report-card .sign .signature-caption{
+  display:block!important;margin:1px 0 0!important;text-align:center!important;
+}
+/* The report sheet reserves a footer lane; the footer itself is pinned to the A4 sheet. */
+.report-card{
+  padding-bottom:12mm!important;
+}
+.report-card .print-footer,
+.report-preview-dialog .report-card .print-footer,
+.reports-workspace .reports-list>.report-card .print-footer{
+  position:absolute!important;left:6mm!important;right:6mm!important;bottom:4mm!important;
+  width:auto!important;margin:0!important;flex:none!important;
+  box-sizing:border-box!important;padding-top:4px!important;
+  background:#fff!important;
+}
+@media print{
+  .report-card{padding-bottom:12mm!important}
+  .report-card .print-footer{
+    position:absolute!important;left:6mm!important;right:6mm!important;
+    bottom:4mm!important;margin:0!important;flex:none!important;
+  }
+}
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
