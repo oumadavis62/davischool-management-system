@@ -13756,7 +13756,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         closing_text=escape(_format_report_card_date(report_dates["closing_date"]))
         cards=[]
         generated_date=datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%d/%m/%Y")
-        footer_html="<div class='print-footer'><i>Mabale_ICT Software</i><span>%s</span></div>" % generated_date
+        footer_html="<div class='print-footer'><i>Mabale_ICT Software</i><span>Generated: %s</span></div>" % generated_date
         for st in students:
             try:
                 result=bulk_results.get(int(st["id"])) or {"details":[],"total":0.0,"average":0.0,"points":0.0,"overall_grade":"—","count":0}
@@ -13820,7 +13820,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
               <div class='summary'><div><span class='summary-label'>Total marks</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Average</span><strong class='summary-value'>%.1f%%</strong></div><div><span class='summary-label'>Total points</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Overall grade</span><strong class='summary-value'>%s</strong></div></div>
               %s
               <div class='comments'><b>Class Teacher's Comment</b><p>%s</p><b>Principal's Comment</b><p>%s</p></div>
-              <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div></div>
+              <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b></div><div class='signature-line'></div><span class='signatory-name'>%s</span><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b></div><div class='signature-line'></div><span class='signatory-name'>%s</span><span class='signature-caption'>Signature</span></div></div>
               <div class='report-dates'><span class='dates-kicker'>SCHOOL CALENDAR NOTICE</span><div><b>This term ends on</b><strong>%s</strong></div><div><b>Next term begins on</b><strong>%s</strong></div><p class='holiday-wish'>We wish you a Happy Holiday.</p></div>
               %s
             </section>""" % (brand,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
@@ -14671,9 +14671,11 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           align-items:center!important;
           justify-content:center!important;
           width:100%%!important;
-          margin:0!important;
+          margin:0 0 3px!important;
           text-align:center!important;
         }}
+        .report-card .sign .signatory-name{{margin:3px 0 0!important;font-weight:700!important}}
+        .report-card .sign .signature-caption{{margin:1px 0 0!important;font-size:7px!important}}
         .report-card .sign .report-signatory b,
         .report-card .sign .signatory-name,
         .report-card .sign .signature-caption{{
