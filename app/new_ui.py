@@ -13885,7 +13885,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                       (st["id"], st["name"], exc), flush=True)
                 print(traceback.format_exc(), flush=True)
                 cards.append("""<section class='report-card' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
-                    <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label><button type='button' class='report-preview-one'>Preview report</button></div>
+                    <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label></div>
                     <h1>STUDENT ACADEMIC REPORT</h1>
                     <div class='student'><b>%s</b><span>Admission No: %s</span></div>
                     <div style='margin-top:20px;padding:14px;border:1px solid #fca5a5;background:#fff1f2'>
@@ -13940,7 +13940,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 except Exception: pass
                 grade_rule=None
             cards.append("""<section class='report-card' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
-                    <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label><button type='button' class='report-preview-one'>Preview report</button></div>
+                    <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label></div>
               %s<h1>STUDENT ACADEMIC REPORT</h1>
               <div class='student student-identity'><span><b>Student Name:</b> <span class='student-name-value'>%s</span></span><span><b>Adm No:</b> %s</span><span><b>Class:</b> %s</span><span><b>Stream:</b> %s</span></div>
               <div class='student student-term'><span><b>Year:</b> %s</span><span><b>Term:</b> %s</span><span><b>Assessment:</b> <span class='assessment-name'>%s</span></span></div>
@@ -15468,7 +15468,8 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
     school_postal=escape("P.O. Box %s" % str(school_row["postal_address"] or "")) if school_row and "postal_address" in school_row.keys() and school_row["postal_address"] else ""
     school_postal_code=escape(str(school_row["postal_code"] or "")) if school_row and "postal_code" in school_row.keys() else ""
     school_logo=str(school_row["logo_data"] or "") if school_row and "logo_data" in school_row.keys() else ""
-    doc_postal_line = " ".join(x for x in [school_postal, school_postal_code] if x)
+    postal_icon = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='12' height='12' style='vertical-align:-2px;margin-right:3px' aria-label='P.O. Box'><path d='M3 7h18v13H3zM3 7l9 7 9-7M7 4h10' fill='none' stroke='#176B3A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+doc_postal_line = " ".join(x for x in [(postal_icon + school_postal) if school_postal else "", school_postal_code] if x)
     doc_contact_lines = "".join("<div>%s</div>" % x for x in [doc_postal_line, ("✉ " + school_email) if school_email else "", ("Phone: " + school_phone) if school_phone else ""] if x)
     doc_brand="<div class='doc-header report-school-header'><div class='doc-logo'>%s</div><div class='doc-school-block'><div class='doc-school'>%s</div><div class='doc-contact'>%s</div></div></div>" % (("<img src='%s' alt='School logo'>" % escape(school_logo)) if school_logo else "", school_name, doc_contact_lines)
     final_banner=("<div style='padding:10px;background:#dcfce7;color:#166534;border-radius:9px;font-weight:800'>✅ FINAL REPORT — all recorded subjects are finalized.</div>" if report_final else "<div style='padding:10px;background:#fef3c7;color:#92400e;border-radius:9px;font-weight:800'>📝 DRAFT REPORT — finalize all recorded subject marks before printing the final report.</div>")
