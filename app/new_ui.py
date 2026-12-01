@@ -14984,16 +14984,17 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 }
 
 
- /* Match the actual student-name text to the Student Name label in every report view. */
- .report-card .student-identity>span{font-size:9px!important}
+ /* Restore the student-name value to its original emphasis and size, and match the other identity values to it. */
+ .report-card .student-identity>span{font-size:15px!important}
  .report-card .student-identity>span>b{font-size:9px!important}
- .report-card .student-identity>span .student-name-value{font-size:inherit!important;font-weight:700!important}
+ .report-card .student-identity>span .student-name-value{font-size:inherit!important;font-weight:900!important}
+ /* Compact report layouts retain their proportional sizing while keeping all four values equal. */
  .reports-workspace .reports-list>.report-card .student-identity>span,
- .report-preview-dialog .report-card .student-identity>span{font-size:7px!important}
+ .report-preview-dialog .report-card .student-identity>span{font-size:11px!important}
  .reports-workspace .reports-list>.report-card .student-identity>span>b,
  .report-preview-dialog .report-card .student-identity>span>b{font-size:7px!important}
  .reports-workspace .reports-list>.report-card .student-identity>span .student-name-value,
- .report-preview-dialog .report-card .student-identity>span .student-name-value{font-size:inherit!important;font-weight:700!important}
+ .report-preview-dialog .report-card .student-identity>span .student-name-value{font-size:inherit!important;font-weight:900!important}
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
