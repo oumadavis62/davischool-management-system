@@ -14159,7 +14159,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           margin:0 0 9px!important;
           border-top:2px solid #39794d!important;
           border-bottom:2px solid #176b3a!important;
-          background:linear-gradient(100deg,#f5faf5 0%,#ffffff 50%,#f5faf5 100%)!important;
+          background:linear-gradient(100deg,#f5faf5 0%%,#ffffff 50%%,#f5faf5 100%%)!important;
         }}
         .report-card .doc-logo,.report-card .doc-logo.doc-logo-left,.report-card .doc-logo.doc-logo-right{{
           width:64px!important;height:62px!important;min-width:64px!important;
