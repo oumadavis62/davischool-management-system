@@ -14957,12 +14957,12 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 .reports-workspace .reports-list>.report-card .sign .signature-line,
 .report-preview-dialog .report-card .sign .signature-line{
   display:block!important;
-  width:100%%!important;
-  max-width:100%%!important;
+  width:50%%!important;
+  max-width:50%%!important;
   height:20px!important;
   min-height:20px!important;
-  margin:0!important;
-  align-self:stretch!important;
+  margin:0 auto!important;
+  align-self:center!important;
   border-bottom:1px solid #59665d!important;
   box-sizing:border-box!important;
 }
