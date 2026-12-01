@@ -13525,7 +13525,7 @@ def _report_card_subject_pie_html(details):
         slices.append(path+label)
         angle=end
     return ("<div class='subject-share'><div class='report-graph-title'>Subject Performance Share</div>"
-            "<div class='subject-share-content'><svg class='subject-share-pie' width='128' height='128' viewBox='0 0 116 116' role='img' aria-label='Subject performance share pie chart'>%s</svg></div></div>"
+            "<div class='subject-share-content'><svg class='subject-share-pie' width='80' height='80' viewBox='0 0 116 116' role='img' aria-label='Subject performance share pie chart'>%s</svg></div></div>"
             % "".join(slices))
 
 def _report_card_line_graph_html(trend):
@@ -13827,7 +13827,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         .report-analytics .report-trend{{min-height:178px}}
         .report-analytics .subject-share{{display:flex;flex-direction:column;min-height:178px}}
         .subject-share-content{{display:flex;flex:1;align-items:center;justify-content:center;min-width:0;min-height:0}}
-        .subject-share-pie{{display:block!important;flex:0 0 128px!important;width:128px!important;height:128px!important;max-width:128px!important;min-width:128px!important}}
+        .subject-share-pie{{display:block!important;flex:0 0 80px!important;width:80px!important;height:80px!important;max-width:80px!important;min-width:80px!important}}
         .subject-share-legend{{display:grid;gap:4px;min-width:0;flex:1}}
         .subject-share-item{{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:5px;font-size:7px;line-height:1.2;color:#405b49}}
         .subject-share-item i{{width:7px;height:7px;border-radius:2px;display:block}}
