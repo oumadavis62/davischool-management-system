@@ -13508,7 +13508,7 @@ def _report_card_line_graph_html(trend):
     grid=[]
     for tick in (0,25,50,75,100):
         y=top+plot_height*(100.0-tick)/100.0
-        grid.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f'></line><text x='31' y='%.1f' class='trend-axis-label' text-anchor='end'>%s</text>" % (left,y,width-right,y+3.5,tick))
+        grid.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f'></line><text x='31' y='%.1f' class='trend-axis-label' text-anchor='end'>%s</text>" % (left,y,width-right,y+3.5,tick,tick))
     polyline=" ".join("%.1f,%.1f" % (x,y) for x,y,score,label in plotted)
     area_points="%.1f,%.1f %s %.1f,%.1f" % (plotted[0][0],height-bottom,polyline,plotted[-1][0],height-bottom)
     marks=[]
