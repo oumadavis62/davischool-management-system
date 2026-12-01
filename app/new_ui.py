@@ -13716,7 +13716,11 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 details.append("<tr><td>%s</td><td>%.1f</td><td>%s</td><td>%.1f</td><td>%s</td></tr>" %
                                (escape(str(rr["name"])),float(mark),escape(str(grade)),float(points),escape(str(saved_comment))))
             trend=_report_card_selected_exam_trend(cur,sid,int(st["id"]),selected_exam_ids)
-            trend_html=_report_card_line_graph_html(trend)
+            try:
+                trend_html=_report_card_line_graph_html(trend)
+            except Exception as trend_render_exc:
+                print("MABALE_ICT REPORT TREND HTML FALLBACK:",repr(trend_render_exc),flush=True)
+                trend_html=""
             try:
                 grade_rule=cur.execute("SELECT class_teacher_comment,principal_comment FROM overall_grading_rules WHERE school_id=? AND grade=? ORDER BY id DESC LIMIT 1",
                                        (sid,str(result.get("overall_grade","")))).fetchone()
