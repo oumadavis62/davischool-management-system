@@ -23743,6 +23743,7 @@ def admission_letter_print(request: Request, application_id: int):
         cur = con.cursor()
         _ensure_student_history_table(cur)
         _ensure_admissions_schema(cur)
+        con.commit()
         if application_id < 0:
             # Negative route IDs identify direct Students Manager records; no
             # synthetic application or duplicate student record is created.
