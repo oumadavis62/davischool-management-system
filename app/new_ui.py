@@ -13379,7 +13379,8 @@ def report_card_pdf(request: Request, exam_id: str = "", exam_ids: str = "", stu
                 row.extend("—" if subject_exam_marks.get(int(eid)) is None else f"{float(subject_exam_marks[int(eid)]):.1f}" for eid in selected_exam_ids)
                 row.append(f"{float(mark):.1f}")
             else:
-                row.append(f"{float(mark):.1f}")
+                single_mark=result.get("exam_marks",{}).get(int(rr["subject_id"]),{}).get(int(selected_exam_ids[0]))
+                row.append("—" if single_mark is None else f"{float(single_mark):.1f}")
             row.extend([str(grade),f"{float(points):.1f}",comments.get(int(rr["subject_id"]), "")])
             data.append(row)
         if len(data) == 1:
@@ -13469,7 +13470,8 @@ def report_cards_class_pdf(request: Request, exam_id: str = "", exam_ids: str = 
                     row.extend("—" if subject_exam_marks.get(int(eid)) is None else f"{float(subject_exam_marks[int(eid)]):.1f}" for eid in selected_exam_ids)
                     row.append(f"{float(mark):.1f}")
                 else:
-                    row.append(f"{float(mark):.1f}")
+                    single_mark=result.get("exam_marks",{}).get(int(rr["subject_id"]),{}).get(int(selected_exam_ids[0]))
+                    row.append("—" if single_mark is None else f"{float(single_mark):.1f}")
                 row.extend([str(grade),f"{float(points):.1f}",""])
                 data.append(row)
             if len(data) == 1:
@@ -13875,7 +13877,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                     cells.extend("<td>%s</td>" % ("—" if subject_exam_marks.get(int(eid)) is None else "%.1f" % float(subject_exam_marks[int(eid)])) for eid in selected_exam_ids)
                     cells.append("<td>%.1f</td>" % float(mark))
                 else:
-                    cells.append("<td>%.1f</td>" % float(mark))
+                    single_mark=result.get("exam_marks",{}).get(int(rr["subject_id"]),{}).get(int(selected_exam_ids[0]))
+                    cells.append("<td>%s</td>" % ("—" if single_mark is None else "%.1f" % float(single_mark)))
                 cells.extend(["<td>%s</td>" % escape(str(grade)),"<td>%.1f</td>" % float(points),"<td>%s</td>" % escape(str(saved_comment))])
                 details.append("<tr>%s</tr>" % "".join(cells))
             trend=_report_card_selected_exam_trend(cur,sid,int(st["id"]),selected_exam_ids)
@@ -15393,7 +15396,8 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
             cells.extend("<td>%s</td>" % ("—" if subject_exam_marks.get(int(eid)) is None else "%.1f" % float(subject_exam_marks[int(eid)])) for eid in selected_exam_ids)
             cells.append("<td>%.1f</td>" % float(mark))
         else:
-            cells.append("<td>%.1f</td>" % float(mark))
+            single_mark=result.get("exam_marks",{}).get(int(r["subject_id"]),{}).get(int(selected_exam_ids[0]))
+            cells.append("<td>%s</td>" % ("—" if single_mark is None else "%.1f" % float(single_mark)))
         cells.extend(["<td>%s</td>" % escape(str(grade)), "<td>%.1f</td>" % float(points),
                       "<td>%s</td>" % escape(str(subject_comments.get(int(r["subject_id"]), "")))])
         report_subject_rows_list.append("<tr>%s</tr>" % "".join(cells))
