@@ -176,6 +176,19 @@ def _parse_assessment_ids(exam_ids="", exam_id=""):
             continue
     return out
 
+def _assessment_period_error(cur, school_id, exam_ids):
+    """Prevent a single average report from combining different academic periods."""
+    ids=_parse_assessment_ids(",".join(str(x) for x in (exam_ids or [])))
+    if len(ids)<2:
+        return ""
+    rows=cur.execute("SELECT id,year,term FROM exams WHERE school_id=? AND id IN (%s)" % ",".join("?" for _ in ids),[school_id]+ids).fetchall()
+    if len(rows)!=len(ids):
+        return "One or more selected assessments could not be found."
+    periods={(str(row["year"] or "").strip(),str(row["term"] or "").strip()) for row in rows}
+    if len(periods)>1:
+        return "Please select assessments from the same academic year and term. Different terms must have separate averages."
+    return ""
+
 
 def _average_selected_assessments(cur, school_id, student_id, exam_ids, term="", year=""):
     """Return subject-level averages; absent marks count as zero."""
@@ -13261,6 +13274,8 @@ def student_analysis_pdf(request: Request, exam_id: str = "", exam_ids: str = ""
         exams = cur.execute("SELECT * FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)).fetchall()
         if not selected_exam_ids and exams:
             selected_exam_ids = [int(exams[0]["id"])]
+        period_error=_assessment_period_error(cur,sid,selected_exam_ids)
+        if period_error:return HTMLResponse(escape(period_error),400)
         stid = int(student_id) if str(student_id).isdigit() else 0
         st = cur.execute(
             "SELECT s.*,c.name class_name,c.stream FROM students s LEFT JOIN classes c ON c.id=s.class_id WHERE s.id=? AND s.school_id=?",
@@ -13417,6 +13432,8 @@ def report_cards_class_pdf(request: Request, exam_id: str = "", exam_ids: str = 
         grading_rules = _load_grading_rules(cur,sid)
         overall_rules = _load_overall_grading_rules(cur,sid)
         exams = cur.execute("SELECT * FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)).fetchall()
+        period_error=_assessment_period_error(cur,sid,selected_exam_ids)
+        if period_error:return HTMLResponse(escape(period_error),400)
         selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
         selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
         exam_names=("Average "+selected_terms[0]) if len(selected_exam_ids)>1 and len(selected_terms)==1 else (", ".join(str(e["name"] or "") for e in selected_exam_records))
@@ -13760,6 +13777,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
             WHERE s.school_id=? AND ((s.class_id=? AND lower(coalesce(s.status,'active'))='active' AND NOT EXISTS (SELECT 1 FROM student_graduations sg WHERE sg.school_id=s.school_id AND sg.student_id=s.id)) OR EXISTS (SELECT 1 FROM marks historical WHERE historical.school_id=s.school_id AND historical.student_id=s.id AND historical.exam_id IN (%s) AND historical.class_id=?)) ORDER BY s.name,s.id""" % ",".join("?" for _ in selected_exam_ids),[sid,cid]+selected_exam_ids+[cid]).fetchall()
         exams=cur.execute("SELECT id,name,year,term FROM exams WHERE school_id=? AND id IN (%s) ORDER BY id" %
                            ",".join("?" for _ in selected_exam_ids), [sid]+selected_exam_ids).fetchall()
+        period_error=_assessment_period_error(cur,sid,selected_exam_ids)
+        if period_error:return HTMLResponse(escape(period_error),400)
         school=cur.execute("SELECT * FROM schools WHERE id=?",(sid,)).fetchone()
         _ensure_report_card_fields(cur); _ensure_overall_grading_table(cur)
         grading_rules=_load_grading_rules(cur,sid)
@@ -15190,6 +15209,10 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
     selected_exam_ids=_parse_assessment_ids(",".join(submitted_exam_ids) or exam_ids, exam_id)
     if not selected_exam_ids and exams:
         selected_exam_ids=[int(exams[0]["id"])]
+    period_error=_assessment_period_error(cur,sid,selected_exam_ids)
+    if period_error:
+        con.close()
+        return HTMLResponse(escape(period_error),400)
     eligible_pairs=_allocated_student_subject_pairs(cur,sid,selected_exam_ids)
     eligible_student_ids={student_key for exam_key,class_key,subject_key,student_key in eligible_pairs if exam_key in set(selected_exam_ids)}
     students=[student for student in students if int(student["id"]) in eligible_student_ids]
