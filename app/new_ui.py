@@ -14379,11 +14379,11 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           text-align:left!important;font-size:12px!important;line-height:1.25!important;color:#214b37!important;
         }
         .reports-workspace .reports-list>.report-card .trend-chart{
-          display:block!important;position:static!important;width:100%%!important;height:142px!important;
+          display:block!important;position:static!important;width:100%%!important;height:110px!important;
           margin-left:0!important;margin-right:auto!important;text-align:left!important;
         }
         .reports-workspace .reports-list>.report-card .trend-chart svg{
-          display:block!important;position:static!important;width:100%%!important;height:142px!important;margin-left:0!important;margin-right:auto!important;
+          display:block!important;position:static!important;width:100%%!important;height:110px!important;margin-left:0!important;margin-right:auto!important;
           max-width:100%%!important;overflow:hidden!important;box-sizing:border-box!important;
         }
         .reports-workspace .reports-list>.report-card .trend-chart svg{shape-rendering:geometricPrecision!important}
