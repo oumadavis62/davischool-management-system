@@ -13760,6 +13760,20 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
          @media(max-width:700px){.student-identity{grid-template-columns:repeat(2,minmax(0,1fr))!important}.student-term{flex-direction:column!important}.report-card{padding:18px 14px 10mm!important}.doc-header{grid-template-columns:54px minmax(0,1fr) 54px!important;gap:7px!important}.doc-logo{width:54px!important}.doc-logo img{max-width:50px!important}.doc-school{font-size:14px!important}.doc-student-photo{width:48px!important;height:58px!important;font-size:25px!important}.report-card table th,.report-card table td{padding:5px 3px!important;font-size:9px!important}.summary{gap:5px!important}.summary>div{padding:7px 3px!important}.summary>div b{font-size:13px!important}}
          @media print{.report-card{border-radius:0!important;border-top:5px solid #176b3a!important}.report-card>h1,.student-identity,.student-term,.summary>div,.comments,.report-dates{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 
+
+         /* Keep selection and navigation controls on screen only; never print them with learner documents. */
+         @media print{{
+           .reports-hero,.reports-summary,.reports-control,.reports-count,.reports-close,
+           .reports-search,.reports-select-all,.reports-actions,.report-card-tools,
+           .report-select,.report-select-label,.report-preview-one,.report-preview-modal,
+           .report-preview-head,.report-preview-head-actions,
+           #selectAllReports,#printSelectedReports,#printPreviewReport,#closeReportPreview,
+           button.no-print,.no-print{{display:none!important;visibility:hidden!important}}
+           .reports-workspace{{padding:0!important;margin:0!important;max-width:none!important}}
+           .reports-list{{display:block!important}}
+           .report-card{{display:flex!important;visibility:visible!important}}
+         }}
+
         </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div><div class='reports-eyebrow'>MABALE_ICT · ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1><p>%s</p><div class='reports-meta'>%s · %d learner report(s) · %d assessment(s)</div></div><button class='reports-close' onclick='window.close()'>✕ Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
