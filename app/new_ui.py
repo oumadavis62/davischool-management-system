@@ -14970,14 +14970,25 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 .reports-workspace .reports-list>.report-card .sign .signature-line,
 .report-preview-dialog .report-card .sign .signature-line{
   display:block!important;
-  width:50%%!important;
-  max-width:50%%!important;
+  width:30%%!important;
+  max-width:30%%!important;
   height:20px!important;
   min-height:20px!important;
   margin:0 auto!important;
   align-self:center!important;
   border-bottom:1px solid #59665d!important;
   box-sizing:border-box!important;
+}
+/* Centre the school calendar notice heading across the full notice row in screen, preview and print. */
+.reports-workspace .reports-list>.report-card .report-dates .dates-kicker,
+.report-preview-dialog .report-card .report-dates .dates-kicker{
+  display:block!important;
+  flex:0 0 100%%!important;
+  width:100%%!important;
+  align-self:center!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  text-align:center!important;
 }
 .reports-workspace .reports-list>.report-card .sign .signature-caption,
 .report-preview-dialog .report-card .sign .signature-caption{
