@@ -353,7 +353,9 @@ def _get_pool(database_url: str, connect_timeout: int = 10) -> ConnectionPool:
                 conninfo=pool_conninfo,
                 min_size=min_size,
                 max_size=max_size,
-                timeout=connect_timeout,
+                # Allow a slow Supavisor connection handshake to finish during cold starts.
+                # Keep the caller's longer timeout when configured; never cap it at 10 seconds.
+                timeout=max(connect_timeout, 30),
                 max_idle=30,
                 kwargs={
                     "row_factory": _row_factory,
