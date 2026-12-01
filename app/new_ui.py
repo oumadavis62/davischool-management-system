@@ -14170,7 +14170,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           font-size:25px!important;overflow:hidden!important;
         }}
         .report-card .doc-logo img{{
-          display:block!important;width:100%!important;height:100%!important;
+          display:block!important;width:100%%!important;height:100%%!important;
           max-width:56px!important;max-height:54px!important;object-fit:contain!important;
         }}
         .report-card .doc-school-block{{
