@@ -13218,10 +13218,7 @@ def class_analysis_pdf(request: Request, exam_id: str = "", exam_ids: str = "", 
             ranking.append((st, res))
         ranking.sort(key=lambda x: (-float(x[1].get("total", 0) or 0), str(x[0]["name"] or "").casefold()))
         school = cur.execute("SELECT * FROM schools WHERE id=?", (sid,)).fetchone()
-        selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
-        selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
-        exam_names=("Average "+selected_terms[0]) if len(selected_exam_ids)>1 and len(selected_terms)==1 else (", ".join(str(e["name"] or "") for e in selected_exam_records))
-        multi_exam_report=len(selected_exam_ids)>1
+        exam_names = ", ".join(str(e["name"] or "") for e in exams if int(e["id"]) in set(selected_exam_ids))
         styles = _pdf_styles()
         story = _pdf_school_header(school, styles, "Class Analysis", f"{cls['name']} {cls['stream'] or ''} · {exam_names}")
         story.append(Paragraph("Subject Performance", styles["normal"]))
@@ -13277,10 +13274,7 @@ def student_analysis_pdf(request: Request, exam_id: str = "", exam_ids: str = ""
             return HTMLResponse("Student or examination not found.", 404)
         result = _student_result_for_assessments(cur, sid, stid, selected_exam_ids, _load_grading_rules(cur,sid), _load_overall_grading_rules(cur,sid))
         school = cur.execute("SELECT * FROM schools WHERE id=?", (sid,)).fetchone()
-        selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
-        selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
-        exam_names=("Average "+selected_terms[0]) if len(selected_exam_ids)>1 and len(selected_terms)==1 else (", ".join(str(e["name"] or "") for e in selected_exam_records))
-        multi_exam_report=len(selected_exam_ids)>1
+        exam_names = ", ".join(str(e["name"] or "") for e in exams if int(e["id"]) in set(selected_exam_ids))
         styles = _pdf_styles()
         story = _pdf_school_header(school, styles, "Student Analysis", f"{st['name']} · {exam_names}")
         from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
@@ -13336,6 +13330,10 @@ def report_card_pdf(request: Request, exam_id: str = "", exam_ids: str = "", stu
         overall_rules = _load_overall_grading_rules(cur, sid)
         result = _student_result_for_assessments(cur, sid, stid, selected_exam_ids, grading_rules, overall_rules)
         school = cur.execute("SELECT * FROM schools WHERE id=?", (sid,)).fetchone()
+        selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
+        selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
+        exam_names=("Average "+selected_terms[0]) if len(selected_exam_ids)>1 and len(selected_terms)==1 else (", ".join(str(e["name"] or "") for e in selected_exam_records))
+        multi_exam_report=len(selected_exam_ids)>1
         comments = {}
         for eid in selected_exam_ids:
             rows = cur.execute("SELECT subject_id,comment FROM subject_performance_comments WHERE school_id=? AND student_id=? AND exam_id=?",
@@ -13419,6 +13417,10 @@ def report_cards_class_pdf(request: Request, exam_id: str = "", exam_ids: str = 
         grading_rules = _load_grading_rules(cur,sid)
         overall_rules = _load_overall_grading_rules(cur,sid)
         exams = cur.execute("SELECT * FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)).fetchall()
+        selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
+        selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
+        exam_names=("Average "+selected_terms[0]) if len(selected_exam_ids)>1 and len(selected_terms)==1 else (", ".join(str(e["name"] or "") for e in selected_exam_records))
+        multi_exam_report=len(selected_exam_ids)>1
         allocation_pairs=_allocated_student_subject_pairs(cur,sid,selected_exam_ids)
         allocated_students={student_id for exam_key,class_key,subject_key,student_id in allocation_pairs
                             if exam_key in set(selected_exam_ids) and class_key==cid}
