@@ -237,6 +237,14 @@ def _transport_guard(request, permission="transport.view"):
     sid = _school_session(request)
     if not sid:
         return None, RedirectResponse("/", 303)
+    role = str(request.session.get("role", "")).strip().lower()
+    if role == "support_staff":
+        if not _require_permission(request, sid, "support_staff_portal.view"):
+            return None, HTMLResponse("Support Staff portal access has not been enabled.", 403)
+        key = "support_staff.transport.edit" if permission == "transport.manage" else "support_staff.transport.view"
+        if not _require_permission(request, sid, key):
+            return None, HTMLResponse("You do not have permission to access Transport Management.", 403)
+        return sid, None
     if not _require_permission(request, sid, permission):
         return None, HTMLResponse("You do not have permission to access Transport Management.", 403)
     return sid, None
