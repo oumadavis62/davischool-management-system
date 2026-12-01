@@ -2974,7 +2974,7 @@ function openStudentsPrintPreview(){
     <button type='button' class='students-add-panel' id='open-student-add' onclick="document.getElementById('student-add-dialog').showModal()"><span><b>Add a student</b><small>Enter the learner's basic admission details</small></span><span class='students-add-chevron' aria-hidden='true'>＋</span></button>
     <dialog class='student-add-dialog' id='student-add-dialog' aria-labelledby='student-add-title'><div class='student-add-dialog-head'><div><div class='students-eyebrow'>NEW ENROLMENT</div><h2 id='student-add-title'>Add a student</h2><p>Enter the learner's basic admission details.</p></div><button type='button' class='student-add-close' aria-label='Close' onclick="document.getElementById('student-add-dialog').close()">×</button></div><form method='post' action='/app/students/create{tab_q}' class='students-add-form'>
     <input name='admission_no' value='' readonly placeholder='Assigned automatically on save' aria-label='Admission number assigned automatically' class='field'><input name='name' required placeholder='Full name' class='field'><select name='class_id' class='field'><option value=''>Class</option>{opts}</select>
-    <select name='gender' class='field'><option value=''>Gender</option><option>Male</option><option>Female</option><option>Other</option></select><input name='parent_name' placeholder='Parent name' class='field'><input name='parent_phone' placeholder='Parent phone' class='field'><input name='assessment_no' placeholder='Assessment number' class='field'>
+    <select name='gender' class='field'><option value=''>Gender</option><option>Male</option><option>Female</option><option>Other</option></select><select name='category' class='field'><option value='Day'>Day</option><option value='Boarding'>Boarding</option></select><input name='parent_name' placeholder='Parent name' class='field'><input name='parent_phone' placeholder='Parent phone' class='field'><input name='assessment_no' placeholder='Assessment number' class='field'>
     <div class='student-add-dialog-actions'><button type='button' class='student-add-cancel' onclick="document.getElementById('student-add-dialog').close()">Cancel</button><button class='btn students-primary-button'>Save Student</button></div></form></dialog>
     <section class='card section students-register-card'><div class='students-register-heading'><div><div class='students-eyebrow'>RECORDS</div><h2>Students <span>{int(total)} matching</span></h2><p>Search and filter the register to find a learner.</p></div><div class='student-register-actions'><button class='btn students-print-button' type='button' onclick='openStudentsPrintPreview()'>Print Register</button></div></div>
     <form method='get' action='/app/students' class='student-filters'>
@@ -2994,7 +2994,7 @@ function openStudentsPrintPreview(){
         return _school_page(request,"Students List",body)
 
 @router.post("/app/students/create")
-def students_add(request: Request, admission_no:str=Form(""), name:str=Form(...), class_id:str=Form(""), gender:str=Form(""), parent_name:str=Form(""), parent_phone:str=Form(""), assessment_no:str=Form(""), guardian_name:str=Form("")):
+def students_add(request: Request, admission_no:str=Form(""), name:str=Form(...), class_id:str=Form(""), gender:str=Form(""), category:str=Form("Day"), parent_name:str=Form(""), parent_phone:str=Form(""), assessment_no:str=Form(""), guardian_name:str=Form("")):
     # Diagnose production-only login redirects without logging credentials or
     # session-cookie contents. This distinguishes a missing tab ID from a
     # session that exists but lacks the school-role fields.
@@ -3038,7 +3038,15 @@ def students_add(request: Request, admission_no:str=Form(""), name:str=Form(...)
         else:
             class_stream = str(class_row["stream"] or "").strip()
     saved_parent_name = (parent_name or guardian_name or "").strip()
-    cur.execute("INSERT INTO students(school_id,admission_no,assessment_no,name,class_id,gender,parent_name,parent_phone,stream,status) VALUES(?,?,?,?,?,?,?,?,?,?)",(sid,admission,assessment_no.strip(),name.strip(),cid,gender.strip(),saved_parent_name,parent_phone.strip(),class_stream,"active"))
+    now = datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%Y-%m-%d %H:%M:%S")
+    student_columns = {str(column["name"]) for column in cur.execute("PRAGMA table_info(students)").fetchall()}
+    insert_columns = ["school_id","admission_no","assessment_no","name","class_id","gender","parent_name","parent_phone","stream","status"]
+    insert_values = [sid,admission,assessment_no.strip(),name.strip(),cid,gender.strip(),saved_parent_name,parent_phone.strip(),class_stream,"active"]
+    if "category" in student_columns:
+        insert_columns.append("category"); insert_values.append((category or "Day").strip().title())
+    if "created_at" in student_columns:
+        insert_columns.append("created_at"); insert_values.append(now)
+    cur.execute("INSERT INTO students(" + ",".join(insert_columns) + ") VALUES(" + ",".join("?" for _ in insert_columns) + ")", insert_values)
     new_student_row = cur.execute("SELECT id FROM students WHERE school_id=? AND lower(admission_no)=lower(?) ORDER BY id DESC LIMIT 1",(sid,admission)).fetchone()
     if new_student_row:
         cur.execute("UPDATE students SET parent_name=? WHERE id=? AND school_id=?",(saved_parent_name,int(new_student_row["id"]),sid))
@@ -23294,11 +23302,12 @@ def enrolment_complete(request: Request, application_id: int, class_id: str = Fo
         if assessment_value and cur.execute("SELECT id FROM students WHERE school_id=? AND upper(trim(coalesce(assessment_no,'')))=upper(?)",(sid,assessment_value)).fetchone():
             return HTMLResponse("That assessment number is already assigned to another learner in this school.",409)
         now = datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%Y-%m-%d %H:%M:%S")
-        cur.execute("""INSERT INTO students(school_id,admission_no,assessment_no,name,class_id,gender,parent_name,parent_phone,stream,status,category,guardian_name)
-            VALUES(?,?,?,?,?,?,?,?,?,'active',?,?)""",
-            (sid,admission_no,assessment_value,learner_name,cid,learner_gender,
-             learner_parent_name,learner_parent_phone,str(class_row["stream"] or "").strip(),
-             learner_category,learner_parent_name))
+        student_columns = {str(column["name"]) for column in cur.execute("PRAGMA table_info(students)").fetchall()}
+        enrol_columns = ["school_id","admission_no","assessment_no","name","class_id","gender","parent_name","parent_phone","stream","status","category","guardian_name"]
+        enrol_values = [sid,admission_no,assessment_value,learner_name,cid,learner_gender,learner_parent_name,learner_parent_phone,str(class_row["stream"] or "").strip(),"active",learner_category,learner_parent_name]
+        if "created_at" in student_columns:
+            enrol_columns.append("created_at"); enrol_values.append(now)
+        cur.execute("INSERT INTO students(" + ",".join(enrol_columns) + ") VALUES(" + ",".join("?" for _ in enrol_columns) + ")", enrol_values)
         student = cur.execute("SELECT id FROM students WHERE school_id=? AND lower(admission_no)=lower(?) ORDER BY id DESC LIMIT 1",(sid,admission_no)).fetchone()
         if not student: raise RuntimeError("Student record was not created.")
         student_id = int(student["id"])
@@ -23549,6 +23558,17 @@ def admission_letter_print(request: Request, application_id: int):
                 continue
         return value
 
+    def _format_letter_header_date(value):
+        value = str(value or "").strip()
+        if not value:
+            return ""
+        for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%d-%m-%Y", "%d/%m/%Y", "%Y/%m/%d"):
+            try:
+                return datetime.strptime(value[:19], fmt).strftime("%d %B %Y")
+            except (ValueError, TypeError):
+                continue
+        return value
+
     def _letter_cell(label, value, wide=False):
         value = str(value or "").strip()
         if not value:
@@ -23615,7 +23635,8 @@ def admission_letter_print(request: Request, application_id: int):
         # These are printed once in the dedicated admission/contact sections.
         "admission_no", "assessment_no", "parent_name", "guardian_name",
         "parent_phone", "guardian_phone", "parent_email", "guardian_email",
-        "relationship", "parent_relationship", "stream"
+        "relationship", "parent_relationship", "stream", "category", "student_category",
+        "date_of_admission", "admission_date"
     }
     ordered_student_keys = [
         "name", "admission_no", "assessment_no", "gender", "date_of_birth", "dob",
@@ -23648,6 +23669,11 @@ def admission_letter_print(request: Request, application_id: int):
         else:
             student_fields.append(_letter_cell(label, value))
 
+    # Student category is shown consistently for both direct Students List entries
+    # and learners enrolled through the Admissions workflow.
+    student_category = _letter_get(student, "category", _letter_get(student, "student_category", _letter_get(app_row, "category", _letter_get(app_row, "student_category")))) or "Day"
+    student_fields.append(_letter_cell("Student category", student_category))
+
     # Keep application/admission facts together in one section so each item
     # appears once rather than being repeated across separate blocks.
     application_fields = []
@@ -23657,19 +23683,25 @@ def admission_letter_print(request: Request, application_id: int):
         ("Admitted class", class_name),
         ("Stream", class_stream),
         ("Previous school", _letter_get(app_row, "previous_school")),
-        ("Application notes / additional information", _letter_get(app_row, "notes")),
-        ("Date of Admission", _format_admission_date(_letter_get(app_row, "application_date")))
+        ("Application notes / additional information", _letter_get(app_row, "notes"))
     ]
     for label, value in application_items:
         if value:
             application_fields.append(_letter_cell(label, value, label.endswith("information")))
 
-    letter_date = datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%d %B %Y")
+    admission_date_value = ""
+    for date_key in ("date_of_admission", "admission_date", "created_at"):
+        admission_date_value = _letter_get(student, date_key)
+        if admission_date_value:
+            break
+    if not admission_date_value:
+        admission_date_value = _letter_get(app_row, "application_date", _letter_get(app_row, "created_at"))
+    letter_date = _format_letter_header_date(admission_date_value)
     # Use one identical official opening paragraph for every admission letter,
     # regardless of whether the learner came through Admissions or Students List.
     admission_intro = (
         f"We are delighted to inform you that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> "
-        f"has been formally admitted to <strong>{escape(school_name)}</strong>. Following the successful "
+        "has been formally admitted. Following the successful "
         "completion and review of the admission process, we are pleased to extend this official notice "
         "and warmly welcome the learner to our school community."
     )
@@ -23684,7 +23716,7 @@ def admission_letter_print(request: Request, application_id: int):
         <h2>NOTICE OF ADMISSION</h2>
         <p>Dear <strong>Parent/Guardian</strong>,</p>
         <p>{admission_intro}</p>
-        <p>At <strong>{escape(school_name)}</strong>, we are committed to providing a supportive and engaging learning environment that nurtures academic achievement, good character, confidence and personal development. We look forward to working together with your family throughout the learner’s educational journey.</p>
+        <p>We are committed to providing a supportive and engaging learning environment that nurtures academic achievement, good character, confidence and personal development. We look forward to working together with your family throughout the learner’s educational journey.</p>
         <p>As part of our <strong>{escape(school_level)}</strong> programme, we kindly request your continued cooperation in helping the learner observe school expectations, attend lessons regularly, remain prepared for learning and participate actively in academic and co-curricular activities.</p>
         <section class='letter-section'><h3>LEARNER’S ADMISSION DETAILS</h3><div class='letter-grid'>{''.join(student_fields)}{''.join(application_fields)}</div></section>
         <section class='letter-section letter-guardian-section'><h3>PARENT / GUARDIAN DETAILS</h3><div class='letter-grid'>{_letter_cell('Parent / Guardian name', parent_name)}{_letter_cell('Contact', parent_phone)}</div></section>
@@ -23710,11 +23742,11 @@ def admission_letter_print(request: Request, application_id: int):
       .letter-brand h1{{font-size:17pt;color:#176b3a;margin:0 0 3px;line-height:1.15}}
       .letter-brand p{{font-size:8.5pt;color:#65786a;margin:0;line-height:1.4}}
       .letter-rule{{height:3px;background:#b5d7bc;margin-top:5mm}}
-      .letter-meta{{display:flex;justify-content:space-between;gap:10px;margin-top:3mm;font-size:8pt;font-weight:800;color:#54715b;letter-spacing:.5px}}
+      .letter-meta{{display:flex;justify-content:space-between;gap:10px;margin-top:3mm;font-size:8pt;font-weight:800;color:#54715b;letter-spacing:.5px}}.letter-meta span{{padding:1.5mm 2mm;border:1px solid #cbdccc}}
       .letter-paper h2{{text-align:center;color:#174b2b;font-size:13.5pt;letter-spacing:.7px;margin:4mm 0 1.5mm;text-decoration:underline;text-underline-offset:3px}}
       .letter-reference{{text-align:center;color:#647768;font-size:8.5pt;margin:0 0 6mm}}
       .letter-paper>p{{margin:0 0 2.5mm}}
-      .letter-section{{margin-top:3mm;break-inside:avoid}}\n      .letter-guardian-section + .letter-retention{{margin-top:3mm}}
+      .letter-section{{margin-top:3mm;padding:3mm;border:1px solid #9eb9a4;break-inside:avoid}}\n      .letter-guardian-section + .letter-retention{{margin-top:3mm}}
       .letter-retention{{margin:5mm 0 0;font-size:10pt;color:#344b3a}}
       .letter-section h3{{font-size:9pt;letter-spacing:.7px;color:#176b3a;border-bottom:1px solid #c9ddcc;padding:0 0 2mm;margin:0 0 3mm}}
       .letter-grid{{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm 8mm}}
@@ -23736,18 +23768,18 @@ def admission_letter_print(request: Request, application_id: int):
       .fees-receipt-paper .receipt-student-grid{{gap:3mm 4mm}}
       .fees-receipt-paper .receipt-payment-grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}
       .fees-receipt-paper .receipt-payment-grid strong{{min-height:5mm}}
-      .letter-field{{display:flex;flex-direction:column;gap:1px;min-width:0;padding:1mm 0 2mm;border-bottom:1px solid #edf2ed;overflow-wrap:anywhere}}
+      .letter-field{{display:flex;flex-direction:column;gap:1px;min-width:0;padding:1.5mm 2mm;border:1px solid #cbdccc;overflow-wrap:anywhere}}
       .letter-field.wide{{grid-column:1/-1}}
       .letter-field span{{font-size:7.5pt;text-transform:uppercase;letter-spacing:.35px;color:#718276;font-weight:700}}
       .letter-field strong{{font-size:9.5pt;font-weight:700;color:#263d2b}}
       .letter-instructions{{margin-top:6mm!important;text-align:justify}}
-      .letter-signoff{{display:flex;justify-content:space-between;align-items:flex-end;gap:12mm;margin-top:auto;padding-top:8mm;break-inside:avoid}}
+      .letter-signoff{{display:flex;justify-content:space-between;align-items:flex-end;gap:12mm;margin-top:auto;padding:4mm;border:1px solid #cbdccc;break-inside:avoid}}
       .letter-signoff p{{margin:0 0 2mm}}
       .signature-space{{height:10mm;border-bottom:1px solid #718276;width:28mm;margin-bottom:2mm}}
       .letter-signoff strong,.letter-signoff span{{display:block;font-size:9pt}}
       .letter-signoff span{{font-size:8pt;color:#687c6d;margin-top:1mm}}
 
-      .letter-footer{{border-top:1px solid #cbdccc;margin-top:7mm;padding-top:3mm;text-align:center;color:#718276;font-size:7.5pt}}
+      .letter-footer{{border:1px solid #cbdccc;margin-top:4mm;padding:2mm;text-align:center;color:#718276;font-size:7.5pt}}
        .receipt-title-row{{display:flex;align-items:center;justify-content:space-between;gap:8mm;margin:8mm 0 6mm}}
        .receipt-title-row h2{{text-align:left;text-decoration:none;margin:0;color:#176b3a;font-size:17pt;letter-spacing:.5px}}
        .receipt-title-row>div:first-child{{flex:1;text-align:center}}
