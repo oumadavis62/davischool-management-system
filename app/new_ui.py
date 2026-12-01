@@ -13878,7 +13878,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
          .report-graph,.report-trend{border:1px solid #d7e2d9!important;border-radius:5px!important;background:#fff!important}
          .report-graph-title{color:#204b34!important;font-size:12px!important;letter-spacing:.35px!important}
          .comments{margin-top:13px!important;padding:10px 11px!important;background:#f8faf8!important;border:1px solid #dce6de!important;border-radius:5px!important}
-         .comments b{font-size:10px!important;color:#204b34!important;text-transform:uppercase!important;letter-spacing:.35px!important}
+         .comments b{font-size:8px!important;color:#204b34!important;text-transform:uppercase!important;letter-spacing:.25px!important}
          .comments p{margin:5px 0 10px!important;min-height:30px!important;padding:7px 9px!important;background:#fff!important;border:1px solid #e0e7e1!important;border-radius:3px!important;font-size:10px!important;line-height:1.4!important;color:#37483c!important}
          .sign{margin-top:22px!important;gap:34px!important}.report-signatory{font-size:9px!important;color:#405447!important}.report-signatory b,.report-signatory .signatory-name{font-size:9px!important;color:#263f30!important}
          .report-dates{margin-top:12px!important;padding:8px!important;background:#f5f8f5!important;border:1px solid #dce7de!important;border-radius:4px!important;font-size:9px!important;color:#34483a!important}
@@ -13932,7 +13932,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .report-card .trend-chart,.report-card .trend-chart svg{{height:82px!important}}
            .report-card .trend-y{{font-size:6px!important;top:4px!important;bottom:15px!important}}
            .report-card .comments{{margin-top:6px!important;padding:5px 6px!important}}
-           .report-card .comments b{{font-size:7px!important}}
+           .report-card .comments b{{font-size:6px!important}}
            .report-card .comments p{{font-size:7px!important;line-height:1.15!important;min-height:0!important;padding:4px 5px!important;margin:3px 0 5px!important}}
            .report-card .sign{{margin-top:14px!important;gap:22px!important}}
            .report-card .sign .signature-line{{height:42px!important;min-height:42px!important;margin-top:7px!important}}
