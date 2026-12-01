@@ -14319,7 +14319,43 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           .reports-workspace .reports-list>.report-card>.summary .summary-label{font-size:6px!important}
           .reports-workspace .reports-list>.report-card>.summary .summary-value{font-size:11px!important}
         }
-        </style></head><body><main class='reports-workspace'>
+        
+        /* PRINT FIX: one full-width report card per A4 sheet. These rules are
+           deliberately last so legacy/screen layout rules cannot compress it. */
+        @page{{size:A4 portrait;margin:12mm}}
+        @media print{{
+          html,body{{width:100%%!important;min-width:0!important;margin:0!important;padding:0!important;background:#fff!important}}
+          body{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
+          .reports-workspace{{display:block!important;width:100%%!important;max-width:none!important;margin:0!important;padding:0!important}}
+          .reports-list{{display:block!important;width:100%%!important;max-width:none!important;margin:0!important;padding:0!important;gap:0!important}}
+          .reports-list>.report-card{{
+            display:flex!important;flex-direction:column!important;align-items:stretch!important;
+            position:relative!important;float:none!important;clear:both!important;
+            box-sizing:border-box!important;width:100%%!important;max-width:none!important;
+            height:273mm!important;min-height:273mm!important;max-height:273mm!important;
+            margin:0!important;padding:8mm 8mm 6mm!important;
+            overflow:hidden!important;transform:none!important;zoom:1!important;
+            writing-mode:horizontal-tb!important;direction:ltr!important;
+            page-break-inside:avoid!important;break-inside:avoid-page!important;
+            page-break-after:always!important;break-after:page!important;
+            border-radius:0!important;box-shadow:none!important;
+          }}
+          .reports-list>.report-card:last-child{{page-break-after:auto!important;break-after:auto!important}}
+          .reports-list>.report-card>*{{box-sizing:border-box!important;max-width:100%%!important}}
+          .report-card .doc-header.report-school-header{{
+            display:grid!important;grid-template-columns:58px minmax(0,1fr) 58px!important;
+            width:100%%!important;min-width:0!important;flex:0 0 auto!important;
+          }}
+          .report-card .student-identity{{display:grid!important;grid-template-columns:2fr 1fr 1fr 1fr!important;width:100%%!important}}
+          .report-card .student-term{{display:flex!important;flex-direction:row!important;justify-content:space-between!important;width:100%%!important}}
+          .report-card table{{display:table!important;width:100%%!important;table-layout:fixed!important}}
+          .report-card>.summary{{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;width:100%%!important}}
+          .report-card .report-trend,.report-card .comments,.report-card .sign,.report-card .report-dates,.report-card .print-footer{{width:100%%!important;max-width:100%%!important;flex-shrink:0!important}}
+          .report-card .sign{{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}}
+          .report-card .print-footer{{margin-top:auto!important}}
+          .report-card *{{writing-mode:horizontal-tb!important;max-inline-size:100%%}}
+        }}
+</style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
         <section class='reports-control'><div class='reports-search'><span>⌕</span><input id='reportSearch' type='search' placeholder='Search learner name or admission number...'></div><label class='reports-select-all'><input type='checkbox' id='selectAllReports'> Select all learners</label><div class='reports-actions'><button type='button' class='reports-secondary' id='printSelectedReports'>Print selected</button><a class='reports-download' href='%s'>Download all PDF</a><button class='reports-primary' onclick='window.print()'>Print all reports</button></div></section>
