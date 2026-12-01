@@ -14001,6 +14001,47 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .report-card-tools,.report-preview-modal,.reports-hero,.reports-summary,.reports-control,.reports-count{{display:none!important}}
            *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
          }}
+
+        /* Compact Full Class Preview toolbar: keep all controls in a shallow header area. */
+        @media screen{
+          .reports-workspace{max-width:1600px!important;padding:10px clamp(12px,1.8vw,26px) 30px!important}
+          .reports-hero{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:6px 14px!important;padding:8px 14px!important;margin:0 0 7px!important;border-radius:10px!important;box-shadow:none!important}
+          .reports-hero>div{display:grid!important;grid-template-columns:minmax(180px,1.1fr) minmax(180px,1fr) minmax(240px,1.3fr)!important;grid-template-areas:"brand class meta" "title class meta"!important;align-items:center!important;gap:2px 14px!important;min-width:0!important}
+          .reports-eyebrow{grid-area:brand!important;font-size:9px!important;letter-spacing:1px!important;line-height:1.15!important}
+          .reports-hero h1{grid-area:title!important;font-size:17px!important;line-height:1.1!important;margin:0!important}
+          .reports-hero p{grid-area:class!important;font-size:13px!important;font-weight:850!important;line-height:1.2!important;margin:0!important;padding-left:12px!important;border-left:1px solid #c5d9c8!important}
+          .reports-meta{grid-area:meta!important;font-size:10px!important;line-height:1.3!important;margin:0!important;padding-left:12px!important;border-left:1px solid #c5d9c8!important}
+          .reports-close{grid-column:2!important;grid-row:1!important;padding:6px 10px!important;border-radius:7px!important;font-size:11px!important;white-space:nowrap!important}
+          .reports-summary{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;margin:0 0 7px!important}
+          .reports-summary>div{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-width:0!important;padding:6px 10px!important;border-radius:8px!important;box-shadow:none!important}
+          .reports-summary span{font-size:10px!important;line-height:1.15!important}
+          .reports-summary strong{font-size:12px!important;line-height:1.15!important;margin:0!important;text-align:right!important}
+          .reports-control{position:relative!important;top:auto!important;display:grid!important;grid-template-columns:minmax(220px,1fr) auto auto!important;align-items:center!important;gap:8px 12px!important;padding:7px 9px!important;border-radius:9px!important;box-shadow:none!important}
+          .reports-search{min-width:0!important;min-height:32px!important;flex:initial!important;padding:0 9px!important;border-radius:7px!important}
+          .reports-search span{font-size:18px!important;line-height:1!important}
+          .reports-search input{font-size:11px!important;padding:6px 0!important}
+          .reports-select-all{font-size:10px!important;white-space:nowrap!important}
+          .reports-select-all input{vertical-align:middle!important;margin-right:4px!important}
+          .reports-actions{display:flex!important;justify-content:flex-end!important;gap:6px!important;flex-wrap:nowrap!important}
+          .reports-actions button,.reports-actions a{padding:7px 10px!important;border-radius:7px!important;font-size:10px!important;white-space:nowrap!important}
+          .reports-count{padding:5px 2px 7px!important;font-size:10px!important;line-height:1.2!important}
+        }
+        @media screen and (max-width:900px){
+          .reports-hero>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"brand meta" "title meta" "class class"!important}
+          .reports-control{grid-template-columns:minmax(0,1fr) auto!important}
+          .reports-search{grid-column:1/-1!important}
+          .reports-actions{grid-column:1/-1!important;justify-content:flex-start!important;flex-wrap:wrap!important}
+          .reports-summary>div{padding:6px 7px!important}
+        }
+        @media screen and (max-width:560px){
+          .reports-hero{grid-template-columns:minmax(0,1fr) auto!important}
+          .reports-hero>div{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"brand" "title" "class" "meta"!important}
+          .reports-hero p,.reports-meta{padding-left:0!important;border-left:0!important}
+          .reports-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+          .reports-control{grid-template-columns:minmax(0,1fr)!important}
+          .reports-select-all,.reports-actions{grid-column:1!important;justify-content:flex-start!important}
+          .reports-actions{flex-wrap:wrap!important}
+        }
         </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div><div class='reports-eyebrow'>MABALE_ICT · ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1><p>%s</p><div class='reports-meta'>%s · %d learner report(s) · %d assessment(s)</div></div><button class='reports-close' onclick='window.close()'>✕ Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
