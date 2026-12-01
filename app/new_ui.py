@@ -14913,13 +14913,13 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 .reports-workspace .reports-list>.report-card .sign,
 .report-preview-dialog .report-card .sign{
   display:grid!important;
-  grid-template-columns:40% 40%!important;
+  grid-template-columns:40%% 40%%!important;
   column-gap:0!important;
   row-gap:0!important;
   gap:0!important;
   justify-content:space-between!important;
   align-items:start!important;
-  width:100%!important;
+  width:100%%!important;
 }
 .reports-workspace .reports-list>.report-card .sign>.report-signatory,
 .report-preview-dialog .report-card .sign>.report-signatory{
@@ -14927,7 +14927,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   flex-direction:column!important;
   align-items:center!important;
   justify-content:flex-start!important;
-  width:100%!important;
+  width:100%%!important;
   min-width:0!important;
   text-align:center!important;
 }
@@ -14939,7 +14939,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   align-items:baseline!important;
   justify-content:center!important;
   gap:6px!important;
-  width:100%!important;
+  width:100%%!important;
   margin:0 0 2px!important;
   padding:0!important;
   white-space:nowrap!important;
@@ -14957,8 +14957,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 .reports-workspace .reports-list>.report-card .sign .signature-line,
 .report-preview-dialog .report-card .sign .signature-line{
   display:block!important;
-  width:100%!important;
-  max-width:100%!important;
+  width:100%%!important;
+  max-width:100%%!important;
   height:20px!important;
   min-height:20px!important;
   margin:0!important;
@@ -14969,14 +14969,14 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 .reports-workspace .reports-list>.report-card .sign .signature-caption,
 .report-preview-dialog .report-card .sign .signature-caption{
   display:block!important;
-  width:100%!important;
+  width:100%%!important;
   margin:2px 0 0!important;
   text-align:center!important;
 }
 @media print{
   .reports-workspace .reports-list>.report-card .sign,
   .report-preview-dialog .report-card .sign{
-    grid-template-columns:40% 40%!important;
+    grid-template-columns:40%% 40%%!important;
     column-gap:0!important;
     gap:0!important;
     justify-content:space-between!important;
