@@ -13514,9 +13514,19 @@ def _report_card_subject_pie_html(details):
         radius=30.0
         tx=58+radius*math.cos(middle)
         ty=58+radius*math.sin(middle)
-        label_limit=12 if share>=0.18 else (9 if share>=0.10 else 6)
-        short_name=escape(name if len(name)<=label_limit else name[:label_limit-1]+"…")
-        font_size=6.0 if share>=0.16 else (5.2 if share>=0.09 else 4.4)
+        # Prefer the exact initials configured for this subject in Subjects settings.
+        # Fall back to an acronym from the subject name if an older query omits it.
+        try:
+            configured_initial = str(row["initial"] or "").strip().upper()
+        except (KeyError, IndexError, TypeError):
+            configured_initial = ""
+        if not configured_initial:
+            words = [word for word in name.replace("-", " ").split() if word]
+            configured_initial = "".join(word[0] for word in words).upper()
+            if len(words) == 1:
+                configured_initial = words[0][:3].upper()
+        short_name=escape(configured_initial)
+        font_size=6.2 if share>=0.16 else (5.4 if share>=0.09 else 4.8)
         label=("<text x='%.2f' y='%.2f' text-anchor='middle' font-size='%.1f' font-weight='700' "
                "fill='#fff' stroke='#263b2e' stroke-width='1.25' paint-order='stroke' stroke-linejoin='round'>"
                "<tspan x='%.2f' dy='-1'>%s</tspan><tspan x='%.2f' dy='7'>%.1f%%</tspan></text>") % (
