@@ -13525,7 +13525,7 @@ def _report_card_subject_pie_html(details):
         slices.append(path+label)
         angle=end
     return ("<div class='subject-share'><div class='report-graph-title'>Subject Performance Share</div>"
-            "<div class='subject-share-content'><svg class='subject-share-pie' width='56' height='56' viewBox='0 0 116 116' role='img' aria-label='Subject performance share pie chart'>%s</svg></div></div>"
+            "<div class='subject-share-content'><svg class='subject-share-pie' width='128' height='128' viewBox='0 0 116 116' role='img' aria-label='Subject performance share pie chart'>%s</svg></div></div>"
             % "".join(slices))
 
 def _report_card_line_graph_html(trend):
@@ -13825,8 +13825,9 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         table{{width:100%%;border-collapse:collapse;table-layout:fixed}}th,td{{border:1px solid #172033;padding:4px;font-size:9px;text-align:left;overflow-wrap:anywhere}}th{{font-weight:900}}.report-card table th:nth-child(1),.report-card table td:nth-child(1){{width:55%%}}.report-card table th:nth-child(2),.report-card table td:nth-child(2){{width:12%%}}.report-card table th:nth-child(3),.report-card table td:nth-child(3){{width:10%%}}.report-card table th:nth-child(4),.report-card table td:nth-child(4){{width:10%%}}.report-card table th:nth-child(5),.report-card table td:nth-child(5){{width:13%%;font-size:8px;line-height:1.2}}.report-card>.summary{{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:space-between!important;gap:8px!important;width:100%%!important;margin:14px 0 0!important;padding:0!important}}.report-card>.summary>div{{display:flex!important;flex:1 1 0!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:62px!important;padding:9px 5px!important;text-align:center!important;background:#f1f6f1!important;border:1px solid #d4e2d6!important;border-top:3px solid #397b54!important;border-radius:7px!important;box-sizing:border-box!important}}.summary-label{{display:block!important;margin:0!important;color:#64776a!important;font-size:8px!important;font-weight:800!important;line-height:1.2!important;letter-spacing:.35px!important;text-transform:uppercase!important;white-space:normal!important}}.summary-value{{display:block!important;margin:6px 0 0!important;color:#174b32!important;font-size:16px!important;font-weight:900!important;line-height:1.1!important;overflow-wrap:anywhere!important}}.report-analytics{{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(190px,1fr);gap:10px;align-items:stretch;margin-top:14px;break-inside:avoid}}
         .report-analytics .report-trend,.report-analytics .subject-share{{min-width:0;margin:0;padding:10px 11px 8px;border:1px solid #d6e3d8;border-radius:8px;background:#fff;box-sizing:border-box;break-inside:avoid}}
         .report-analytics .report-trend{{min-height:178px}}
-        .subject-share-content{{display:flex;align-items:center;gap:8px;min-width:0}}
-        .subject-share-pie{{display:block!important;flex:0 0 56px!important;width:56px!important;height:56px!important;max-width:56px!important;min-width:56px!important}}
+        .report-analytics .subject-share{{display:flex;flex-direction:column;min-height:178px}}
+        .subject-share-content{{display:flex;flex:1;align-items:center;justify-content:center;min-width:0;min-height:0}}
+        .subject-share-pie{{display:block!important;flex:0 0 128px!important;width:128px!important;height:128px!important;max-width:128px!important;min-width:128px!important}}
         .subject-share-legend{{display:grid;gap:4px;min-width:0;flex:1}}
         .subject-share-item{{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:5px;font-size:7px;line-height:1.2;color:#405b49}}
         .subject-share-item i{{width:7px;height:7px;border-radius:2px;display:block}}
