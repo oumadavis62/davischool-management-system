@@ -23048,7 +23048,7 @@ def finance_workspace_section(request: Request, section: str):
                 AND s.school_id=f.school_id WHERE f.school_id=? ORDER BY f.id DESC LIMIT 250""",(sid,)).fetchall()
             students = cur.execute("SELECT id,name,admission_no FROM students WHERE school_id=? AND lower(COALESCE(status,'active')) NOT IN ('inactive','transferred','graduated') ORDER BY name",(sid,)).fetchall()
             opts = "".join("<option value='%s'>%s (%s)</option>"%(int(x["id"]),_finance_cell(x["name"]),_finance_cell(x["admission_no"])) for x in students)
-            rows = "".join("<tr><td>%s</td><td>%s</td><td>KES %.2f</td><td>KES %.2f</td><td>KES %.2f</td><td>%s</td><td>%s</td></tr>"%(
+            rows = "".join("<tr><td>%s</td><td>%s</td><td>KES %.2f</td><td>KES %.2f</td><td>KES %.2f</td><td>%s</td><td>%s</td><td>%s</td></tr>"%(
                 _finance_cell(x["student_name"]),_finance_cell(x["admission_no"]),float(x["amount"] or 0),
                 float(x["paid"] or 0),max(0,float(x["amount"] or 0)-float(x["paid"] or 0)),
                 _finance_cell(x["status"] or "Pending"),_finance_cell(x["due_date"] or ""),
@@ -23066,7 +23066,7 @@ def finance_workspace_section(request: Request, section: str):
                 WHERE p.school_id=? ORDER BY p.id DESC LIMIT 300""",(sid,)).fetchall()
             students = cur.execute("SELECT id,name,admission_no FROM students WHERE school_id=? AND lower(COALESCE(status,'active')) NOT IN ('inactive','transferred','graduated') ORDER BY name",(sid,)).fetchall()
             opts = "".join("<option value='%s'>%s (%s)</option>"%(int(x["id"]),_finance_cell(x["name"]),_finance_cell(x["admission_no"])) for x in students)
-            rows = "".join("<tr><td>RCP-%s</td><td>%s</td><td>KES %.2f</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"%(
+            rows = "".join("<tr><td>RCP-%s</td><td>%s</td><td>KES %.2f</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"%(
                 int(x["id"]),_finance_cell(x["learner"]),float(x["amount"] or 0),_finance_cell(x["method"]),
                 _finance_cell(x["reference"]),_finance_cell(x["date"]),_finance_cell(x["received_by"]),
                 "<a class='fx-doc-link' href='/app/finance/collections/receipt/%s'>View receipt</a>"%int(x["id"])) for x in payments)
