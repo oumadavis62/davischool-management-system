@@ -14149,7 +14149,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         }
 
         /* Report-card sheet identity header: mirrored school logos and refined details. */
-        .report-card .doc-header.report-school-header{{
+        .report-card .doc-header.report-school-header{
           display:grid!important;
           grid-template-columns:64px minmax(0,1fr) 64px!important;
           align-items:center!important;
@@ -14160,58 +14160,58 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           border-top:2px solid #39794d!important;
           border-bottom:2px solid #176b3a!important;
           background:linear-gradient(100deg,#f5faf5 0%%,#ffffff 50%%,#f5faf5 100%%)!important;
-        }}
-        .report-card .doc-logo,.report-card .doc-logo.doc-logo-left,.report-card .doc-logo.doc-logo-right{{
+        }
+        .report-card .doc-logo,.report-card .doc-logo.doc-logo-left,.report-card .doc-logo.doc-logo-right{
           width:64px!important;height:62px!important;min-width:64px!important;
           display:flex!important;align-items:center!important;justify-content:center!important;
           margin:0!important;padding:3px!important;
           border:1px solid #e0e9e1!important;border-radius:8px!important;
           background:#fff!important;color:#39794d!important;
           font-size:25px!important;overflow:hidden!important;
-        }}
-        .report-card .doc-logo img{{
+        }
+        .report-card .doc-logo img{
           display:block!important;width:100%%!important;height:100%%!important;
           max-width:56px!important;max-height:54px!important;object-fit:contain!important;
-        }}
-        .report-card .doc-school-block{{
+        }
+        .report-card .doc-school-block{
           display:flex!important;flex-direction:column!important;align-items:center!important;
           justify-content:center!important;gap:3px!important;min-width:0!important;
           padding:0 4px!important;text-align:center!important;
-        }}
-        .report-card .doc-school-kicker{{
+        }
+        .report-card .doc-school-kicker{
           color:#66816c!important;font:800 7px/1.1 Arial,sans-serif!important;
           letter-spacing:1.7px!important;text-transform:uppercase!important;
-        }}
-        .report-card .doc-school{{
+        }
+        .report-card .doc-school{
           margin:0!important;padding:0!important;color:#174b32!important;
           font:900 19px/1.12 Arial,sans-serif!important;letter-spacing:.45px!important;
           text-transform:uppercase!important;overflow-wrap:anywhere!important;
-        }}
-        .report-card .doc-contact{{
+        }
+        .report-card .doc-contact{
           display:flex!important;flex-wrap:wrap!important;justify-content:center!important;
           align-items:center!important;column-gap:12px!important;row-gap:2px!important;
           margin:2px 0 0!important;color:#52665a!important;
           font:600 8px/1.25 Arial,sans-serif!important;
-        }}
-        .report-card .doc-contact div{{
+        }
+        .report-card .doc-contact div{
           display:inline-block!important;margin:0!important;text-align:center!important;
-        }}
-        @media(max-width:700px){{
-          .report-card .doc-header.report-school-header{{grid-template-columns:48px minmax(0,1fr) 48px!important;gap:6px!important;min-height:62px!important;padding:5px 2px 7px!important}}
-          .report-card .doc-logo,.report-card .doc-logo.doc-logo-left,.report-card .doc-logo.doc-logo-right{{width:48px!important;height:48px!important;min-width:48px!important;padding:2px!important}}
-          .report-card .doc-logo img{{max-width:42px!important;max-height:42px!important}}
-          .report-card .doc-school{{font-size:14px!important;letter-spacing:.15px!important}}
-          .report-card .doc-school-kicker{{font-size:6px!important;letter-spacing:1.1px!important}}
-          .report-card .doc-contact{{font-size:7px!important;column-gap:6px!important}}
-        }}
-        @media print{{
-          .report-card .doc-header.report-school-header{{grid-template-columns:58px minmax(0,1fr) 58px!important;gap:8px!important;min-height:60px!important;padding:4px 2px 6px!important;margin:0 0 5px!important;background:#fff!important}}
-          .report-card .doc-logo,.report-card .doc-logo.doc-logo-left,.report-card .doc-logo.doc-logo-right{{width:58px!important;height:50px!important;min-width:58px!important;border:0!important;border-radius:0!important;padding:1px!important;background:#fff!important}}
-          .report-card .doc-logo img{{max-width:54px!important;max-height:48px!important}}
-          .report-card .doc-school{{font-size:14px!important;line-height:1.08!important}}
-          .report-card .doc-school-kicker{{font-size:6px!important;letter-spacing:1.35px!important}}
-          .report-card .doc-contact{{font-size:7px!important;line-height:1.15!important;column-gap:9px!important}}
-        }}
+        }
+        @media(max-width:700px){
+          .report-card .doc-header.report-school-header{grid-template-columns:48px minmax(0,1fr) 48px!important;gap:6px!important;min-height:62px!important;padding:5px 2px 7px!important}
+          .report-card .doc-logo,.report-card .doc-logo.doc-logo-left,.report-card .doc-logo.doc-logo-right{width:48px!important;height:48px!important;min-width:48px!important;padding:2px!important}
+          .report-card .doc-logo img{max-width:42px!important;max-height:42px!important}
+          .report-card .doc-school{font-size:14px!important;letter-spacing:.15px!important}
+          .report-card .doc-school-kicker{font-size:6px!important;letter-spacing:1.1px!important}
+          .report-card .doc-contact{font-size:7px!important;column-gap:6px!important}
+        }
+        @media print{
+          .report-card .doc-header.report-school-header{grid-template-columns:58px minmax(0,1fr) 58px!important;gap:8px!important;min-height:60px!important;padding:4px 2px 6px!important;margin:0 0 5px!important;background:#fff!important}
+          .report-card .doc-logo,.report-card .doc-logo.doc-logo-left,.report-card .doc-logo.doc-logo-right{width:58px!important;height:50px!important;min-width:58px!important;border:0!important;border-radius:0!important;padding:1px!important;background:#fff!important}
+          .report-card .doc-logo img{max-width:54px!important;max-height:48px!important}
+          .report-card .doc-school{font-size:14px!important;line-height:1.08!important}
+          .report-card .doc-school-kicker{font-size:6px!important;letter-spacing:1.35px!important}
+          .report-card .doc-contact{font-size:7px!important;line-height:1.15!important;column-gap:9px!important}
+        }
         </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
