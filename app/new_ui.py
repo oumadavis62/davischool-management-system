@@ -14593,6 +14593,46 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
             margin-top:5px!important;padding-top:4px!important;flex:0 0 auto!important;
           }
         }
+
+        /* Centre each signatory block and keep a clear 20% gap between them. */
+        .report-card .sign{{
+          display:grid!important;
+          grid-template-columns:40%% 40%%!important;
+          justify-content:space-between!important;
+          align-items:start!important;
+          column-gap:0!important;
+        }}
+        .report-card .sign .report-signatory{{
+          display:flex!important;
+          flex-direction:column!important;
+          align-items:center!important;
+          justify-content:flex-start!important;
+          width:100%%!important;
+          min-width:0!important;
+          text-align:center!important;
+        }}
+        .report-card .sign .signatory-heading{{
+          display:flex!important;
+          flex-direction:column!important;
+          align-items:center!important;
+          justify-content:center!important;
+          width:100%%!important;
+          text-align:center!important;
+        }}
+        .report-card .sign .report-signatory>b,
+        .report-card .sign .signatory-heading b,
+        .report-card .sign .signatory-name,
+        .report-card .sign .signature-caption{{
+          display:block!important;
+          width:100%%!important;
+          text-align:center!important;
+        }}
+        .report-card .sign .signature-line{{
+          width:68%%!important;
+          max-width:68%%!important;
+          margin:5px auto 0!important;
+          align-self:center!important;
+        }}
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
