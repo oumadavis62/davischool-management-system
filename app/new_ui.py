@@ -13447,11 +13447,16 @@ def report_cards_class_pdf(request: Request, exam_id: str = "", exam_ids: str = 
 
 
 def _report_card_selected_exam_trend(cur, school_id, student_id, selected_exam_ids):
-    """Fast trend for bulk report cards; a missing trend must not block the reports."""
+    """Return the selected-exam trend, or one average point for a multi-exam report."""
     ids=_parse_assessment_ids(",".join(str(x) for x in (selected_exam_ids or [])))
     if not ids:
         return []
     try:
+        if len(ids) > 1:
+            result=_student_result_for_assessments(cur,school_id,student_id,ids)
+            if int(result.get("count",0) or 0) <= 0:
+                return []
+            return [("Average",max(0.0,min(100.0,float(result.get("average",0.0)))),ids[-1])]
         rows=cur.execute(
             "SELECT e.id,e.name,AVG(m.marks) average FROM exams e "
             "JOIN marks m ON m.exam_id=e.id AND m.school_id=? AND m.student_id=? "
@@ -13461,8 +13466,6 @@ def _report_card_selected_exam_trend(cur, school_id, student_id, selected_exam_i
         ).fetchall()
         return [(str(r["name"] or "Assessment"),max(0.0,min(100.0,float(r["average"] or 0))),int(r["id"])) for r in rows]
     except Exception as exc:
-        # The trend is supplementary; legacy marks/exam schemas must not
-        # turn an otherwise valid whole-class report into HTTP 500.
         print("MABALE_ICT BULK REPORT TREND FALLBACK:", repr(exc), flush=True)
         try:
             cur.connection.rollback()
@@ -13791,21 +13794,29 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 </section>""" % (escape(str(st["name"] or "")), escape(str(st["admission_no"] or ""))))
                 continue
             details=[]
+            multi_exam_report=len(selected_exam_ids)>1
+            selected_exam_records=[e for e in exams if int(e["id"]) in set(selected_exam_ids)]
+            selected_terms=list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_records if str(e["term"] or "").strip()))
+            selected_years=list(dict.fromkeys(str(e["year"] or "").strip() for e in selected_exam_records if str(e["year"] or "").strip()))
+            assessment_label=("Average "+selected_terms[0]) if multi_exam_report and len(selected_terms)==1 else ("Average (multiple terms)" if multi_exam_report else (str(selected_exam_records[0]["name"] or "Assessment") if selected_exam_records else "Assessment"))
             ordered_details=sorted(result["details"], key=lambda x: (_report_card_subject_position(x[0]["name"]), str(x[0]["name"] or "").casefold()))
             for rr,mark,grade,points in ordered_details:
                 saved_comment=bulk_comment_map.get((int(st["id"]),int(rr["subject_id"])),"")
-                # If a saved subject comment is missing, derive it from the same
-                # subject grading rule used for the displayed mark/grade.
                 if not saved_comment:
                     try:
-                        _, _, saved_comment = _subject_grade_details(
-                            cur, sid, int(rr["subject_id"]), float(mark), grading_rules
-                        )
+                        _, _, saved_comment = _subject_grade_details(cur, sid, int(rr["subject_id"]), float(mark), grading_rules)
                     except Exception as exc:
                         print("MABALE_ICT BULK REPORT COMMENT DERIVATION FALLBACK:", repr(exc), flush=True)
                         saved_comment = ""
-                details.append("<tr><td>%s</td><td>%.1f</td><td>%s</td><td>%.1f</td><td>%s</td></tr>" %
-                               (escape(str(rr["name"])),float(mark),escape(str(grade)),float(points),escape(str(saved_comment))))
+                cells=["<td>%s</td>" % escape(str(rr["name"]))]
+                if multi_exam_report:
+                    subject_exam_marks=result.get("exam_marks",{}).get(int(rr["subject_id"]),{})
+                    cells.extend("<td>%s</td>" % ("—" if subject_exam_marks.get(int(eid)) is None else "%.1f" % float(subject_exam_marks[int(eid)])) for eid in selected_exam_ids)
+                    cells.append("<td>%.1f</td>" % float(mark))
+                else:
+                    cells.append("<td>%.1f</td>" % float(mark))
+                cells.extend(["<td>%s</td>" % escape(str(grade)),"<td>%.1f</td>" % float(points),"<td>%s</td>" % escape(str(saved_comment))])
+                details.append("<tr>%s</tr>" % "".join(cells))
             trend=_report_card_selected_exam_trend(cur,sid,int(st["id"]),selected_exam_ids)
             try:
                 trend_html=_report_card_line_graph_html(trend)
@@ -13831,8 +13842,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
               %s<h1>STUDENT ACADEMIC REPORT</h1>
               <div class='student student-identity'><span><b>Student Name:</b> <span class='student-name-value'>%s</span></span><span><b>Adm No:</b> %s</span><span><b>Class:</b> %s</span><span><b>Stream:</b> %s</span></div>
               <div class='student student-term'><span><b>Year:</b> %s</span><span><b>Term:</b> %s</span><span><b>Assessment:</b> <span class='assessment-name'>%s</span></span></div>
-              <table><thead><tr><th>Subject</th><th>Marks</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr></thead>
-              <tbody>%s</tbody></table>
+              <table><thead>%s</thead><tbody>%s</tbody></table>
               <div class='summary'><div><span class='summary-label'>Total marks</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Average</span><strong class='summary-value'>%.1f%%</strong></div><div><span class='summary-label'>Total points</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Overall grade</span><strong class='summary-value'>%s</strong></div></div>
               %s
               <div class='comments'><b>Class Teacher's Comment</b><p>%s</p><b>Principal's Comment</b><p>%s</p></div>
@@ -13841,7 +13851,9 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
               %s
             </section>""" % (brand,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
                               escape(str(cls["name"] or "")),escape(str(cls["stream"] or "")),
-                              year_text,term_text,exam_text,"".join(details),float(result["total"]),float(result["average"]),float(result["points"]),
+                              year_text,term_text,assessment_label,
+                              (("<tr><th>Subject</th>"+"".join("<th>%s</th>" % escape(str(e["name"] or "Exam")) for e in selected_exam_records)+"<th>Average</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>") if multi_exam_report else "<tr><th>Subject</th><th>Marks</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>"),
+                              "".join(details),float(result["total"]),float(result["average"]),float(result["points"]),
                               escape(str(result["overall_grade"])),analytics_html,escape(str((grade_rule["class_teacher_comment"] if grade_rule else "") or "")),
                               escape(str((grade_rule["principal_comment"] if grade_rule else "") or "")),
                               escape(str(class_teacher_name or "Not Assigned")),escape(str(principal_name or "Not Assigned")),
