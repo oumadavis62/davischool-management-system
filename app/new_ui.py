@@ -64,7 +64,9 @@ class SchoolPermissionRoute(APIRoute):
                 if (method, path) not in ict_exact_routes and not any((ict_user_detail, ict_user_update, ict_user_delete, ict_role_edit)):
                     return HTMLResponse("This page is outside your ICT / Systems Officer permissions.",403)
             elif role == "support_staff":
-                if (method, path) not in {("GET", "/app"), ("GET", "/app/staff-portal")}:
+                support_paths = ("/app/facilities/", "/app/inventory/", "/app/transport/", "/app/health/", "/app/welfare/")
+                allowed_base = (method, path) in {("GET", "/app"), ("GET", "/app/staff-portal")}
+                if not allowed_base and not any(path.startswith(prefix) for prefix in support_paths):
                     return HTMLResponse("This page is outside your staff portal permissions.",403)
             elif role == "librarian":
                 if not (path in ("/app", "/app/librarian-portal") or path.startswith("/app/library/")):
@@ -7477,8 +7479,23 @@ def staff_portal_home(request: Request):
     school_name=escape(str((school["name"] if school else None) or "School"))
     items=[("Digital systems","Coordinate technology support and refer system issues to the authorised school administrator."),("User access support","Refer account creation and permission changes to the school administrator."),("School notices","Keep up with school-wide operational announcements.")] if ict else [("School operations","Use this shared workspace for general support-team information."),("Daily responsibilities","Follow the duties and instructions assigned by school administration."),("School communication","Refer operational questions to the designated school administrator.")]
     cards="".join("<article><b>"+escape(a)+"</b><p>"+escape(b)+"</p></article>" for a,b in items)
+    workspace_cards=""
+    if not ict:
+        from app.support_workspaces import WORKSPACES, _allowed as _support_allowed
+        workspace_items=[
+            ("facilities","Facilities & Assets","/app/facilities/register"),
+            ("inventory","Inventory & Stores","/app/inventory/items"),
+            ("transport","Transport Management","/app/transport/vehicles"),
+            ("health","Health & Welfare","/app/health/profiles"),
+        ]
+        rendered=[]
+        for workspace_key,workspace_title,workspace_url in workspace_items:
+            workspace_cfg=WORKSPACES[workspace_key]
+            if _support_allowed(request,sid,workspace_cfg["view"]):
+                rendered.append("<a class='staff-workspace-card' href='"+workspace_url+"'><b>"+escape(workspace_title)+"</b><span>Open assigned operational workspace</span><em>Open workspace →</em></a>")
+        workspace_cards="<section class='staff-workspaces'><h2>Operational Workspaces</h2><p>Workspaces enabled for your account</p><div>"+("".join(rendered) or "<div class='staff-workspace-empty'>No operational workspace has been assigned. Contact the school administrator.</div>")+"</div></section>"
     notices_html="".join("<article><b>"+escape(str(x["title"] or "School notice"))+"</b><small>"+escape(str(x["created_at"] or ""))+"</small><p>"+escape(str(x["message"] or ""))+"</p></article>" for x in notices) or "<p>No current notices.</p>"
-    body=f"""<div class='page staff-portal-page'><section class='staff-portal-hero'><div><span>DAVISCHOOL STAFF WORKSPACE</span><h1>{title}</h1><p>{intro}</p></div></section><section class='staff-portal-profile'><div><small>WELCOME</small><h2>{name}</h2><p>{designation} · {department}</p></div><b>{school_name}</b></section><section class='staff-portal-grid'>{cards}</section><section class='staff-portal-notices'><h2>School Notices</h2>{notices_html}</section></div><style>.staff-portal-page{{max-width:1100px;margin:auto}}.staff-portal-hero{{padding:24px;border:1px solid #cfdfd0;border-radius:16px;background:linear-gradient(120deg,#e1efe3,#f8fbf7);color:#214a30}}.staff-portal-hero span,.staff-portal-profile small{{font-size:9px;font-weight:900;letter-spacing:1px;color:#548060}}.staff-portal-hero h1{{font-size:25px;margin:7px 0}}.staff-portal-hero p,.staff-portal-profile p{{font-size:12px;color:#607365;margin:0}}.staff-portal-profile{{display:flex;justify-content:space-between;gap:15px;padding:18px;margin:14px 0;background:#fff;border:1px solid #e0e9df;border-radius:13px}}.staff-portal-profile h2{{font-size:18px;margin:5px 0}}.staff-portal-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}.staff-portal-grid article,.staff-portal-notices{{padding:17px;background:#fff;border:1px solid #e0e9df;border-radius:13px}}.staff-portal-grid b,.staff-portal-notices b{{font-size:12px;color:#28543a}}.staff-portal-grid p,.staff-portal-notices p{{font-size:11px;color:#697a6d;line-height:1.6}}.staff-portal-notices{{margin-top:14px}}.staff-portal-notices h2{{font-size:17px;color:#28543a}}.staff-portal-notices article{{padding:10px 0;border-top:1px solid #edf1ec}}.staff-portal-notices small{{display:block;color:#829086;font-size:10px}}@media(max-width:700px){{.staff-portal-grid{{grid-template-columns:1fr}}.staff-portal-profile{{flex-direction:column}}}}</style>"""
+    body=f"""<div class='page staff-portal-page'><section class='staff-portal-hero'><div><span>DAVISCHOOL STAFF WORKSPACE</span><h1>{title}</h1><p>{intro}</p></div></section><section class='staff-portal-profile'><div><small>WELCOME</small><h2>{name}</h2><p>{designation} · {department}</p></div><b>{school_name}</b></section><section class='staff-portal-grid'>{cards}</section>{workspace_cards}<section class='staff-portal-notices'><h2>School Notices</h2>{notices_html}</section></div><style>.staff-portal-page{{max-width:1100px;margin:auto}}.staff-portal-hero{{padding:24px;border:1px solid #cfdfd0;border-radius:16px;background:linear-gradient(120deg,#e1efe3,#f8fbf7);color:#214a30}}.staff-portal-hero span,.staff-portal-profile small{{font-size:9px;font-weight:900;letter-spacing:1px;color:#548060}}.staff-portal-hero h1{{font-size:25px;margin:7px 0}}.staff-portal-hero p,.staff-portal-profile p{{font-size:12px;color:#607365;margin:0}}.staff-portal-profile{{display:flex;justify-content:space-between;gap:15px;padding:18px;margin:14px 0;background:#fff;border:1px solid #e0e9df;border-radius:13px}}.staff-portal-profile h2{{font-size:18px;margin:5px 0}}.staff-portal-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}.staff-portal-grid article,.staff-portal-notices{{padding:17px;background:#fff;border:1px solid #e0e9df;border-radius:13px}}.staff-portal-grid b,.staff-portal-notices b{{font-size:12px;color:#28543a}}.staff-portal-grid p,.staff-portal-notices p{{font-size:11px;color:#697a6d;line-height:1.6}}.staff-workspaces{{margin-top:16px}}.staff-workspaces h2{{font-size:18px;color:#28543a;margin:0 0 4px}}.staff-workspaces>p{{font-size:11px;color:#738276;margin:0 0 10px}}.staff-workspaces>div{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}.staff-workspace-card{{display:flex;flex-direction:column;gap:7px;padding:17px;border:1px solid #d8e6d8;border-radius:13px;background:white;text-decoration:none}}.staff-workspace-card b{{font-size:13px;color:#28543a}}.staff-workspace-card span{{font-size:11px;color:#68796c}}.staff-workspace-card em{{font-style:normal;font-size:10px;font-weight:800;color:#34734a}}.staff-workspace-empty{{padding:16px;background:white;border:1px dashed #cbd9cc;border-radius:12px;color:#66766a;font-size:12px}}.staff-portal-notices{{margin-top:14px}}.staff-portal-notices h2{{font-size:17px;color:#28543a}}.staff-portal-notices article{{padding:10px 0;border-top:1px solid #edf1ec}}.staff-portal-notices small{{display:block;color:#829086;font-size:10px}}@media(max-width:700px){{.staff-portal-grid,.staff-workspaces>div{{grid-template-columns:1fr}}.staff-portal-profile{{flex-direction:column}}}}</style>"""
     return _school_page(request,title,body)
 
 
@@ -17660,6 +17677,14 @@ def roles_page(request: Request):
         ],
         "support_staff":[
             ("Support workspace","Portal Access","support_staff_portal.view","Open the shared Support Staff workspace"),
+            ("Facilities & Assets","Facilities & Assets workspace","support_staff.facilities.view","View facilities, rooms, assets and maintenance records"),
+            ("Facilities & Assets","Manage Facilities & Assets","support_staff.facilities.edit","Create, update and remove facilities and maintenance records"),
+            ("Inventory & Stores","Inventory & Stores workspace","support_staff.inventory.view","View stock items, receipts, issues and requisitions"),
+            ("Inventory & Stores","Manage Inventory & Stores","support_staff.inventory.edit","Create, update and remove inventory and stock records"),
+            ("Transport Management","Transport Management workspace","support_staff.transport.view","View vehicles, routes, learner allocations and trip logs"),
+            ("Transport Management","Manage Transport","support_staff.transport.edit","Create, update and remove transport records"),
+            ("Health & Welfare","Health & Welfare workspace","support_staff.health_welfare.view","View authorised learner health and welfare records"),
+            ("Health & Welfare","Manage Health & Welfare","support_staff.health_welfare.edit","Create, update and remove health and welfare records"),
         ],
         "librarian":[
             ("Library","Entire Library Portal","librarian_portal.view","Enable or block the independent Librarian Portal"),
@@ -17707,7 +17732,7 @@ def roles_page(request: Request):
         for group_name, features in grouped_features.items():
             feature_rows=[]
             for feature_name, feature, feature_description in features:
-                allowed=role_rule_state.get((portal_role,feature),True)
+                allowed=role_rule_state.get((portal_role,feature),False if feature.startswith("support_staff.") else True)
                 status_label="Allowed" if allowed else "Blocked"
                 action_label="Disable" if allowed else "Enable"
                 next_value=0 if allowed else 1
@@ -17726,7 +17751,7 @@ def roles_page(request: Request):
         role_label={"teacher":"Teacher Portal","parent":"Parent Portal","student":"Student Access (Shared Parent Portal)","accountant":"Accountant / Bursar Portal","ict_officer":"ICT / Systems Officer Portal","support_staff":"Support Staff Portal","hr_officer":"HR Officer Portal","librarian":"Librarian Portal"}[matrix_role]
         role_note="Students use the existing Parent Portal workspace with learner-facing access." if matrix_role=="student" else ""
         if matrix_role == "support_staff":
-            group_markup=["<section class='rp-matrix-group'><p class='rp-feature-note'>Facilities, inventory, transport, and health / welfare workspace access will be enabled when their operational pages are implemented.</p></section>"]
+            group_markup = group_markup
         role_matrix.append(
             "<details class='rp-matrix-role'><summary><span>%s</span><small>%s</small></summary><div class='rp-matrix-content'>%s%s%s</div></details>" %
             (escape(role_label),"Portal enabled" if portal_enabled else "Portal blocked",portal_toggle_html,"".join(group_markup),("<p class='rp-feature-note'>%s</p>"%escape(role_note)) if role_note else "")
@@ -17772,7 +17797,7 @@ def roles_page(request: Request):
             portal_markup="<div class='rp-account-empty'>No separate portal access switch is configured for this account role.</div>"
         feature_rows=[]
         for group_name,feature_name,feature_key,feature_description in selected_features:
-            default=role_rule_state.get((catalog_role,feature_key),True)
+            default=role_rule_state.get((catalog_role,feature_key),False if feature_key.startswith("support_staff.") else True)
             override=selected_override_map.get(feature_key)
             effective=override if override is not None else default
             source="Individual override" if override is not None else "Role default"
@@ -17793,7 +17818,7 @@ def roles_page(request: Request):
         for group_name,features in grouped.items():
             rows_html=[]
             for _,feature_name,feature_key,feature_description in features:
-                default=role_rule_state.get((catalog_role,feature_key),True)
+                default=role_rule_state.get((catalog_role,feature_key),False if feature_key.startswith("support_staff.") else True)
                 override=selected_override_map.get(feature_key)
                 effective=override if override is not None else default
                 source="Individual override" if override is not None else "Role default"
@@ -24527,3 +24552,8 @@ def finance_budget_add(request: Request,budget_year:str=Form(...),department:str
                 (_finance_uid(),sid,budget_year.strip(),department.strip(),account_code.strip(),amount,_finance_now()))
     _audit(cur,sid,request,"FINANCE_BUDGET_CREATE",budget_year.strip()+" "+department.strip());con.commit();con.close()
     return RedirectResponse("/app/finance/budgets",303)
+
+
+# Register the operational Support Staff workspace routes after the shared UI helpers are defined.
+from app.support_workspaces import router as support_workspaces_router
+router.include_router(support_workspaces_router)
