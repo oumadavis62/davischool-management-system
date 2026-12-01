@@ -22688,6 +22688,52 @@ def _ensure_admissions_schema(cur):
     for column_name, column_type in admission_columns.items():
         if column_name not in existing_admission_columns:
             cur.execute(f"ALTER TABLE admission_applications ADD COLUMN {column_name} {column_type}")
+
+    # Every direct Students List enrolment needs its own immutable save timestamp.
+    # Older student schemas did not have a creation-date column, so the previous
+    # conditional insert silently skipped it and left admission letters blank.
+    student_columns = {
+        str(row["name"]) for row in cur.execute("PRAGMA table_info(students)").fetchall()
+    }
+    if "created_at" not in student_columns:
+        cur.execute("ALTER TABLE students ADD COLUMN created_at TEXT")
+        student_columns.add("created_at")
+
+    # Recover original save dates for existing direct entries where a reliable
+    # enrolment-history or STUDENT_CREATE audit timestamp is available.
+    try:
+        cur.execute("""UPDATE students
+            SET created_at=(
+                SELECT MIN(NULLIF(trim(h.changed_at),''))
+                FROM student_class_history h
+                WHERE h.school_id=students.school_id AND h.student_id=students.id
+            )
+            WHERE (created_at IS NULL OR trim(created_at)='')
+              AND EXISTS (
+                SELECT 1 FROM student_class_history h
+                WHERE h.school_id=students.school_id AND h.student_id=students.id
+                  AND NULLIF(trim(h.changed_at),'') IS NOT NULL
+              )""")
+    except Exception:
+        pass
+    try:
+        missing_dates = cur.execute("""SELECT id,admission_no FROM students
+            WHERE created_at IS NULL OR trim(created_at)=''""").fetchall()
+        for saved_student in missing_dates:
+            saved_admission_no = str(saved_student["admission_no"] or "").strip()
+            if not saved_admission_no:
+                continue
+            audit_date = cur.execute("""SELECT timestamp FROM system_audit
+                WHERE school_id=(SELECT school_id FROM students WHERE id=?)
+                  AND action='STUDENT_CREATE' AND details LIKE ?
+                ORDER BY timestamp ASC LIMIT 1""",
+                (saved_student["id"], "%(" + saved_admission_no + ")%")).fetchone()
+            if audit_date and audit_date["timestamp"]:
+                cur.execute("UPDATE students SET created_at=? WHERE id=? AND (created_at IS NULL OR trim(created_at)='')",
+                    (audit_date["timestamp"], saved_student["id"]))
+    except Exception:
+        pass
+
     # Stable, human-readable application references are derived from the immutable
     # application ID, so they remain unchanged when a record is edited.
     legacy_refs = cur.execute("""SELECT id,application_date,created_at FROM admission_applications
@@ -23694,6 +23740,9 @@ def admission_letter_print(request: Request, application_id: int):
     if denied: return denied
     con = _db()
     try:
+        cur = con.cursor()
+        _ensure_student_history_table(cur)
+        _ensure_admissions_schema(cur)
         if application_id < 0:
             # Negative route IDs identify direct Students Manager records; no
             # synthetic application or duplicate student record is created.
