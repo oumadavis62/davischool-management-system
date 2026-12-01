@@ -4,7 +4,7 @@ from html import escape
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app.new_ui import _audit, _db, _school_page, _school_session
+from app.new_ui import _audit, _db, _require_permission, _school_page, _school_session
 
 router = APIRouter()
 
@@ -87,13 +87,21 @@ dialog:has(.ds-modal-close)>*:first-child{padding-right:42px}
 
 
 
-def _health_guard(request):
+def _health_guard(request, permission="view"):
     sid = _school_session(request)
     if not sid:
         return None, RedirectResponse("/", 303)
-    if str(request.session.get("role", "")) not in ("school_admin", "registrar"):
-        return None, HTMLResponse("Health and welfare records are restricted to school administrators and registrars.", 403)
-    return sid, None
+    role = str(request.session.get("role", "")).strip().lower()
+    if role in ("school_admin", "registrar"):
+        return sid, None
+    if role == "support_staff":
+        if not _require_permission(request, sid, "support_staff_portal.view"):
+            return None, HTMLResponse("Support Staff portal access has not been enabled.", 403)
+        key = "support_staff.health_welfare.edit" if permission == "edit" else "support_staff.health_welfare.view"
+        if not _require_permission(request, sid, key):
+            return None, HTMLResponse("You do not have permission to access Health & Welfare.", 403)
+        return sid, None
+    return None, HTMLResponse("Health and welfare records are restricted to authorized school staff.", 403)
 
 
 def _health_schema(cur):
@@ -256,7 +264,7 @@ def health_profile_save(request: Request, student_id: int = Form(...), blood_gro
     allergies: str = Form(""), medical_conditions: str = Form(""), medication: str = Form(""),
     emergency_contact_name: str = Form(""), emergency_contact_phone: str = Form(""),
     doctor_or_facility: str = Form(""), notes: str = Form("")):
-    sid, denied = _health_guard(request)
+    sid, denied = _health_guard(request, "edit")
     if denied:
         return denied
     con = _db()
@@ -343,7 +351,7 @@ def clinic_visit_save(request: Request, student_id: int = Form(...), visit_date:
     complaint: str = Form(...), assessment: str = Form(""), treatment: str = Form(""),
     outcome: str = Form(""), guardian_notified: str = Form("No"), follow_up_date: str = Form(""),
     attended_by: str = Form("")):
-    sid, denied = _health_guard(request)
+    sid, denied = _health_guard(request, "edit")
     if denied:
         return denied
     try:
@@ -443,7 +451,7 @@ def welfare_cases_page(request: Request, status: str = "Open"):
 def welfare_case_add(request: Request, student_id: int = Form(...), category: str = Form(...),
     priority: str = Form("Normal"), concern: str = Form(...), action_plan: str = Form(""),
     assigned_to: str = Form(""), follow_up_date: str = Form("")):
-    sid, denied = _health_guard(request)
+    sid, denied = _health_guard(request, "edit")
     if denied:
         return denied
     if category not in ("Attendance", "Safeguarding", "Financial support", "Learning support",
@@ -481,7 +489,7 @@ def welfare_case_add(request: Request, student_id: int = Form(...), category: st
 
 @router.post("/app/welfare/cases/{case_id}/status")
 def welfare_case_status(request: Request, case_id: int, status: str = Form(...)):
-    sid, denied = _health_guard(request)
+    sid, denied = _health_guard(request, "edit")
     if denied:
         return denied
     if status not in ("Open", "In Progress", "Closed"):
