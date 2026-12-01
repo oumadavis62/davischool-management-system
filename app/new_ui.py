@@ -14355,6 +14355,39 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           .report-card .print-footer{{margin-top:auto!important}}
           .report-card *{{writing-mode:horizontal-tb!important;max-inline-size:100%%}}
         }}
+
+        /* PRINT PAGINATION CORRECTION: force a new physical sheet before
+           every report after the first. Do not depend on break-after. */
+        @page{{size:A4 portrait;margin:6mm}}
+        @media print{{
+          html,body{{margin:0!important;padding:0!important;width:100%%!important;background:#fff!important}}
+          .reports-workspace,.reports-list{{
+            display:block!important;width:100%%!important;max-width:none!important;
+            margin:0!important;padding:0!important;overflow:visible!important;
+          }}
+          .reports-list>.report-card{{
+            display:flex!important;position:relative!important;float:none!important;clear:both!important;
+            box-sizing:border-box!important;width:198mm!important;min-width:198mm!important;max-width:198mm!important;
+            height:285mm!important;min-height:285mm!important;max-height:285mm!important;
+            margin:0!important;padding:5mm 6mm 4mm!important;overflow:hidden!important;
+            break-inside:avoid-page!important;page-break-inside:avoid!important;
+            break-after:auto!important;page-break-after:auto!important;
+            transform:none!important;zoom:1!important;box-shadow:none!important;border-radius:0!important;
+          }}
+          .reports-list>.report-card+.report-card{{
+            break-before:page!important;page-break-before:always!important;
+          }}
+          .reports-list>.report-card:last-child{{
+            break-after:auto!important;page-break-after:auto!important;
+          }}
+          .reports-list>.report-card .doc-header{{width:100%%!important;min-width:0!important}}
+          .reports-list>.report-card table{{width:100%%!important;max-width:100%%!important;table-layout:fixed!important}}
+          .reports-list>.report-card .comments,
+          .reports-list>.report-card .sign,
+          .reports-list>.report-card .report-dates,
+          .reports-list>.report-card .report-trend,
+          .reports-list>.report-card .print-footer{{width:100%%!important;max-width:100%%!important}}
+        }}
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
