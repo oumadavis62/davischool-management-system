@@ -125,10 +125,16 @@ def _render(request, prefix, section):
         cur = con.cursor()
         _prepare(cur)
         if section == "reports":
-            records = cur.execute(
-                "SELECT record_type,status,COUNT(*) AS total FROM ds_support_workspace_records WHERE school_id=? AND workspace=? GROUP BY record_type,status ORDER BY record_type,status",
-                (sid, prefix),
-            ).fetchall()
+            if prefix == "health":
+                records = cur.execute(
+                    "SELECT record_type,status,COUNT(*) AS total FROM ds_support_workspace_records WHERE school_id=? AND workspace IN ('health','welfare') GROUP BY record_type,status ORDER BY record_type,status",
+                    (sid,),
+                ).fetchall()
+            else:
+                records = cur.execute(
+                    "SELECT record_type,status,COUNT(*) AS total FROM ds_support_workspace_records WHERE school_id=? AND workspace=? GROUP BY record_type,status ORDER BY record_type,status",
+                    (sid, prefix),
+                ).fetchall()
             entries = []
         else:
             entries = cur.execute(
@@ -136,10 +142,13 @@ def _render(request, prefix, section):
                 (sid, prefix, section),
             ).fetchall()
             records = []
-        total = cur.execute(
-            "SELECT COUNT(*) AS n FROM ds_support_workspace_records WHERE school_id=? AND workspace=?",
-            (sid, prefix),
-        ).fetchone()["n"]
+        if prefix == "health":
+            total = cur.execute("SELECT COUNT(*) AS n FROM ds_support_workspace_records WHERE school_id=? AND workspace IN ('health','welfare')", (sid,)).fetchone()["n"]
+        else:
+            total = cur.execute(
+                "SELECT COUNT(*) AS n FROM ds_support_workspace_records WHERE school_id=? AND workspace=?",
+                (sid, prefix),
+            ).fetchone()["n"]
     finally:
         con.close()
     can_edit = role in ("school_admin", "registrar") or _allowed(request, sid, cfg["edit"])
@@ -150,6 +159,11 @@ def _render(request, prefix, section):
             _path(prefix, key), escape(label)
         ) for key, label in cfg["sections"].items()
     )
+    if prefix == "health":
+        tabs += "<a href='/app/welfare/cases'>Student Welfare Cases</a>"
+    elif prefix == "welfare":
+        tabs = "<a href='/app/health/profiles'>Student Health Profiles</a><a href='/app/health/visits'>Clinic Visits</a>" + tabs
+
     privacy = "<p class='ws-privacy'>Health and welfare records are confidential. Access and changes are recorded. Only enter information needed for an assigned school duty.</p>" if prefix in ("health", "welfare") else ""
     form_html = ""
     if section != "reports" and can_edit:
