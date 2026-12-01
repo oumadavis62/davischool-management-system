@@ -88,13 +88,15 @@ def _allowed(request, sid, permission):
         return True
     if role != "support_staff":
         return False
+    if not _require_permission(request, sid, "support_staff_portal.view"):
+        return False
     con = _db()
     try:
         cur = con.cursor()
         _ensure_user_permissions_table(cur, con)
         uid = int(request.session.get("user_id") or 0)
         row = cur.execute(
-            "SELECT enabled FROM user_permissions WHERE school_id=? AND user_id=? AND permission=? ORDER BY id DESC LIMIT 1",
+            "SELECT enabled FROM user_permissions WHERE school_id=? AND user_id=? AND permission=? LIMIT 1",
             (sid, uid, permission),
         ).fetchone()
         if row is not None:
