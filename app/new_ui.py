@@ -13330,6 +13330,8 @@ def report_card_pdf(request: Request, exam_id: str = "", exam_ids: str = "", stu
         exams = cur.execute("SELECT * FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)).fetchall()
         if not selected_exam_ids and exams:
             selected_exam_ids = [int(exams[0]["id"])]
+        period_error=_assessment_period_error(cur,sid,selected_exam_ids)
+        if period_error:return HTMLResponse(escape(period_error),400)
         stid = int(student_id) if str(student_id).isdigit() else 0
         st = cur.execute(
             "SELECT s.*,c.name class_name,c.stream FROM students s LEFT JOIN classes c ON c.id=s.class_id WHERE s.id=? AND s.school_id=?",
@@ -13357,7 +13359,6 @@ def report_card_pdf(request: Request, exam_id: str = "", exam_ids: str = "", stu
                 if str(row["comment"] or "").strip():
                     comments[int(row["subject_id"])] = str(row["comment"])
         class_name = f"{st['class_name'] or ''} {st['stream'] or ''}".strip()
-        exam_names = ", ".join(str(e["name"] or "") for e in exams if int(e["id"]) in set(selected_exam_ids))
         styles = _pdf_styles()
         from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
         from reportlab.lib import colors
@@ -13446,7 +13447,6 @@ def report_cards_class_pdf(request: Request, exam_id: str = "", exam_ids: str = 
         report_dates = _get_report_card_dates(cur,sid,selected_exam_ids[0])
         opening_text = escape(_format_report_card_date(report_dates["opening_date"]))
         closing_text = escape(_format_report_card_date(report_dates["closing_date"]))
-        exam_names = ", ".join(str(e["name"] or "") for e in exams if int(e["id"]) in set(selected_exam_ids))
         styles = _pdf_styles()
         from reportlab.platypus import Table, TableStyle, Paragraph, Spacer, PageBreak
         from reportlab.lib import colors
