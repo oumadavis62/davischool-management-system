@@ -14231,28 +14231,12 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           .report-card .doc-school-kicker{font-size:6px!important;letter-spacing:1.35px!important}
           .report-card .doc-contact{font-size:7px!important;line-height:1.15!important;column-gap:9px!important}
         }
-        </style></head><body><main class='reports-workspace'>
-        <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
-        <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
-        <section class='reports-control'><div class='reports-search'><span>⌕</span><input id='reportSearch' type='search' placeholder='Search learner name or admission number...'></div><label class='reports-select-all'><input type='checkbox' id='selectAllReports'> Select all learners</label><div class='reports-actions'><button type='button' class='reports-secondary' id='printSelectedReports'>Print selected</button><a class='reports-download' href='%s'>Download all PDF</a><button class='reports-primary' onclick='window.print()'>Print all reports</button></div></section>
-        <div class='reports-count' id='reportsCount'>Showing %d of %d learner reports</div>
-        <section class='reports-list' id='reportsList'>%s</section>
-        <div class='report-preview-modal' id='reportPreviewModal' aria-hidden='true'><div class='report-preview-dialog' role='dialog' aria-modal='true' aria-label='Learner report preview'><div class='report-preview-head'><div><b>Report preview</b><span>Individual learner report card</span></div><div class='report-preview-head-actions'><button type='button' id='printPreviewReport'>Print this report</button><button type='button' id='closeReportPreview' aria-label='Close preview'>×</button></div></div><div id='reportPreviewContent'></div></div></div>
-        </main>
-        <script>
-        (function(){{
-  var list=document.getElementById('reportsList'),search=document.getElementById('reportSearch'),count=document.getElementById('reportsCount'),all=document.getElementById('selectAllReports'),modal=document.getElementById('reportPreviewModal'),previewContent=document.getElementById('reportPreviewContent');
-  if(!list||!search||!count||!all||!modal||!previewContent)return;
-  function cards(){{return Array.prototype.slice.call(list.querySelectorAll('.report-card'));}}
-  function updateCount(){{var items=cards(),visible=items.filter(function(card){{return !card.hidden;}}).length;count.textContent='Showing '+visible+' of '+items.length+' learner reports';}}
-  function updateSelectAll(){{var items=cards(),visible=items.filter(function(card){{return !card.hidden;}}),selected=visible.filter(function(card){{var box=card.querySelector('.report-select');return box&&box.checked;}}).length;all.checked=visible.length>0&&selected===visible.length;all.indeterminate=selected>0&&selected<visible.length;}}
-  function closePreview(){{modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('report-preview-open');previewContent.innerHTML='';}}
-  function openPrintWindow(title,selectedCards){{var w=window.open('about:blank','_blank');if(!w){{alert('Your browser blocked the print window. Allow pop-ups for this site, then try again.');return;}}var styles=Array.prototype.map.call(document.querySelectorAll('style'),function(style){{return style.innerHTML;}}).join('\\n');var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>'+styles+' .report-card-tools{{display:none!important}} body{{background:#fff!important}} .report-card{{margin:0 auto!important;box-shadow:none!important}}
-        /* FINAL REPORT SHEET LAYOUT OVERRIDES: keep these after legacy print rules. */
+        
+        /* FINAL REPORT SHEET LAYOUT OVERRIDES: after all legacy rules. */
         .reports-workspace .reports-list>.report-card>.summary{
           display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
           align-items:stretch!important;justify-content:space-between!important;
-          width:100%!important;gap:8px!important;margin:14px 0 0!important;padding:0!important;
+          width:100%%!important;gap:8px!important;margin:14px 0 0!important;padding:0!important;
         }
         .reports-workspace .reports-list>.report-card>.summary>div{
           display:flex!important;flex:1 1 0!important;min-width:0!important;min-height:62px!important;
@@ -14271,8 +14255,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           font-weight:900!important;color:#174b32!important;overflow-wrap:anywhere!important;
         }
         .reports-workspace .reports-list>.report-card .report-trend{
-          display:block!important;width:100%!important;height:auto!important;min-height:0!important;
-          max-width:100%!important;margin:14px 0 0!important;padding:12px 14px 8px!important;
+          display:block!important;width:100%%!important;height:auto!important;min-height:0!important;
+          max-width:100%%!important;margin:14px 0 0!important;padding:12px 14px 8px!important;
           box-sizing:border-box!important;border:1px solid #d6e3d8!important;border-radius:8px!important;
           background:#fff!important;overflow:visible!important;
         }
@@ -14282,12 +14266,12 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         }
         .reports-workspace .reports-list>.report-card .trend-chart,
         .reports-workspace .reports-list>.report-card .trend-chart svg{
-          display:block!important;position:static!important;width:100%!important;height:125px!important;
-          max-width:100%!important;overflow:visible!important;box-sizing:border-box!important;
+          display:block!important;position:static!important;width:100%%!important;height:125px!important;
+          max-width:100%%!important;overflow:visible!important;box-sizing:border-box!important;
         }
         .reports-workspace .reports-list>.report-card .sign{
           display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-          align-items:end!important;gap:28px!important;width:100%!important;margin:22px 0 0!important;
+          align-items:end!important;gap:28px!important;width:100%%!important;margin:22px 0 0!important;
           break-inside:avoid!important;
         }
         .reports-workspace .reports-list>.report-card .sign .report-signatory{
@@ -14295,7 +14279,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           min-width:0!important;text-align:left!important;
         }
         .reports-workspace .reports-list>.report-card .sign .signature-line{
-          display:block!important;width:100%!important;height:20px!important;margin-top:2px!important;
+          display:block!important;width:100%%!important;height:20px!important;margin-top:2px!important;
           border:0!important;border-bottom:1px solid #59665d!important;
         }
         .reports-workspace .reports-list>.report-card .sign .signature-caption{
@@ -14304,12 +14288,12 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         .reports-workspace .reports-list>.report-card .report-dates{
           display:flex!important;flex-direction:row!important;justify-content:flex-start!important;
           align-items:center!important;gap:8px 24px!important;flex-wrap:wrap!important;
-          width:100%!important;margin:16px 0 0!important;padding:9px 12px!important;
+          width:100%%!important;margin:16px 0 0!important;padding:9px 12px!important;
           background:#f1f6f1!important;border:1px solid #d7e5d9!important;border-radius:7px!important;
           box-sizing:border-box!important;
         }
         .reports-workspace .reports-list>.report-card .report-dates .dates-kicker{
-          display:block!important;flex:0 0 100%!important;width:100%!important;
+          display:block!important;flex:0 0 100%%!important;width:100%%!important;
           font-size:7px!important;letter-spacing:.8px!important;text-align:left!important;
         }
         .reports-workspace .reports-list>.report-card .report-dates>div{
@@ -14317,7 +14301,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         }
         .reports-workspace .reports-list>.report-card .print-footer{
           display:flex!important;flex-direction:row!important;justify-content:space-between!important;
-          align-items:center!important;gap:12px!important;width:100%!important;margin-top:auto!important;
+          align-items:center!important;gap:12px!important;width:100%%!important;margin-top:auto!important;
           padding-top:7px!important;border-top:1px solid #d3e1d5!important;text-align:left!important;
         }
         @media print{
@@ -14335,6 +14319,23 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           .reports-workspace .reports-list>.report-card>.summary .summary-label{font-size:6px!important}
           .reports-workspace .reports-list>.report-card>.summary .summary-value{font-size:11px!important}
         }
+        </style></head><body><main class='reports-workspace'>
+        <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
+        <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
+        <section class='reports-control'><div class='reports-search'><span>⌕</span><input id='reportSearch' type='search' placeholder='Search learner name or admission number...'></div><label class='reports-select-all'><input type='checkbox' id='selectAllReports'> Select all learners</label><div class='reports-actions'><button type='button' class='reports-secondary' id='printSelectedReports'>Print selected</button><a class='reports-download' href='%s'>Download all PDF</a><button class='reports-primary' onclick='window.print()'>Print all reports</button></div></section>
+        <div class='reports-count' id='reportsCount'>Showing %d of %d learner reports</div>
+        <section class='reports-list' id='reportsList'>%s</section>
+        <div class='report-preview-modal' id='reportPreviewModal' aria-hidden='true'><div class='report-preview-dialog' role='dialog' aria-modal='true' aria-label='Learner report preview'><div class='report-preview-head'><div><b>Report preview</b><span>Individual learner report card</span></div><div class='report-preview-head-actions'><button type='button' id='printPreviewReport'>Print this report</button><button type='button' id='closeReportPreview' aria-label='Close preview'>×</button></div></div><div id='reportPreviewContent'></div></div></div>
+        </main>
+        <script>
+        (function(){{
+  var list=document.getElementById('reportsList'),search=document.getElementById('reportSearch'),count=document.getElementById('reportsCount'),all=document.getElementById('selectAllReports'),modal=document.getElementById('reportPreviewModal'),previewContent=document.getElementById('reportPreviewContent');
+  if(!list||!search||!count||!all||!modal||!previewContent)return;
+  function cards(){{return Array.prototype.slice.call(list.querySelectorAll('.report-card'));}}
+  function updateCount(){{var items=cards(),visible=items.filter(function(card){{return !card.hidden;}}).length;count.textContent='Showing '+visible+' of '+items.length+' learner reports';}}
+  function updateSelectAll(){{var items=cards(),visible=items.filter(function(card){{return !card.hidden;}}),selected=visible.filter(function(card){{var box=card.querySelector('.report-select');return box&&box.checked;}}).length;all.checked=visible.length>0&&selected===visible.length;all.indeterminate=selected>0&&selected<visible.length;}}
+  function closePreview(){{modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('report-preview-open');previewContent.innerHTML='';}}
+  function openPrintWindow(title,selectedCards){{var w=window.open('about:blank','_blank');if(!w){{alert('Your browser blocked the print window. Allow pop-ups for this site, then try again.');return;}}var styles=Array.prototype.map.call(document.querySelectorAll('style'),function(style){{return style.innerHTML;}}).join('\\n');var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>'+styles+' .report-card-tools{{display:none!important}} body{{background:#fff!important}} .report-card{{margin:0 auto!important;box-shadow:none!important}}
         </style></head><body><main class="reports-workspace"><div class="reports-list">'+selectedCards.map(function(card){{var clone=card.cloneNode(true);clone.querySelectorAll('.report-card-tools').forEach(function(tool){{tool.remove();}});return clone.outerHTML;}}).join('')+'</div></main></body></html>';w.document.open();w.document.write(html);w.document.close();w.onload=function(){{w.focus();w.print();}};}}
   search.addEventListener('input',function(){{var q=this.value.trim().toLowerCase();cards().forEach(function(card){{card.hidden=!!q&&!card.textContent.toLowerCase().includes(q);}});updateCount();updateSelectAll();}});
   all.addEventListener('change',function(){{cards().filter(function(card){{return !card.hidden;}}).forEach(function(card){{var box=card.querySelector('.report-select');if(box)box.checked=all.checked;}});all.indeterminate=false;updateSelectAll();}});
