@@ -178,11 +178,8 @@ def _parse_assessment_ids(exam_ids="", exam_id=""):
 
 
 def _average_selected_assessments(cur, school_id, student_id, exam_ids, term="", year=""):
-    """Return subject-level averages for selected assessments.
-    
-    This calculation layer is deliberately isolated from the existing screens.
-    Missing marks are ignored, while available assessment marks are averaged.
-    """
+    """Return subject-level averages; absent marks count as zero."""
+
     ids = _parse_assessment_ids(",".join(str(x) for x in (exam_ids or [])))
     if not ids:
         return {}
@@ -201,10 +198,10 @@ def _average_selected_assessments(cur, school_id, student_id, exam_ids, term="",
     rows = cur.execute(sql, params).fetchall()
     buckets = {}
     for row in rows:
-        if row["marks"] is None or str(row["marks"]).strip() == "":
-            continue
         try:
-            buckets.setdefault(int(row["subject_id"]), []).append(float(row["marks"]))
+            buckets.setdefault(int(row["subject_id"]), []).append(
+                0.0 if row["marks"] is None or str(row["marks"]).strip() == "" else float(row["marks"])
+            )
         except (TypeError, ValueError):
             continue
     return {subject_id: sum(values) / len(values) for subject_id, values in buckets.items() if values}
@@ -4588,26 +4585,31 @@ def _student_result_for_assessments(cur, school_id, student_id, exam_ids, gradin
         "ORDER BY sub.name,m.exam_id",
         [school_id, student_id] + ids
     ).fetchall()
+    # Keep every subject row, including rows whose mark is missing. Missing
+    # marks display as a dash, but contribute zero to the average denominator.
     buckets = {}
+    sources = {}
     for row in rows:
-        if row["marks"] is None or str(row["marks"]).strip() == "":
-            continue
         try:
             subject_id = int(row["subject_id"])
             exam_value = int(row["exam_id"])
-            buckets.setdefault(subject_id, {})[exam_value] = float(row["marks"])
+            buckets.setdefault(subject_id, {})[exam_value] = (
+                None if row["marks"] is None or str(row["marks"]).strip() == ""
+                else float(row["marks"])
+            )
+            sources.setdefault(subject_id, row)
         except (TypeError, ValueError):
             continue
     details = []
     exam_marks = {}
     total = points = 0.0
     for subject_id, by_exam in buckets.items():
-        values = list(by_exam.values())
-        average = sum(values) / len(values)
-        source = next(r for r in rows if int(r["subject_id"]) == subject_id)
+        values = [float(by_exam[eid]) for eid in ids if by_exam.get(eid) is not None]
+        average = sum(values) / float(len(ids))
+        source = sources[subject_id]
         grade, pt = _subject_grade_points(cur, school_id, subject_id, average, grading_rules)
         details.append((source, average, grade, float(pt or 0)))
-        exam_marks[subject_id] = {exam_id: by_exam[exam_id] for exam_id in ids if exam_id in by_exam}
+        exam_marks[subject_id] = {exam_id: by_exam.get(exam_id) for exam_id in ids}
         total += average
         points += float(pt or 0)
     count = len(details)
@@ -4645,8 +4647,6 @@ def _bulk_student_results_for_assessments(cur, school_id, students, exam_ids, gr
     by_student = {}
     for row in rows:
         try:
-            if row["marks"] is None or str(row["marks"]).strip() == "":
-                continue
             by_student.setdefault(int(row["student_id"]), []).append(row)
         except (TypeError, ValueError):
             continue
@@ -4660,7 +4660,10 @@ def _bulk_student_results_for_assessments(cur, school_id, students, exam_ids, gr
             try:
                 subject_id = int(row["subject_id"])
                 exam_value = int(row["exam_id"])
-                buckets.setdefault(subject_id, {})[exam_value] = float(row["marks"])
+                raw_mark = row["marks"]
+                buckets.setdefault(subject_id, {})[exam_value] = (
+                    None if raw_mark is None or str(raw_mark).strip() == "" else float(raw_mark)
+                )
                 sources.setdefault(subject_id, row)
             except (TypeError, ValueError):
                 continue
@@ -4668,12 +4671,12 @@ def _bulk_student_results_for_assessments(cur, school_id, students, exam_ids, gr
         exam_marks = {}
         total = points = 0.0
         for subject_id, by_exam in buckets.items():
-            values = list(by_exam.values())
-            average = sum(values) / len(values)
+            values = [float(by_exam[eid]) for eid in ids if by_exam.get(eid) is not None]
+            average = sum(values) / float(len(ids))
             source = sources[subject_id]
             grade, pt = _subject_grade_points(cur, school_id, subject_id, average, grading_rules)
             details.append((source, average, grade, float(pt or 0)))
-            exam_marks[subject_id] = {exam_id: by_exam[exam_id] for exam_id in ids if exam_id in by_exam}
+            exam_marks[subject_id] = {exam_id: by_exam.get(exam_id) for exam_id in ids}
             total += average
             points += float(pt or 0)
         count = len(details)
