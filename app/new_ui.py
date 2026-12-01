@@ -15246,6 +15246,18 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
             report_final=(int(locked_count)==len(marked_subjects))
         elif rows:
             report_final=False
+        if len(selected_exam_ids)>1:
+            report_final=True
+            for check_eid in selected_exam_ids:
+                exam_subjects=cur.execute("SELECT DISTINCT subject_id FROM marks WHERE school_id=? AND student_id=? AND exam_id=? AND marks IS NOT NULL AND TRIM(CAST(marks AS TEXT))<>''",(sid,stid,int(check_eid))).fetchall()
+                if not exam_subjects:
+                    report_final=False
+                    break
+                subject_ids=[int(x["subject_id"]) for x in exam_subjects]
+                lock_count=cur.execute("SELECT COUNT(*) c FROM academic_locks WHERE school_id=? AND exam_id=? AND class_id=? AND subject_id IN (%s)" % ",".join("?" for _ in subject_ids),[sid,int(check_eid),int(st["class_id"] or 0)]+subject_ids).fetchone()["c"]
+                if int(lock_count or 0)<len(subject_ids):
+                    report_final=False
+                    break
         # Position is calculated from total marks among students in the same class.
         totals=cur.execute("""SELECT s.id,COALESCE(SUM(m.marks),0) total
           FROM students s LEFT JOIN marks m ON m.student_id=s.id AND m.school_id=? AND m.exam_id=? AND m.class_id=?
@@ -15314,6 +15326,25 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
         by_student={}
         for mr in cm_rows: by_student.setdefault(int(mr["student_id"]),[]).append(float(mr["marks"] or 0))
         if by_student: class_mean=sum(sum(v)/len(v) for v in by_student.values())/len(by_student)
+    if st and len(selected_exam_ids)>1:
+        class_students=[student for student in students if int(student["class_id"] or 0)==int(st["class_id"] or 0)]
+        class_results=_bulk_student_results_for_assessments(cur,sid,class_students,selected_exam_ids,_load_grading_rules(cur,sid),_load_overall_grading_rules(cur,sid))
+        ranked=sorted(((student,class_results.get(int(student["id"]),{})) for student in class_students),
+                      key=lambda item:(-float(item[1].get("total",0) or 0),str(item[0]["name"] or "").casefold()))
+        class_total_students=len(ranked)
+        position="—"
+        previous_total=None
+        current_rank=0
+        for index,(ranked_student,ranked_result) in enumerate(ranked,1):
+            rank_total=float(ranked_result.get("total",0) or 0)
+            if previous_total is None or rank_total!=previous_total:
+                current_rank=index
+                previous_total=rank_total
+            if int(ranked_student["id"])==int(st["id"]):
+                position=current_rank
+                break
+        class_averages=[float(item.get("average",0) or 0) for _,item in ranked if int(item.get("count",0) or 0)>0]
+        class_mean=(sum(class_averages)/len(class_averages)) if class_averages else 0.0
     overall_rules_for_key=_load_overall_grading_rules(cur,sid) if st else []
     grade_key_html="".join("<span><b>%s</b> %.1f%%–%.1f%%</span>" % (escape(str(r["grade"] or "")),float(r["min_total"] or 0),float(r["max_total"] or 0)) for r in overall_rules_for_key)
     grade_key_html=("<div class=\"report-grade-key\"><b>Grading Key</b><div>"+grade_key_html+"</div></div>") if grade_key_html else ""
