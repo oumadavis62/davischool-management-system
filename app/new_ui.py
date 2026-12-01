@@ -14594,21 +14594,26 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           }
         }
 
-        /* Centre each signatory block and keep a clear 20%% gap between them. */
+        /* Final signatory layout: centred 40% blocks with an exact 20% centre gap. */
         .report-card .sign{{
           display:grid!important;
-          grid-template-columns:40%% 40%%!important;
-          justify-content:space-between!important;
+          grid-template-columns:40%% minmax(0,40%%)!important;
+          column-gap:20%%!important;
+          justify-content:center!important;
           align-items:start!important;
-          column-gap:0!important;
+          width:100%%!important;
+          box-sizing:border-box!important;
+          margin-left:auto!important;
+          margin-right:auto!important;
         }}
-        .report-card .sign .report-signatory{{
+        .report-card .sign > .report-signatory{{
           display:flex!important;
           flex-direction:column!important;
           align-items:center!important;
           justify-content:flex-start!important;
           width:100%%!important;
           min-width:0!important;
+          box-sizing:border-box!important;
           text-align:center!important;
         }}
         .report-card .sign .signatory-heading{{
@@ -14617,21 +14622,43 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           align-items:center!important;
           justify-content:center!important;
           width:100%%!important;
+          margin:0!important;
           text-align:center!important;
         }}
-        .report-card .sign .report-signatory>b,
-        .report-card .sign .signatory-heading b,
+        .report-card .sign .report-signatory b,
         .report-card .sign .signatory-name,
         .report-card .sign .signature-caption{{
           display:block!important;
           width:100%%!important;
+          margin-left:0!important;
+          margin-right:0!important;
           text-align:center!important;
         }}
         .report-card .sign .signature-line{{
+          display:block!important;
           width:68%%!important;
           max-width:68%%!important;
           margin:5px auto 0!important;
           align-self:center!important;
+          box-sizing:border-box!important;
+        }}
+        @media print{{
+          .report-card .sign{{
+            grid-template-columns:40%% minmax(0,40%%)!important;
+            column-gap:20%%!important;
+            justify-content:center!important;
+          }}
+          .report-card .sign > .report-signatory,
+          .report-card .sign .signatory-heading,
+          .report-card .sign .signatory-name,
+          .report-card .sign .signature-caption{{
+            text-align:center!important;
+            align-items:center!important;
+          }}
+          .report-card .sign .signature-line{{
+            margin-left:auto!important;
+            margin-right:auto!important;
+          }}
         }}
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
