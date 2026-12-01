@@ -13482,34 +13482,53 @@ def _report_card_line_graph(story,trend,styles):
     except Exception as exc:print("MABALE_ICT REPORT CARD TREND GRAPH FALLBACK:",repr(exc),flush=True)
 
 def _report_card_line_graph_html(trend):
-    """Render a compact, legible assessment trend with stable SVG coordinates."""
+    """Render a clean, balanced academic trend chart for screen and print."""
     if not trend:
         return ""
     points=[]
-    count=len(trend)
+    source_count=len(trend)
     for index,(label,value,eid) in enumerate(trend):
         try:
             score=max(0.0,min(100.0,float(value)))
         except (TypeError,ValueError):
             continue
-        x=50.0 if count==1 else 12.0+(76.0*index/(count-1))
-        y=86.0-(score*.68)
-        points.append((x,y,score,str(label or "Assessment")))
+        points.append((index,score,str(label or "Assessment")))
     if not points:
         return ""
+    width,height=640.0,178.0
+    left,right,top,bottom=42.0,18.0,18.0,42.0
+    plot_width=width-left-right
+    plot_height=height-top-bottom
+    count=len(points)
+    plotted=[]
+    for index,score,label in points:
+        x=left+(plot_width/2.0 if count==1 else plot_width*index/max(source_count-1,1))
+        y=top+plot_height*(100.0-score)/100.0
+        plotted.append((x,y,score,label))
     grid=[]
     for tick in (0,25,50,75,100):
-        y=86.0-(tick*.68)
-        grid.append("<line x1='9' y1='%.1f' x2='91' y2='%.1f'></line><text x='7' y='%.1f' class='trend-axis-label'>%s</text>" % (y,y,y+1.1,tick))
-    polyline=" ".join("%.1f,%.1f" % (x,y) for x,y,score,label in points)
+        y=top+plot_height*(100.0-tick)/100.0
+        grid.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f'></line><text x='31' y='%.1f' class='trend-axis-label' text-anchor='end'>%s</text>" % (left,y,width-right,y+3.5,tick))
+    polyline=" ".join("%.1f,%.1f" % (x,y) for x,y,score,label in plotted)
+    area_points="%.1f,%.1f %s %.1f,%.1f" % (plotted[0][0],height-bottom,polyline,plotted[-1][0],height-bottom)
     marks=[]
-    for x,y,score,label in points:
-        short_label=label if len(label)<=11 else label[:10]+"…"
-        marks.append("<circle class='trend-point' cx='%.1f' cy='%.1f' r='1.7'></circle><text x='%.1f' y='%.1f' class='trend-value'>%.1f%%</text><text x='%.1f' y='106' class='trend-label'>%s</text>" % (x,y,x,max(9.0,y-4.0),score,x,escape(short_label)))
-    return ("<div class='report-trend'><div class='report-graph-title'>Academic Performance Trend</div>"
-            "<div class='trend-chart'><svg viewBox='0 0 100 112' preserveAspectRatio='none' role='img' aria-label='Academic performance trend'>"
-            "<g class='trend-grid'>%s</g><polyline class='trend-line' points='%s'></polyline><g>%s</g>"
-            "</svg></div></div>" % ("".join(grid),polyline,"".join(marks)))
+    for x,y,score,label in plotted:
+        short_label=label if len(label)<=13 else label[:12]+"…"
+        value_y=max(11.0,y-10.0)
+        marks.append(
+            "<circle class='trend-point' cx='%.1f' cy='%.1f' r='4'></circle>"
+            "<text x='%.1f' y='%.1f' class='trend-value' text-anchor='middle'>%.1f%%</text>"
+            "<text x='%.1f' y='153' class='trend-label' text-anchor='middle'>%s</text>"
+            % (x,y,x,value_y,score,x,escape(short_label))
+        )
+    return (
+        "<div class='report-trend'><div class='report-graph-title'>Academic Performance Trend</div>"
+        "<div class='trend-chart'><svg viewBox='0 0 640 178' preserveAspectRatio='xMidYMid meet' role='img' aria-label='Academic performance trend'>"
+        "<g class='trend-grid'>%s</g><polygon class='trend-area' points='%s'></polygon>"
+        "<polyline class='trend-line' points='%s'></polyline><g>%s</g>"
+        "</svg></div></div>"
+        % ("".join(grid),area_points,polyline,"".join(marks))
+    )
 
 def _get_report_card_dates(cur, school_id, exam_id):
     """Prefer selected-exam dates; fall back to latest valid school date set."""
@@ -13716,7 +13735,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
               <div class='summary'><div><span class='summary-label'>Total marks</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Average</span><strong class='summary-value'>%.1f%%</strong></div><div><span class='summary-label'>Total points</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Overall grade</span><strong class='summary-value'>%s</strong></div></div>
               %s
               <div class='comments'><b>Class Teacher's Comment</b><p>%s</p><b>Principal's Comment</b><p>%s</p></div>
-              <div class='sign'><div class='report-signatory'><b>CLASS TEACHER</b><span class='signatory-name'>%s</span><div class='signature-line'></div><span class='signature-caption'>Signature</span></div><div class='report-signatory'><b>PRINCIPAL</b><span class='signatory-name'>%s</span><div class='signature-line'></div><span class='signature-caption'>Signature</span></div></div>
+              <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div></div>
               <div class='report-dates'><span class='dates-kicker'>SCHOOL CALENDAR NOTICE</span><div><b>Closing</b><strong>%s</strong></div><div><b>Opening</b><strong>%s</strong></div></div>
               %s
             </section>""" % (brand,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
@@ -14266,8 +14285,31 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         }
         .reports-workspace .reports-list>.report-card .trend-chart,
         .reports-workspace .reports-list>.report-card .trend-chart svg{
-          display:block!important;position:static!important;width:100%%!important;height:125px!important;
-          max-width:100%%!important;overflow:visible!important;box-sizing:border-box!important;
+          display:block!important;position:static!important;width:100%%!important;height:142px!important;
+          max-width:100%%!important;overflow:hidden!important;box-sizing:border-box!important;
+        }
+        .reports-workspace .reports-list>.report-card .trend-chart svg{shape-rendering:geometricPrecision!important}
+        .reports-workspace .reports-list>.report-card .trend-grid line{
+          stroke:#e7eee8!important;stroke-width:1!important;vector-effect:non-scaling-stroke!important;
+        }
+        .reports-workspace .reports-list>.report-card .trend-axis-label{
+          fill:#718176!important;font:10px Arial,sans-serif!important;
+        }
+        .reports-workspace .reports-list>.report-card .trend-area{
+          fill:#e8f4eb!important;stroke:none!important;opacity:.9!important;
+        }
+        .reports-workspace .reports-list>.report-card .trend-line{
+          fill:none!important;stroke:#267247!important;stroke-width:2.5!important;
+          stroke-linecap:round!important;stroke-linejoin:round!important;vector-effect:non-scaling-stroke!important;
+        }
+        .reports-workspace .reports-list>.report-card .trend-point{
+          fill:#267247!important;stroke:#fff!important;stroke-width:2!important;vector-effect:non-scaling-stroke!important;
+        }
+        .reports-workspace .reports-list>.report-card .trend-value{
+          fill:#174b32!important;font:700 10px Arial,sans-serif!important;
+        }
+        .reports-workspace .reports-list>.report-card .trend-label{
+          fill:#53685a!important;font:9px Arial,sans-serif!important;
         }
         .reports-workspace .reports-list>.report-card .sign{
           display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
@@ -14278,9 +14320,21 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           display:flex!important;flex-direction:column!important;align-items:flex-start!important;
           min-width:0!important;text-align:left!important;
         }
+        .reports-workspace .reports-list>.report-card .sign .signatory-heading{
+          display:flex!important;flex-direction:row!important;align-items:baseline!important;
+          flex-wrap:wrap!important;gap:4px 8px!important;width:100%%!important;min-width:0!important;
+        }
+        .reports-workspace .reports-list>.report-card .sign .signatory-heading>b{
+          display:inline!important;margin:0!important;font-size:8px!important;line-height:1.2!important;
+          letter-spacing:.45px!important;white-space:nowrap!important;color:#64776a!important;
+        }
+        .reports-workspace .reports-list>.report-card .sign .signatory-name{
+          display:inline!important;margin:0!important;font-size:10px!important;line-height:1.2!important;
+          font-weight:800!important;color:#244b35!important;overflow-wrap:anywhere!important;
+        }
         .reports-workspace .reports-list>.report-card .sign .signature-line{
-          display:block!important;width:100%%!important;height:20px!important;margin-top:2px!important;
-          border:0!important;border-bottom:1px solid #59665d!important;
+          display:block!important;width:20%%!important;height:0!important;min-height:0!important;
+          margin-top:5px!important;border:0!important;border-bottom:1px solid #59665d!important;
         }
         .reports-workspace .reports-list>.report-card .sign .signature-caption{
           display:block!important;margin-top:4px!important;font-size:8px!important;color:#718176!important;
