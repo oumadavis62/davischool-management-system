@@ -6305,7 +6305,7 @@ def class_marksheets(request: Request, exam_id: str = "", exam_ids: str = "", cl
     school_postal = escape("P.O. Box %s" % str(school_row["postal_address"] or "")) if school_row and "postal_address" in school_row.keys() and school_row["postal_address"] else ""
     school_postal_code = escape(str(school_row["postal_code"] or "")) if school_row and "postal_code" in school_row.keys() else ""
     school_logo = str(school_row["logo_data"] or "") if school_row and "logo_data" in school_row.keys() else ""
-    doc_postal_line = " ".join(x for x in [school_postal, school_postal_code] if x)
+    doc_postal_line = " ".join(x for x in [("📮 " + school_postal) if school_postal else "", school_postal_code] if x)
     doc_contact_lines = "".join("<div>%s</div>" % x for x in [doc_postal_line, ("Email: " + school_email) if school_email else "", ("Phone: " + school_phone) if school_phone else ""] if x)
     doc_brand = "<div class='doc-header marksheet-school-header marksheet-display-header' style='display:none'><div class='doc-school-logo doc-school-logo-left' title='School logo'>%s</div><div class='doc-school-block'><div class='doc-school'>%s</div><div class='doc-contact'>%s</div></div><div class='doc-school-logo doc-school-logo-right' title='School logo'>%s</div></div>" % (("<img src='%s' alt='School logo'>" % escape(school_logo)) if school_logo else "🏫",school_name,doc_contact_lines,("<img src='%s' alt='School logo'>" % escape(school_logo)) if school_logo else "🏫")
     if combined_mode and combined_grade:
