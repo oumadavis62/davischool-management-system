@@ -23701,7 +23701,7 @@ def admission_letter_print(request: Request, application_id: int):
     # regardless of whether the learner came through Admissions or Students List.
     admission_intro = (
         f"We are delighted to inform you that <strong class='admitted-learner-name'>{escape(learner_name)}</strong> "
-        `has been formally admitted to <strong>{escape(school_name)}</strong>. Following the successful `
+        f"has been formally admitted to <strong>{escape(school_name)}</strong>. Following the successful "
         "completion and review of the admission process, we are pleased to extend this official notice "
         "and warmly welcome the learner to our school community."
     )
