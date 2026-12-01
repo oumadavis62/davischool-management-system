@@ -13954,9 +13954,9 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .reports-list{{display:block!important;width:100%%!important;margin:0!important;padding:0!important}}
            .report-card{{
              width:198mm!important;max-width:198mm!important;height:285mm!important;min-height:0!important;max-height:285mm!important;
-             margin:0 auto!important;padding:5mm 6mm 4mm!important;gap:0!important;overflow:hidden!important;
+             margin:0 auto!important;padding:5mm 6mm 12mm!important;gap:0!important;overflow:hidden!important;position:relative!important;
              display:flex!important;flex-direction:column!important;box-sizing:border-box!important;
-             border:1px solid #d5e2d8!important;border-top:3px solid #176b3a!important;border-radius:0!important;
+             border:3px solid #176b3a!important;border-radius:0!important;
              box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;
              break-after:page!important;page-break-after:always!important;
            }}
