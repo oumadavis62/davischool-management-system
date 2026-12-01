@@ -13820,7 +13820,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
               <div class='summary'><div><span class='summary-label'>Total marks</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Average</span><strong class='summary-value'>%.1f%%</strong></div><div><span class='summary-label'>Total points</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Overall grade</span><strong class='summary-value'>%s</strong></div></div>
               %s
               <div class='comments'><b>Class Teacher's Comment</b><p>%s</p><b>Principal's Comment</b><p>%s</p></div>
-              <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b></div><div class='signature-line'></div><span class='signatory-name'>%s</span><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b></div><div class='signature-line'></div><span class='signatory-name'>%s</span><span class='signature-caption'>Signature</span></div></div>
+              <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div></div>
               <div class='report-dates'><span class='dates-kicker'>SCHOOL CALENDAR NOTICE</span><div><b>This term ends on</b><strong>%s</strong></div><div><b>Next term begins on</b><strong>%s</strong></div><p class='holiday-wish'>We wish you a Happy Holiday.</p></div>
               %s
             </section>""" % (brand,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
@@ -14865,48 +14865,47 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   }
 }
 
-/* Keep each signatory's heading, line and signature text in one centred block. */
+/* Keep label and name together above each signature line. */
 .sign{
-  display:grid!important;
-  grid-template-columns:40%% 40%%!important;
-  column-gap:0!important;
-  justify-content:space-between!important;
+  display:grid!important;grid-template-columns:40%% 40%%!important;
+  column-gap:0!important;justify-content:space-between!important;
   align-items:start!important;
 }
 .sign .report-signatory{
-  width:100%%!important;min-width:0!important;
-  display:flex!important;flex-direction:column!important;
-  align-items:center!important;text-align:center!important;
+  width:100%%!important;min-width:0!important;display:flex!important;
+  flex-direction:column!important;align-items:center!important;
+  text-align:center!important;
 }
 .sign .report-signatory .signatory-heading{
-  order:0!important;display:block!important;width:100%%!important;
+  order:0!important;display:flex!important;flex-direction:row!important;
+  align-items:baseline!important;justify-content:center!important;
+  flex-wrap:nowrap!important;gap:6px!important;width:100%%!important;
   margin:0 0 2px!important;text-align:center!important;
+  white-space:nowrap!important;
 }
 .sign .report-signatory .signatory-heading b{
-  display:block!important;width:100%%!important;text-align:center!important;
+  display:inline!important;width:auto!important;margin:0!important;
+  font-size:8px!important;letter-spacing:.35px!important;
+}
+.sign .report-signatory .signatory-heading .signatory-name{
+  display:inline!important;width:auto!important;margin:0!important;
+  font-size:8px!important;font-weight:800!important;
+  line-height:1.2!important;text-align:left!important;
 }
 .sign .report-signatory .signature-line{
   order:1!important;display:block!important;width:100%%!important;
-  height:20px!important;min-height:20px!important;
-  margin:0!important;border-bottom:1px solid #59665d!important;
-}
-.sign .report-signatory .signatory-name{
-  order:2!important;display:block!important;width:100%%!important;
-  margin:3px 0 0!important;text-align:center!important;
-  line-height:1.2!important;
+  height:20px!important;min-height:20px!important;margin:0!important;
+  border-bottom:1px solid #59665d!important;
 }
 .sign .report-signatory .signature-caption{
-  order:3!important;display:block!important;width:100%%!important;
-  margin:1px 0 0!important;text-align:center!important;
-  line-height:1.15!important;
+  order:2!important;display:block!important;width:100%%!important;
+  margin:2px 0 0!important;text-align:center!important;
+  line-height:1.15!important;font-size:8px!important;
 }
 @media print{
   .sign{grid-template-columns:40%% 40%%!important;column-gap:0!important;justify-content:space-between!important}
   .sign .report-signatory{align-items:center!important;text-align:center!important}
-  .sign .report-signatory .signatory-heading,
-  .sign .report-signatory .signatory-heading b,
-  .sign .report-signatory .signatory-name,
-  .sign .report-signatory .signature-caption{text-align:center!important;width:100%%!important}
+  .sign .report-signatory .signatory-heading{display:flex!important;justify-content:center!important;white-space:nowrap!important}
 }
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
