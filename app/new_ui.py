@@ -13846,6 +13846,74 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
            .report-card { display:flex!important; visibility:visible!important; }
          }
 
+
+         /* Final print layout: stack report sections vertically and dedicate one sheet to each learner. */
+         @media print{{
+           @page{{size:A4 portrait;margin:6mm}}
+           html,body{{margin:0!important;padding:0!important;width:100%%!important;background:#fff!important}}
+           .reports-workspace{{width:100%%!important;max-width:none!important;margin:0!important;padding:0!important}}
+           .reports-list{{display:block!important;width:100%%!important;margin:0!important;padding:0!important;}}
+           .reports-list>.report-card{{
+             display:block!important;position:relative!important;float:none!important;clear:both!important;
+             width:198mm!important;max-width:198mm!important;min-width:0!important;
+             height:285mm!important;min-height:285mm!important;max-height:285mm!important;
+             margin:0 auto!important;padding:5mm 6mm 4mm!important;box-sizing:border-box!important;
+             overflow:hidden!important;box-shadow:none!important;border-radius:0!important;
+             break-inside:avoid!important;page-break-inside:avoid!important;
+             break-after:auto!important;page-break-after:auto!important;
+           }}
+           .reports-list>.report-card+.report-card{{
+             break-before:page!important;page-break-before:always!important;
+           }}
+           .reports-list>.report-card>*{{box-sizing:border-box!important;max-width:100%%!important;}}
+           .reports-list>.report-card>.doc-header{{
+             display:grid!important;grid-template-columns:58px minmax(0,1fr) 58px!important;
+             width:100%%!important;gap:7px!important;margin:0 0 5px!important;padding:4px 2px 6px!important;
+           }}
+           .reports-list>.report-card .doc-logo{{width:58px!important;height:48px!important}}
+           .reports-list>.report-card .doc-logo img{{max-width:54px!important;max-height:44px!important}}
+           .reports-list>.report-card .doc-school{{font-size:14px!important;line-height:1.1!important}}
+           .reports-list>.report-card .doc-contact{{font-size:7px!important;line-height:1.2!important}}
+           .reports-list>.report-card>h1{{width:100%%!important;font-size:13px!important;line-height:1.1!important;margin:4px 0 5px!important;padding:5px!important}}
+           .reports-list>.report-card>.student-identity{{
+             display:grid!important;width:100%%!important;grid-template-columns:2fr 1fr 1fr 1fr!important;
+             gap:4px!important;padding:5px 7px!important;font-size:8px!important;
+           }}
+           .reports-list>.report-card>.student-term{{
+             display:flex!important;flex-direction:row!important;justify-content:space-between!important;
+             width:100%%!important;gap:6px!important;margin:4px 0 6px!important;padding:4px 7px!important;
+           }}
+           .reports-list>.report-card>table{{
+             display:table!important;table-layout:fixed!important;width:100%%!important;max-width:100%%!important;
+             margin:0!important;border-collapse:collapse!important;
+           }}
+           .reports-list>.report-card>table th:nth-child(1),.reports-list>.report-card>table td:nth-child(1){{width:30%%!important}}
+           .reports-list>.report-card>table th:nth-child(2),.reports-list>.report-card>table td:nth-child(2){{width:10%%!important}}
+           .reports-list>.report-card>table th:nth-child(3),.reports-list>.report-card>table td:nth-child(3){{width:10%%!important}}
+           .reports-list>.report-card>table th:nth-child(4),.reports-list>.report-card>table td:nth-child(4){{width:10%%!important}}
+           .reports-list>.report-card>table th:nth-child(5),.reports-list>.report-card>table td:nth-child(5){{width:40%%!important;overflow-wrap:anywhere!important}}
+           .reports-list>.report-card>table th{{font-size:7.5px!important;padding:4px 3px!important}}
+           .reports-list>.report-card>table td{{font-size:7.5px!important;line-height:1.15!important;padding:3px!important;overflow-wrap:anywhere!important}}
+           .reports-list>.report-card>.summary{{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;width:100%%!important;gap:4px!important;margin:6px 0 0!important}}
+           .reports-list>.report-card>.summary>div{{padding:4px 3px!important;font-size:7px!important}}
+           .reports-list>.report-card>.summary>div b{{font-size:10px!important}}
+           .reports-list>.report-card .report-graph,.reports-list>.report-card .report-trend{{
+             display:block!important;width:100%%!important;max-width:100%%!important;height:82px!important;
+             margin:5px 0 0!important;padding:5px 6px 4px 24px!important;box-sizing:border-box!important;
+           }}
+           .reports-list>.report-card .report-graph-bars,.reports-list>.report-card .report-graph-item{{height:48px!important}}
+           .reports-list>.report-card .report-graph-track{{height:40px!important}}
+           .reports-list>.report-card .trend-chart,.reports-list>.report-card .trend-chart svg{{height:62px!important}}
+           .reports-list>.report-card .comments{{display:block!important;width:100%%!important;margin:5px 0 0!important;padding:5px 6px!important}}
+           .reports-list>.report-card .comments p{{font-size:7px!important;line-height:1.15!important;min-height:0!important;padding:3px 4px!important;margin:3px 0 4px!important;overflow-wrap:anywhere!important}}
+           .reports-list>.report-card .sign{{display:grid!important;grid-template-columns:1fr 1fr!important;width:100%%!important;margin:7px 0 0!important;gap:16px!important}}
+           .reports-list>.report-card .report-signatory,.reports-list>.report-card .report-signatory b,.reports-list>.report-card .report-signatory .signatory-name{{font-size:7px!important}}
+           .reports-list>.report-card .sign hr{{margin-top:7px!important}}
+           .reports-list>.report-card .report-dates{{width:100%%!important;margin:5px 0 0!important;padding:4px!important;font-size:7px!important}}
+           .reports-list>.report-card .print-footer{{width:100%%!important;margin-top:5px!important;padding-top:4px!important;font-size:6.5px!important}}
+           .report-card-tools,.report-preview-modal,.reports-hero,.reports-summary,.reports-control,.reports-count{{display:none!important}}
+           *{{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
+         }}
         </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div><div class='reports-eyebrow'>MABALE_ICT · ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1><p>%s</p><div class='reports-meta'>%s · %d learner report(s) · %d assessment(s)</div></div><button class='reports-close' onclick='window.close()'>✕ Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
