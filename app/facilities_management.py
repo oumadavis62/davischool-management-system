@@ -4,18 +4,26 @@ from html import escape
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app.new_ui import _audit, _db, _school_page, _school_session
+from app.new_ui import _audit, _db, _require_permission, _school_page, _school_session
 
 router = APIRouter()
 
 
-def _guard(request):
+def _guard(request, permission="view"):
     sid = _school_session(request)
     if not sid:
         return None, RedirectResponse("/", 303)
-    if str(request.session.get("role", "")).strip().lower() not in ("school_admin", "registrar"):
-        return None, HTMLResponse("Facilities and assets records are restricted to school administrators and registrars.", 403)
-    return sid, None
+    role = str(request.session.get("role", "")).strip().lower()
+    if role in ("school_admin", "registrar"):
+        return sid, None
+    if role == "support_staff":
+        if not _require_permission(request, sid, "support_staff_portal.view"):
+            return None, HTMLResponse("Support Staff portal access has not been enabled.", 403)
+        key = "support_staff.facilities.edit" if permission == "edit" else "support_staff.facilities.view"
+        if not _require_permission(request, sid, key):
+            return None, HTMLResponse("You do not have permission to access Facilities & Assets.", 403)
+        return sid, None
+    return None, HTMLResponse("Facilities and assets records are restricted to authorized school staff.", 403)
 
 
 def _schema(cur):
@@ -201,7 +209,7 @@ def facilities_register(request: Request, q: str = "", status: str = "All"):
 
 @router.post("/app/facilities/register/save")
 def facility_save(request: Request, facility_code: str = Form(...), facility_name: str = Form(...), facility_type: str = Form(""), location: str = Form(""), capacity: int = Form(0), condition_status: str = Form("Good"), operational_status: str = Form("Active"), notes: str = Form("")):
-    sid, denied = _guard(request)
+    sid, denied = _guard(request, "edit")
     if denied:
         return denied
     if condition_status not in ("Good", "Fair", "Needs Repair", "Unsafe"):
@@ -252,7 +260,7 @@ def facility_rooms(request: Request, q: str = ""):
 
 @router.post("/app/facilities/rooms/save")
 def facility_room_save(request: Request, room_code: str = Form(...), room_name: str = Form(...), building: str = Form(""), room_type: str = Form("Classroom"), capacity: int = Form(0), usage_status: str = Form("Available"), notes: str = Form("")):
-    sid, denied = _guard(request)
+    sid, denied = _guard(request, "edit")
     if denied:
         return denied
     if usage_status not in ("Available", "Allocated", "Closed", "Under Repair"):
@@ -306,7 +314,7 @@ def facility_assets(request: Request, q: str = ""):
 
 @router.post("/app/facilities/assets/save")
 def facility_asset_save(request: Request, asset_code: str = Form(...), asset_name: str = Form(...), category: str = Form(""), room_id: int = Form(0), location: str = Form(""), condition_status: str = Form("Good"), asset_status: str = Form("In Use"), acquired_on: str = Form(""), purchase_value: float = Form(0), assigned_to: str = Form(""), notes: str = Form("")):
-    sid, denied = _guard(request)
+    sid, denied = _guard(request, "edit")
     if denied:
         return denied
     if condition_status not in ("Good", "Fair", "Needs Repair", "Unserviceable"):
@@ -386,7 +394,7 @@ def facility_maintenance(request: Request, status: str = "Open"):
 
 @router.post("/app/facilities/maintenance/save")
 def maintenance_save(request: Request, request_no: str = Form(...), request_date: str = Form(...), facility_id: int = Form(0), room_id: int = Form(0), asset_id: int = Form(0), reported_by: str = Form(""), priority: str = Form("Normal"), assigned_to: str = Form(""), issue: str = Form(...), scheduled_date: str = Form("")):
-    sid, denied = _guard(request)
+    sid, denied = _guard(request, "edit")
     if denied:
         return denied
     try:
@@ -418,7 +426,7 @@ def maintenance_save(request: Request, request_no: str = Form(...), request_date
 
 @router.post("/app/facilities/maintenance/{request_id}/status")
 def maintenance_status(request: Request, request_id: int, status: str = Form(...)):
-    sid, denied = _guard(request)
+    sid, denied = _guard(request, "edit")
     if denied:
         return denied
     if status not in ("Open", "In Progress", "Completed", "Cancelled"):
