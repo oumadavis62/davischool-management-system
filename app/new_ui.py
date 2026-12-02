@@ -22776,6 +22776,15 @@ def _ensure_admissions_schema_uncached(cur):
         ON admission_applications(school_id,application_ref)""")
     cur.execute("""CREATE INDEX IF NOT EXISTS idx_admission_applications_school_status
         ON admission_applications(school_id,status,id)""")
+    # Admission-letter register queries join and anti-join these tables by
+    # school/student. Add covering lookup indexes once with the schema migration
+    # instead of making every page request scan unrelated schools' records.
+    cur.execute("""CREATE INDEX IF NOT EXISTS idx_admission_applications_school_enrolled
+        ON admission_applications(school_id,enrolled_student_id)""")
+    cur.execute("""CREATE INDEX IF NOT EXISTS idx_students_school_status_id
+        ON students(school_id,status,id)""")
+    cur.execute("""CREATE INDEX IF NOT EXISTS idx_student_graduations_school_student
+        ON student_graduations(school_id,student_id)""")
     cur.execute("""CREATE TABLE IF NOT EXISTS admission_number_settings(
         school_id INTEGER PRIMARY KEY,
         prefix TEXT NOT NULL DEFAULT 'DAV',
@@ -23733,8 +23742,8 @@ def admission_letters_page(request: Request):
     try:
         _ensure_admissions_schema(cur)
         # Keep the existing admissions workflow as the authoritative source for
-        # applicants who completed enrolment.
-        _ensure_student_history_table(cur)
+        # applicants who completed enrolment. This read-only register does
+        # not use student_class_history, so do not run its DDL migration here.
         application_rows = cur.execute("""SELECT a.*,c.name class_name,c.stream class_stream FROM admission_applications a
             JOIN students st ON st.id=a.enrolled_student_id AND st.school_id=a.school_id
             LEFT JOIN classes c ON c.id=COALESCE(st.class_id,a.applying_class_id) AND c.school_id=a.school_id
@@ -23801,9 +23810,12 @@ def admission_letter_print(request: Request, application_id: int):
     con = _db()
     try:
         cur = con.cursor()
-        _ensure_student_history_table(cur)
-        _ensure_admissions_schema(cur)
-        con.commit()
+        # Printing an existing learner's letter is a read-only operation.
+        # Avoid schema DDL/advisory-lock work on this hot path; the application
+        # register and enrolment workflow establish these tables before a
+        # positive application ID can be printed.
+        if application_id >= 0:
+            _ensure_admissions_schema(cur)
         if application_id < 0:
             # Negative route IDs identify direct Students Manager records; no
             # synthetic application or duplicate student record is created.
