@@ -21824,12 +21824,14 @@ def class_marksheet_analysis_pdf(
 
         # Subject-level outcomes use the configured grade for each saved mark.
         subject_pass_fail = {}
-        for mark_row in rows:
-            subject_id = int(mark_row.get("subject_id") or 0)
-            subject_name = str(mark_row.get("subject_name") or "Unknown subject")
+        # Count each learner once per subject using the averaged subject result.
+        # This prevents multi-exam learners from being counted repeatedly and
+        # ensures pass/fail rates reflect the same averaged grades as the report.
+        for (student_id, subject_id), averaged_item in data["aggregated"].items():
+            subject_name = str(averaged_item.get("subject_name") or data["subjects"].get(subject_id) or "Unknown subject")
             grade, _, _ = _subject_grade_details(
-                cur, sid, subject_id, mark_row.get("mark"),
-                data.get("grading_rules"), mark_row.get("out_of") or 100
+                cur, sid, subject_id, averaged_item.get("mark"),
+                data.get("grading_rules"), averaged_item.get("out_of") or 100
             )
             outcome = _msa_pass_fail_grade(grade)
             stats = subject_pass_fail.setdefault(subject_name, {
