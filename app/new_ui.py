@@ -14060,7 +14060,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
             cards.append("""<section class='report-card%s' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
                     <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label></div>
               %s<h1>STUDENT ACADEMIC REPORT</h1>
-              <div class='student student-identity'><span><b>Student Name:</b> <span class='student-name-value'>%s</span></span><span><b>Adm No:</b> %s</span><span><b>Class:</b> %s</span><span><b>Stream:</b> %s</span></div>
+              <div class='student student-identity'><span><b>Student Name:</b><span class='student-identity-value student-name-value'>%s</span></span><span><b>Adm No:</b><span class='student-identity-value'>%s</span></span><span><b>Class:</b><span class='student-identity-value'>%s</span></span><span><b>Stream:</b><span class='student-identity-value'>%s</span></span></div>
               <div class='student student-term'><span><b>Year:</b> %s</span><span><b>Term:</b> %s</span><span><b>Assessment:</b> <span class='assessment-name'>%s</span></span></div>
               <table>%s<thead>%s</thead><tbody>%s</tbody></table>
               <div class='summary'><div><span class='summary-label'>Total marks</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Average</span><strong class='summary-value'>%.1f%%</strong></div><div><span class='summary-label'>Total points</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Overall grade</span><strong class='summary-value'>%s</strong></div></div>
@@ -15435,6 +15435,45 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
           .reports-workspace .reports-list>.report-card.multi-exam-report table td{width:auto!important;overflow-wrap:anywhere!important}
         }
 
+
+/* Shared learner identity grid and true A4 print geometry for single- and multi-exam sheets. */
+.report-card .student-identity{
+  display:grid!important;
+  grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  width:100%!important;
+}
+.report-card .student-identity>span{
+  display:flex!important;flex-direction:column!important;
+  align-items:flex-start!important;justify-content:flex-start!important;
+  min-width:0!important;gap:4px!important;white-space:normal!important;
+}
+.report-card .student-identity>span>b{display:block!important;flex:0 0 auto!important}
+.report-card .student-identity .student-identity-value{
+  display:block!important;min-width:0!important;width:100%!important;
+  max-width:100%!important;white-space:normal!important;
+  overflow-wrap:anywhere!important;word-break:normal!important;
+  line-height:1.2!important;
+}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  html,body{width:100%!important;margin:0!important;padding:0!important;background:#fff!important}
+  .reports-workspace{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  .reports-list{display:block!important;width:100%!important;margin:0!important;padding:0!important}
+  .reports-list>.report-card{
+    display:flex!important;flex-direction:column!important;
+    box-sizing:border-box!important;width:186mm!important;min-width:186mm!important;
+    max-width:186mm!important;height:273mm!important;min-height:273mm!important;
+    max-height:273mm!important;margin:0 auto!important;
+    padding:8mm 8mm 12mm!important;overflow:hidden!important;
+    break-after:page!important;page-break-after:always!important;
+    break-inside:avoid!important;page-break-inside:avoid!important;
+    transform:none!important;zoom:1!important;
+  }
+  .reports-list>.report-card.multi-exam-report{width:186mm!important;min-width:186mm!important;max-width:186mm!important}
+  .reports-list>.report-card table{width:100%!important;max-width:100%!important;table-layout:fixed!important}
+  .reports-list>.report-card .student-identity{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))!important}
+}
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
