@@ -6331,8 +6331,7 @@ def class_marksheets(request: Request, exam_id: str = "", exam_ids: str = "", cl
                 mark_rows = []
     marks = _aggregate_marks_for_students(
         cur, sid, [int(st["id"]) for st in students], selected_exam_ids,
-        "" if len(selected_exam_ids) > 1 else term,
-        "" if len(selected_exam_ids) > 1 else year
+        "", ""
     )
     # Stream choices must belong to the currently selected class/grade.
     # Keeping this scoped prevents a stream from another class from producing
@@ -6999,7 +6998,7 @@ def class_marksheets_pdf(
 
         marks = _aggregate_marks_for_students(
             cur, sid, [int(st["id"]) for st in students],
-            selected_exam_ids, term, year
+            selected_exam_ids, "", ""
         )
         grading_rules = _load_grading_rules(cur, sid)
         overall_rules = _load_overall_grading_rules(cur, sid)
