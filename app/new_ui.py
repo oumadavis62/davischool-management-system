@@ -15943,6 +15943,38 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   }
 }
 
+/* Standalone report-card typography for the cloned print window.
+   The print window contains the card directly under body, not under
+   .reports-workspace/.report-preview-dialog, so scoped preview rules miss it. */
+@media screen, print {
+  .report-card:not(.multi-exam-report) {
+    font-size:11px!important;line-height:1.25!important;
+    transform:none!important;zoom:1!important;
+  }
+  .report-card:not(.multi-exam-report) .doc-school {font-size:17px!important;line-height:1.18!important}
+  .report-card:not(.multi-exam-report) .doc-contact {font-size:9px!important;line-height:1.3!important}
+  .report-card:not(.multi-exam-report)>h1 {font-size:16px!important;line-height:1.2!important}
+  .report-card:not(.multi-exam-report) .student-identity>span,
+  .report-card:not(.multi-exam-report) .student-identity>span>b {font-size:10px!important;line-height:1.25!important}
+  .report-card:not(.multi-exam-report) .student-identity .student-name-value {font-size:inherit!important}
+  .report-card:not(.multi-exam-report) .student-term,
+  .report-card:not(.multi-exam-report) .student-term>span,
+  .report-card:not(.multi-exam-report) .assessment-name {font-size:11px!important;line-height:1.25!important}
+  .report-card:not(.multi-exam-report) table th,
+  .report-card:not(.multi-exam-report) table td {font-size:10px!important;line-height:1.25!important;padding:6px 5px!important}
+  .report-card:not(.multi-exam-report) table th:nth-child(5),
+  .report-card:not(.multi-exam-report) table td:nth-child(5) {font-size:9px!important}
+  .report-card:not(.multi-exam-report) .summary>div {font-size:10px!important}
+  .report-card:not(.multi-exam-report) .summary-label {font-size:10px!important}
+  .report-card:not(.multi-exam-report) .summary-value {font-size:20px!important}
+  .report-card:not(.multi-exam-report) .comments b,
+  .report-card:not(.multi-exam-report) .comments p {font-size:10px!important;line-height:1.3!important}
+  .report-card:not(.multi-exam-report) .report-signatory,
+  .report-card:not(.multi-exam-report) .report-signatory b,
+  .report-card:not(.multi-exam-report) .signatory-name {font-size:10px!important}
+  .report-card:not(.multi-exam-report) .report-dates {font-size:9px!important}
+  .report-card:not(.multi-exam-report) .print-footer {font-size:8px!important}
+}
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
