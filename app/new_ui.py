@@ -13958,14 +13958,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 print("MABALE_ICT BULK REPORT STUDENT RESULT ERROR: id=%s name=%s error=%r" %
                       (st["id"], st["name"], exc), flush=True)
                 print(traceback.format_exc(), flush=True)
-                table_colgroup_html = ""
-            if multi_exam_report:
-                exam_column_width = min(11.0, 47.0 / max(1, len(selected_exam_records)))
-                comment_column_width = 100.0 - 18.0 - 9.0 - 7.0 - 7.0 - (len(selected_exam_records) * exam_column_width)
-                column_widths = [18.0] + [exam_column_width] * len(selected_exam_records) + [9.0, 7.0, 7.0, comment_column_width]
-                table_colgroup_html = "<colgroup>" + "".join("<col style='width:%.3f%%'>" % width for width in column_widths) + "</colgroup>"
-            cards.append("""<section class='report-card%s' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
-                    <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label></div>
+                cards.append("""<section class='report-card' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
+                    <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'></label></div>
                     <h1>STUDENT ACADEMIC REPORT</h1>
                     <div class='student'><b>%s</b><span>Admission No: %s</span></div>
                     <div style='margin-top:20px;padding:14px;border:1px solid #fca5a5;background:#fff1f2'>
@@ -14026,7 +14020,13 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 try: cur.connection.rollback()
                 except Exception: pass
                 grade_rule=None
-            cards.append("""<section class='report-card' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
+            table_colgroup_html = ""
+            if multi_exam_report:
+                exam_column_width = min(11.0, 47.0 / max(1, len(selected_exam_records)))
+                comment_column_width = 100.0 - 18.0 - 9.0 - 7.0 - 7.0 - (len(selected_exam_records) * exam_column_width)
+                column_widths = [18.0] + [exam_column_width] * len(selected_exam_records) + [9.0, 7.0, 7.0, comment_column_width]
+                table_colgroup_html = "<colgroup>" + "".join("<col style='width:%.3f%%'>" % width for width in column_widths) + "</colgroup>"
+            cards.append("""<section class='report-card%s' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
                     <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label></div>
               %s<h1>STUDENT ACADEMIC REPORT</h1>
               <div class='student student-identity'><span><b>Student Name:</b> <span class='student-name-value'>%s</span></span><span><b>Adm No:</b> %s</span><span><b>Class:</b> %s</span><span><b>Stream:</b> %s</span></div>
