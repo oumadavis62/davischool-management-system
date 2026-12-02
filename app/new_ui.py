@@ -4950,10 +4950,8 @@ def _report_signatories(cur, school_id, class_id, academic_year=None):
     # Check catalog presence first so a missing legacy table never aborts the
     # caller's transaction and never triggers CREATE/ALTER TABLE here.
     try:
-        history_exists = cur.execute(
-            "SELECT to_regclass('public.class_teacher_assignment_history') AS relation"
-        ).fetchone()
-        if history_exists and history_exists.get("relation") and academic_year not in (None, ""):
+        history_exists = cur.execute("PRAGMA table_info(class_teacher_assignment_history)").fetchall()
+        if history_exists and academic_year not in (None, ""):
             class_teacher = cur.execute(
                 """SELECT teacher_name AS name, teacher_id AS id, 'class teacher' AS role
                    FROM class_teacher_assignment_history
@@ -4966,10 +4964,8 @@ def _report_signatories(cur, school_id, class_id, academic_year=None):
         print("MABALE_ICT HISTORICAL CLASS TEACHER READ WARNING:", repr(exc), flush=True)
     if not class_teacher:
         try:
-            assignment_exists = cur.execute(
-                "SELECT to_regclass('public.class_teacher_assignments') AS relation"
-            ).fetchone()
-            if assignment_exists and assignment_exists.get("relation"):
+            assignment_exists = cur.execute("PRAGMA table_info(class_teacher_assignments)").fetchall()
+            if assignment_exists:
                 class_teacher = cur.execute(
                     """SELECT t.id,t.name,t.role FROM class_teacher_assignments a
                        JOIN teachers t ON t.id=a.teacher_id
