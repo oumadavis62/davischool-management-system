@@ -451,6 +451,54 @@ def _db():
     return get_db()
 
 
+def _report_table_exists(cur, table_name):
+    """Read-only table check for report generation; never performs schema DDL."""
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", str(table_name or "")):
+        return False
+    try:
+        return bool(cur.execute("PRAGMA table_info(%s)" % table_name).fetchall())
+    except Exception as exc:
+        print("MABALE_ICT REPORT SCHEMA CHECK WARNING:", table_name, repr(exc), flush=True)
+        return False
+
+
+def _load_report_grading_rules_readonly(cur, school_id):
+    """Load configured subject grading rules without running migrations in preview."""
+    if not _report_table_exists(cur, "subject_grading_rules"):
+        return {}
+    try:
+        rows=cur.execute(
+            "SELECT subject_id,min_mark,max_mark,grade,points,performance_comment "
+            "FROM subject_grading_rules WHERE school_id=? ORDER BY subject_id,min_mark DESC,id DESC",
+            (school_id,)
+        ).fetchall()
+        rules={}
+        for row in rows:
+            try:
+                rules.setdefault(int(row["subject_id"]), []).append(row)
+            except Exception:
+                continue
+        return rules
+    except Exception as exc:
+        print("MABALE_ICT REPORT GRADING READ WARNING:", repr(exc), flush=True)
+        return {}
+
+
+def _load_report_overall_rules_readonly(cur, school_id):
+    """Read overall grade bands only; do not create a table or insert a default X row."""
+    if not _report_table_exists(cur, "overall_grading_rules"):
+        return []
+    try:
+        return cur.execute(
+            "SELECT min_total,max_total,grade FROM overall_grading_rules "
+            "WHERE school_id=? ORDER BY CASE WHEN upper(trim(grade))='X' THEN 0 ELSE 1 END,min_total DESC,id DESC",
+            (school_id,)
+        ).fetchall()
+    except Exception as exc:
+        print("MABALE_ICT REPORT OVERALL GRADING READ WARNING:", repr(exc), flush=True)
+        return []
+
+
 def _ensure_student_subject_allocations_table(cur):
     """Create the school/year/class/subject learner-choice register additively."""
     cur.execute("""CREATE TABLE IF NOT EXISTS student_subject_allocations(
@@ -501,30 +549,31 @@ def _student_subject_is_allocated(cur, school_id, exam_id, class_id, subject_id,
 
 
 def _allocated_student_subject_pairs(cur, school_id, exam_ids):
-    """Return the strict eligible (exam, class, subject, learner) keys for reports."""
-    _ensure_student_subject_allocations_table(cur)
+    """Return report eligibility using read-only schema checks (no request-time DDL)."""
     ids=[int(x) for x in (exam_ids or []) if str(x).isdigit()]
     if not ids:
         return set()
     placeholders=",".join("?" for _ in ids)
-    rows=cur.execute("""SELECT e.id exam_id,a.class_id,a.subject_id,a.student_id
-        FROM student_subject_allocations a JOIN exams e
-          ON e.school_id=a.school_id AND CAST(e.year AS TEXT)=a.academic_year
-        WHERE a.school_id=? AND e.id IN (""" + placeholders + ")",
-        [school_id]+ids).fetchall()
+    allocation_exists=_report_table_exists(cur, "student_subject_allocations")
+    register_exists=_report_table_exists(cur, "student_subject_allocation_registers")
+    rows=[]
+    if allocation_exists:
+        rows=cur.execute("""SELECT e.id exam_id,a.class_id,a.subject_id,a.student_id
+            FROM student_subject_allocations a JOIN exams e
+              ON e.school_id=a.school_id AND CAST(e.year AS TEXT)=a.academic_year
+            WHERE a.school_id=? AND e.id IN (""" + placeholders + ")",
+            [school_id]+ids).fetchall()
     result={(int(x["exam_id"]),int(x["class_id"]),int(x["subject_id"]),int(x["student_id"])) for x in rows}
-    # Legacy exams may have saved marks from before optional-subject allocation
-    # was introduced. Keep those records eligible when that exam has no saved
-    # allocation register, rather than hiding them from reports.
     allocated_exam_ids={int(x["exam_id"]) for x in rows}
-    # An intentionally empty subject register is still authoritative; do not
-    # revive historical marks through the legacy-report fallback for that exam.
-    configured_rows=cur.execute("""SELECT DISTINCT e.id exam_id
-        FROM student_subject_allocation_registers r JOIN exams e
-          ON e.school_id=r.school_id AND CAST(e.year AS TEXT)=r.academic_year
-        WHERE r.school_id=? AND e.id IN (""" + placeholders + ")",
-        [school_id]+ids).fetchall()
-    allocated_exam_ids.update(int(x["exam_id"]) for x in configured_rows)
+    # An intentionally empty register is authoritative, so only query it when
+    # the table already exists; absent legacy tables must not trigger DDL here.
+    if register_exists:
+        configured_rows=cur.execute("""SELECT DISTINCT e.id exam_id
+            FROM student_subject_allocation_registers r JOIN exams e
+              ON e.school_id=r.school_id AND CAST(e.year AS TEXT)=r.academic_year
+            WHERE r.school_id=? AND e.id IN (""" + placeholders + ")",
+            [school_id]+ids).fetchall()
+        allocated_exam_ids.update(int(x["exam_id"]) for x in configured_rows)
     legacy_exam_ids=[exam_id for exam_id in ids if exam_id not in allocated_exam_ids]
     if legacy_exam_ids:
         legacy_ph=",".join("?" for _ in legacy_exam_ids)
@@ -4684,21 +4733,25 @@ def _bulk_student_results_for_assessments(cur, school_id, students, exam_ids, gr
         return {}
     exam_ph = ",".join("?" for _ in ids)
     student_ph = ",".join("?" for _ in student_ids)
-    _ensure_student_subject_allocations_table(cur)
-    rows = cur.execute(
+    allocation_tables_ready=(
+        _report_table_exists(cur, "student_subject_allocations")
+        and _report_table_exists(cur, "student_subject_allocation_registers")
+    )
+    marks_sql=(
         "SELECT sub.id subject_id,sub.name,sub.initial subject_initial,m.student_id,m.exam_id,m.marks "
         "FROM marks m JOIN subjects sub ON sub.id=m.subject_id "
         "JOIN exams e ON e.id=m.exam_id AND e.school_id=m.school_id "
         "WHERE m.school_id=? AND m.student_id IN (" + student_ph + ") "
         "AND m.exam_id IN (" + exam_ph + ") "
-        "AND (EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
-        "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id "
-        "AND a.subject_id=m.subject_id AND a.student_id=m.student_id) "
-        "OR NOT EXISTS (SELECT 1 FROM student_subject_allocation_registers r "
-        "WHERE r.school_id=m.school_id AND r.academic_year=CAST(e.year AS TEXT))) "
-        "ORDER BY m.student_id,sub.name,m.exam_id",
-        [school_id] + student_ids + ids
-    ).fetchall()
+        + ("AND (EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
+           "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id "
+           "AND a.subject_id=m.subject_id AND a.student_id=m.student_id) "
+           "OR NOT EXISTS (SELECT 1 FROM student_subject_allocation_registers r "
+           "WHERE r.school_id=m.school_id AND r.academic_year=CAST(e.year AS TEXT))) "
+           if allocation_tables_ready else "")
+        + "ORDER BY m.student_id,sub.name,m.exam_id"
+    )
+    rows = cur.execute(marks_sql, [school_id] + student_ids + ids).fetchall()
     rows=_complete_allocated_assessment_rows(cur,school_id,student_ids,ids,rows)
     by_student = {}
     for row in rows:
@@ -13830,9 +13883,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         period_error=_assessment_period_error(cur,sid,selected_exam_ids)
         if period_error:return HTMLResponse(escape(period_error),400)
         school=cur.execute("SELECT * FROM schools WHERE id=?",(sid,)).fetchone()
-        _ensure_report_card_fields(cur); _ensure_overall_grading_table(cur)
-        grading_rules=_load_grading_rules(cur,sid)
-        overall_rules=_load_overall_grading_rules(cur,sid)
+        grading_rules=_load_report_grading_rules_readonly(cur,sid)
+        overall_rules=_load_report_overall_rules_readonly(cur,sid)
         # Batch selected marks and subject comments to avoid hundreds of database round trips.
         allocation_pairs=_allocated_student_subject_pairs(cur,sid,selected_exam_ids)
         allocated_students={student_id for exam_key,class_key,subject_key,student_id in allocation_pairs
@@ -13841,7 +13893,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         bulk_results=_bulk_student_results_for_assessments(cur,sid,students,selected_exam_ids,grading_rules,overall_rules)
         bulk_comment_map={}
         student_ids=[int(x["id"]) for x in students]
-        if student_ids:
+        if student_ids and _report_table_exists(cur, "subject_performance_comments"):
             student_ph=",".join("?" for _ in student_ids)
             exam_ph=",".join("?" for _ in selected_exam_ids)
             try:
