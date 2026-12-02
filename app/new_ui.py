@@ -15188,14 +15188,15 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
          /* Full-class screen preview uses the same A4 portrait sheet proportions as print. */
          @media screen{
            .reports-list>.report-card{
-             display:flex!important;flex-direction:column!important;justify-content:space-between!important;
+             display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;
              width:100%%!important;max-width:none!important;min-width:0!important;min-height:0!important;
              height:auto!important;aspect-ratio:198 / 285!important;box-sizing:border-box!important;
-             padding:5mm 6mm 4mm!important;gap:0!important;overflow:hidden!important;
+             padding:5mm 6mm 4mm!important;gap:6px!important;overflow:hidden!important;
              border:3px solid #176b3a!important;border-radius:0!important;
            }
+           .reports-list>.report-card[hidden]{display:none!important}
            .reports-list>.report-card>*{flex-shrink:0!important}
-           .reports-list>.report-card .print-footer{margin-top:auto!important}
+           .reports-list>.report-card .print-footer{margin-top:6px!important}
            .reports-list>.report-card .sign .signature-line{
              width:47.6%%!important;max-width:47.6%%!important;
            }
@@ -15228,8 +15229,8 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   function updateCount(){{var items=cards(),visible=items.filter(function(card){{return !card.hidden;}}).length;count.textContent='Showing '+visible+' of '+items.length+' learner reports';}}
   function updateSelectAll(){{var items=cards(),visible=items.filter(function(card){{return !card.hidden;}}),selected=visible.filter(function(card){{var box=card.querySelector('.report-select');return box&&box.checked;}}).length;all.checked=visible.length>0&&selected===visible.length;all.indeterminate=selected>0&&selected<visible.length;}}
   function closePreview(){{modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('report-preview-open');previewContent.innerHTML='';}}
-  function openPrintWindow(title,selectedCards){{var w=window.open('about:blank','_blank');if(!w){{alert('Your browser blocked the print window. Allow pop-ups for this site, then try again.');return;}}var styles=Array.prototype.map.call(document.querySelectorAll('style'),function(style){{return style.innerHTML;}}).join('\\n');var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>'+styles+' .report-card-tools{{display:none!important}} body{{background:#fff!important}} .report-card{{margin:0 auto!important;box-shadow:none!important}}
-        </style></head><body><main class="reports-workspace"><div class="reports-list">'+selectedCards.map(function(card){{var clone=card.cloneNode(true);clone.querySelectorAll('.report-card-tools').forEach(function(tool){{tool.remove();}});return clone.outerHTML;}}).join('')+'</div></main></body></html>';w.document.open();w.document.write(html);w.document.close();w.onload=function(){{w.addEventListener('beforeprint',function(){{fitReportCards(w.document);}});fitReportCards(w.document);w.focus();w.print();}};}}
+  function openPrintWindow(title,selectedCards){{var w=window.open('about:blank','_blank');if(!w){{alert('Your browser blocked the print window. Allow pop-ups for this site, then try again.');return;}}var styles=Array.prototype.map.call(document.querySelectorAll('style'),function(style){{return style.innerHTML;}}).join('\\n');var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>'+styles+' .report-card-tools{{display:none!important}} body{{background:#fff!important}} .report-card{{margin:0 auto!important;box-shadow:none!important}} .reports-list{{display:block!important}} .report-card[hidden]{{display:none!important}}
+        </style></head><body><main class="reports-workspace"><div class="reports-list">'+selectedCards.map(function(card){{var clone=card.cloneNode(true);clone.hidden=false;clone.removeAttribute('hidden');clone.querySelectorAll('.report-card-tools').forEach(function(tool){{tool.remove();}});return clone.outerHTML;}}).join('')+'</div></main></body></html>';w.onload=function(){{w.addEventListener('beforeprint',function(){{fitReportCards(w.document);}});fitReportCards(w.document);w.focus();w.print();}};w.document.open();w.document.write(html);w.document.close();}}
   search.addEventListener('input',function(){{var q=this.value.trim().toLowerCase();cards().forEach(function(card){{card.hidden=!!q&&!card.textContent.toLowerCase().includes(q);}});updateCount();updateSelectAll();}});
   all.addEventListener('change',function(){{cards().filter(function(card){{return !card.hidden;}}).forEach(function(card){{var box=card.querySelector('.report-select');if(box)box.checked=all.checked;}});all.indeterminate=false;updateSelectAll();}});
   list.addEventListener('change',function(event){{if(event.target&&event.target.matches('.report-select'))updateSelectAll();}});
