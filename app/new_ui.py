@@ -22644,6 +22644,15 @@ def class_marksheet_analysis_pdf(
 # ---------------------------------------------------------------------------
 
 def _ensure_admissions_schema(cur):
+    # Multiple requests/replicas can enter this schema helper simultaneously.
+    # PostgreSQL's CREATE TABLE IF NOT EXISTS is not sufficient to prevent a
+    # pg_type catalog race while the table's composite row type is created.
+    # Serialize the admissions DDL and one-time data migration across all
+    # application replicas for the lifetime of this transaction.
+    raw_cursor = getattr(cur, "_cursor", None)
+    raw_connection = getattr(raw_cursor, "connection", None)
+    if raw_connection is not None and raw_connection.__class__.__module__.startswith("psycopg"):
+        cur.execute("SELECT pg_advisory_xact_lock(741206, 20261202)")
     cur.execute("""CREATE TABLE IF NOT EXISTS admission_applications(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         school_id INTEGER NOT NULL,
