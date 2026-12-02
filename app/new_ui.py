@@ -20659,7 +20659,7 @@ def class_marksheet_analysis(
         export_links = (
             "<div class='msa-export'><a href='/app/academics/marksheet-analysis/csv?%s'>Download CSV</a>"
             "<a href='/app/academics/marksheet-analysis/pdf?%s' download='Mabale_ICT_MarkSheet_Analysis.pdf'>Download PDF</a>"
-            "<button type='button' onclick='window.print()'>Print report</button></div>"
+            "<a href='/app/academics/marksheet-analysis/pdf?%s' target='_blank' rel='noopener'>Print report</a></div>"
         ) % (export_query, export_query)
         external_analysis_tile = (
             "<section class='msa-external-tile'><a class='msa-external-tile-link' href='/app/academics/external-analysis'>"
@@ -21598,10 +21598,16 @@ def class_marksheet_analysis_pdf(
             }
             profile = compact_profiles.get(title)
             target_width = doc.width * (0.78 if title == "Summary" else 0.60) if profile else doc.width
-            if title == "EXAMINATION DETAILS" and len(headers) == 4:
-                # Reduce every Examination Details column to 60% of its prior
-                # equal-width allocation.
-                col_widths = [doc.width / 4 * 0.60] * 4
+            if title == "EXAMINATION DETAILS" and len(headers) == 6:
+                # Keep the Examination Details table in its existing position
+                # and at the same 60% width while incorporating the report
+                # metadata into its ordinary compact table cells.
+                base_width = doc.width * 0.60
+                col_widths = [
+                    base_width * 0.18, base_width * 0.20,
+                    base_width * 0.20, base_width * 0.16,
+                    base_width * 0.13, base_width * 0.13,
+                ]
                 tbl = Table(table_data, colWidths=col_widths, repeatRows=1, hAlign="LEFT")
             elif title == "Subject Pass/Fail Analysis" and len(headers) == 6:
                 # Keep Subject unchanged and reduce each remaining column by 70%.
@@ -21757,6 +21763,8 @@ def class_marksheet_analysis_pdf(
 
             exam_name = str(exam_entry["name"] or "").strip() if exam_entry else str(exam_id)
             exam_details_rows.append([
+                pdf_class_label,
+                pdf_assessment_label,
                 exam_name or str(exam_id),
                 str(exam_entry["exam_type"] or "—") if exam_entry else "—",
                 str(exam_entry["term"] or "—") if exam_entry else "—",
@@ -21798,38 +21806,9 @@ def class_marksheet_analysis_pdf(
                 f"{fail_pct:.1f}%" if fail_pct is not None else "—",
             ])
 
-        exam_meta_style = ParagraphStyle(
-            "MSAExamDetailsMeta", parent=styles["Normal"], fontName="Helvetica-Bold",
-            fontSize=10, leading=12, textColor=colors.HexColor("#172033"),
-            alignment=0, spaceBefore=1, spaceAfter=2,
-        )
-        exam_meta_width = doc.width
-        exam_meta_data = [[
-            Paragraph("<b>CLASS: %s</b>" % escape(pdf_class_label.upper()), exam_meta_style),
-            Paragraph("<b>ASSESSMENT: %s</b>" % escape(pdf_assessment_label.upper()), exam_meta_style),
-            Paragraph("<b>TERM: %s</b>" % escape(pdf_term_label.upper()), exam_meta_style),
-            Paragraph("<b>YEAR: %s</b>" % escape(pdf_year_label.upper()), exam_meta_style),
-        ]]
-        exam_meta_table = Table(
-            exam_meta_data,
-            colWidths=[exam_meta_width * 0.27, exam_meta_width * 0.43, exam_meta_width * 0.16, exam_meta_width * 0.14],
-            hAlign="LEFT",
-        )
-        exam_meta_table.setStyle(TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("ALIGN", (0, 0), (-1, -1), "LEFT"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 2),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("LINEABOVE", (0, 0), (-1, 0), 0.6, colors.HexColor("#176b3a")),
-            ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor("#176b3a")),
-        ]))
-        story.append(Paragraph("<b>EXAMINATION DETAILS</b>", styles["MSASection"]))
-        story.append(exam_meta_table)
         pdf_table(
             "EXAMINATION DETAILS",
-            ["Exam Name", "Exam Type", "Term", "Year"],
+            ["Class", "Assessment", "Exam Name", "Exam Type", "Term", "Year"],
             exam_details_rows, compact=True
         )
         pdf_table(
