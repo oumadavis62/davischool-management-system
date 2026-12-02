@@ -20252,11 +20252,10 @@ def class_marksheet_analysis(
         all_exams = cur.execute(
             "SELECT id,name,year,term FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)
         ).fetchall()
-        filtered_exams = [
-            e for e in all_exams
-            if (not year or str(e["year"] or "") == year)
-            and (not term or str(e["term"] or "") == term)
-        ]
+        # Keep the complete assessment history available at once. Filtering
+        # the list by a separate year/term selector can silently hide exams
+        # needed to compare the same cohort before and after promotion.
+        filtered_exams = list(all_exams)
         selected_exam_ids = _msa_exam_ids(request, [int(e["id"]) for e in filtered_exams])
         selected_exam_ids = [x for x in selected_exam_ids if x in {int(e["id"]) for e in filtered_exams}]
         if not selected_exam_ids and filtered_exams:
@@ -20316,10 +20315,28 @@ def class_marksheet_analysis(
                     escape(student["class_name"] + ((" · " + student["stream"]) if student["stream"] else ""))
                 )
             )
+        # Attach the class/stream recorded on marks for each assessment,
+        # rather than using the learner's current class after promotion.
+        exam_cohorts = {}
+        for exam in filtered_exams:
+            cohort_rows = cur.execute(
+                "SELECT DISTINCT c.name, COALESCE(c.stream,'') AS stream "
+                "FROM marks m JOIN classes c ON c.id=COALESCE(NULLIF(m.class_id,0),"
+                "(SELECT st.class_id FROM students st WHERE st.id=m.student_id AND st.school_id=m.school_id)) "
+                "AND c.school_id=m.school_id WHERE m.school_id=? AND m.exam_id=? "
+                "AND m.marks IS NOT NULL ORDER BY c.name, c.stream",
+                (sid, int(exam["id"]))
+            ).fetchall()
+            cohort_labels = [
+                str(row["name"] or "") + ((" " + str(row["stream"] or "")) if row["stream"] else "")
+                for row in cohort_rows
+            ]
+            exam_cohorts[int(exam["id"])] = ", ".join(cohort_labels) if cohort_labels else "Class/stream not recorded"
         exam_options = "".join(
-            "<label class='msa-exam-option'><input type='checkbox' name='exam_ids' value='%s' %s><span>%s · %s · %s</span></label>" % (
+            "<label class='msa-exam-option'><input type='checkbox' name='exam_ids' value='%s' %s><span><strong>%s</strong> · %s · %s <small class='msa-exam-cohort'>[%s]</small></span></label>" % (
                 e["id"], "checked" if int(e["id"]) in selected_exam_ids else "",
-                escape(str(e["name"] or "")), escape(str(e["year"] or "")), escape(str(e["term"] or ""))
+                escape(str(e["name"] or "")), escape(str(e["year"] or "")),
+                escape(str(e["term"] or "")), escape(exam_cohorts.get(int(e["id"]), "Class/stream not recorded"))
             ) for e in filtered_exams
         )
         selected_exam_count = sum(1 for e in filtered_exams if int(e["id"]) in selected_exam_ids)
@@ -20364,12 +20381,10 @@ def class_marksheet_analysis(
         form = (
             "<form id='msa-filter-form' class='msa-filters' method='get' action='%s' data-allow-repeat-submit='true'>"
             "<label>Examinations<details class='msa-exam-picker'><summary>%s</summary><div class='msa-exam-options'><div class='msa-exam-tools'><button type='button' onclick='document.querySelectorAll(\"#msa-filter-form input[name=exam_ids]\").forEach(function(x){x.checked=true})'>Select all</button><button type='button' onclick='document.querySelectorAll(\"#msa-filter-form input[name=exam_ids]\").forEach(function(x){x.checked=false})'>Clear</button></div>%s</div></details></label>"
-            "<label>Academic year<select name='year'>%s</select></label>"
-            "<label>Term<select name='term'>%s</select></label>"
-            "<label>Class<select name='class_name'><option value=''>All classes</option>%s</select></label>"
-            "<label>Stream<select name='stream'><option value=''>All streams</option>%s</select></label>"
+            "<label>Class at examination<select name='class_name'><option value=''>All classes</option>%s</select></label>"
+            "<label>Stream at examination<select name='stream'><option value=''>All streams</option>%s</select></label>"
             "<input type='hidden' name='view' value='summary'><button class='msa-button' type='submit' name='apply_filters' value='1'>Apply filters</button></form>"
-        ) % (base, exam_picker_label, exam_options, year_options, term_options, class_options, stream_options)
+        ) % (base, exam_picker_label, exam_options, class_options, stream_options)
         # Summary cards use only learners with at least one recorded subject mark.
         eligible = list(view_data["summaries"].values())
         overall_mean = sum(x["average"] for x in eligible) / len(eligible) if eligible else 0.0
