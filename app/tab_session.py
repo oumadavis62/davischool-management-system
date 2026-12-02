@@ -418,9 +418,8 @@ class DaviSchoolTabSessionMiddleware:
         existing_query_tab = initial_query.get(_TAB_PARAM, [""])[0]
         force_new_tab = new_tab_marker and not _TAB_RE.fullmatch(existing_query_tab or "")
         if force_new_tab:
-            # A new/duplicated tab receives its own cookie namespace. If the
-            # browser supplies a source tab ID, clone its signed login session
-            # into the new cookie so both tabs begin independently.
+            # A new/duplicated tab receives a fresh, empty cookie namespace.
+            # Its user must sign in independently; never inherit another tab's role.
             tab_id = secrets.token_urlsafe(24)
             initial_query[_TAB_PARAM] = [tab_id]
             scope["query_string"] = urlencode(initial_query, doseq=True).encode("utf-8")
@@ -574,7 +573,8 @@ class DaviSchoolTabSessionMiddleware:
             None,
         )
         if (
-            len(authenticated_tab_ids) == 1
+            not force_new_tab
+            and len(authenticated_tab_ids) == 1
             and not cookie_has_authenticated_session(selected_value)
         ):
             tab_id = authenticated_tab_ids[0]
@@ -592,17 +592,10 @@ class DaviSchoolTabSessionMiddleware:
             for part in cookie_header.split(";")
             if "=" in part
         ]
-        if force_new_tab:
-            source_tab_id = initial_query.get("ds_tab_source", [""])[0]
-            if _TAB_RE.fullmatch(source_tab_id or ""):
-                source_cookie_name = self._cookie_name(source_tab_id)
-                source_cookie_value = next((value for name, value in cookie_pairs if name == source_cookie_name), None)
-                if cookie_has_authenticated_session(source_cookie_value):
-                    cookie_pairs = [(name, value) for name, value in cookie_pairs if name != session_cookie]
-                    cookie_pairs.append((session_cookie, source_cookie_value))
-                    rewritten_cookie = "; ".join(name + "=" + value for name, value in cookie_pairs).encode("latin-1", "ignore")
-                    scope["headers"] = [(name, rewritten_cookie if name.lower() == b"cookie" else value) for name, value in scope.get("headers", [])]
-                    cookie_header = rewritten_cookie.decode("latin-1", "ignore")
+        # A genuinely new browser tab must start with its own empty session.
+        # Never clone the source tab's authenticated cookie: doing so lets a
+        # teacher/admin portal silently appear in a new tab and defeats the
+        # user's explicit per-tab sign-in isolation requirement.
         selected_cookie_value = next((value for name, value in cookie_pairs if name == session_cookie), None)
         legacy_value = next((value for name, value in cookie_pairs if name == "session"), None)
         selected_cookie_present = selected_cookie_value is not None
@@ -615,6 +608,8 @@ class DaviSchoolTabSessionMiddleware:
         # an already-authenticated, tab-isolated session is never overwritten.
         should_migrate_legacy = bool(
             tab_id
+            and not force_new_tab
+            and not authenticated_tab_ids
             and legacy_value
             and cookie_has_authenticated_session(legacy_value)
             and not cookie_has_authenticated_session(selected_cookie_value)
