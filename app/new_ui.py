@@ -22699,8 +22699,20 @@ def _ensure_admissions_schema(cur):
         cur.execute("ALTER TABLE students ADD COLUMN created_at TEXT")
         student_columns.add("created_at")
 
-    # Recover original save dates for existing direct entries where a reliable
-    # enrolment-history or STUDENT_CREATE audit timestamp is available.
+    # Legacy date/reference recovery is a one-time, transactionally claimed migration.
+    # This helper is called by multiple admissions pages; repeating the per-student
+    # audit lookups on every page kept database connections busy and amplified pool
+    # contention. The marker and backfill commit/rollback together, so another
+    # request or replica can safely take over if the first attempt fails.
+    cur.execute("""CREATE TABLE IF NOT EXISTS davischool_data_migrations(
+        migration_key TEXT PRIMARY KEY,
+        completed_at TEXT NOT NULL
+    )""")
+    migration_claim = cur.execute("""INSERT INTO davischool_data_migrations(migration_key,completed_at)
+        VALUES(?,?) ON CONFLICT(migration_key) DO NOTHING RETURNING migration_key""",
+        ("admission_save_dates_and_application_refs_v1",
+         datetime.now(ZoneInfo("Africa/Nairobi")).isoformat(timespec="seconds"))).fetchone()
+    if migration_claim:
     try:
         cur.execute("""UPDATE students
             SET created_at=(
@@ -22733,7 +22745,7 @@ def _ensure_admissions_schema(cur):
                     (audit_date["timestamp"], saved_student["id"]))
     except Exception:
         pass
-
+    
     # Stable, human-readable application references are derived from the immutable
     # application ID, so they remain unchanged when a record is edited.
     legacy_refs = cur.execute("""SELECT id,application_date,created_at FROM admission_applications
@@ -22744,6 +22756,7 @@ def _ensure_admissions_schema(cur):
         ref_year = year_match.group(1) if year_match else str(datetime.now(ZoneInfo("Africa/Nairobi")).year)
         cur.execute("UPDATE admission_applications SET application_ref=? WHERE id=? AND (application_ref IS NULL OR trim(application_ref)='')",
             (f"APP-{ref_year}-{int(legacy['id']):06d}", int(legacy["id"])))
+    
     cur.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_admission_applications_school_ref
         ON admission_applications(school_id,application_ref)""")
     cur.execute("""CREATE INDEX IF NOT EXISTS idx_admission_applications_school_status
