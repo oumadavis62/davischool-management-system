@@ -5839,7 +5839,11 @@ def class_marksheets_csv(
     if not overall_metric_list:
         overall_metric_list = ["mks", "pts", "avg", "grade", "pos"]
 
-    marks = _aggregate_marks_for_students(cur, sid, [int(st["id"]) for st in students], selected_exam_ids, term, year)
+    marks = _aggregate_marks_for_students(
+        cur, sid, [int(st["id"]) for st in students], selected_exam_ids,
+        "" if len(selected_exam_ids) > 1 else term,
+        "" if len(selected_exam_ids) > 1 else year
+    )
     computed = []
     for student in students:
         total = total_points = 0.0
@@ -20155,7 +20159,7 @@ def class_marksheet_analysis(
             if (not class_name or r["class_name"] == class_name)
             and (not stream or r["stream"] == stream)
         ]
-        view_data = _msa_report_data(cur, sid, view_rows)
+        view_data = _msa_report_data(cur, sid, view_rows , len(selected_exam_ids))
         # Count the historical cohort members who have no saved mark in the
         # selected exam scope. This includes learners with no marks row at all.
         view_roster_data = _msa_historical_roster(cur, sid, view_rows)
@@ -20164,8 +20168,8 @@ def class_marksheet_analysis(
         view_enrolled_ids.update(view_assessed_ids)
         view_not_assessed_count = len(view_enrolled_ids - view_assessed_ids)
         top_rows = [r for r in all_rows if (not class_name or r["class_name"] == class_name)]
-        top_data = _msa_report_data(cur, sid, top_rows)
-        ranking_data = _msa_report_data(cur, sid, all_rows)
+        top_data = _msa_report_data(cur, sid, top_rows , len(selected_exam_ids))
+        ranking_data = _msa_report_data(cur, sid, all_rows , len(selected_exam_ids))
         ranking, common_subjects, grouped, summaries, students, subjects, selected_exams = _msa_ranked_rows(
             all_rows, ranking_data["aggregated"], ranking_data["grading_rules"], ranking_data["overall_rules"], cur, sid
         )
