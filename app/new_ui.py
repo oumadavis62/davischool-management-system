@@ -13888,8 +13888,39 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
             return HTMLResponse("Class/stream not found.",404)
         students=cur.execute("""SELECT s.* FROM students s
             WHERE s.school_id=? AND ((s.class_id=? AND lower(coalesce(s.status,'active'))='active' AND NOT EXISTS (SELECT 1 FROM student_graduations sg WHERE sg.school_id=s.school_id AND sg.student_id=s.id)) OR EXISTS (SELECT 1 FROM marks historical WHERE historical.school_id=s.school_id AND historical.student_id=s.id AND historical.exam_id IN (%s) AND historical.class_id=?)) ORDER BY s.name,s.id""" % ",".join("?" for _ in selected_exam_ids),[sid,cid]+selected_exam_ids+[cid]).fetchall()
-        exams=cur.execute("SELECT id,name,year,term FROM exams WHERE school_id=? AND id IN (%s) ORDER BY id" %
+        exams=cur.execute("SELECT * FROM exams WHERE school_id=? AND id IN (%s) ORDER BY id" %
                            ",".join("?" for _ in selected_exam_ids), [sid]+selected_exam_ids).fetchall()
+        # Display selected assessments chronologically: academic year, term, then
+        # the recorded assessment date (with the exam ID as a stable final tie-breaker).
+        exam_rows_by_id={int(row["id"]):row for row in exams}
+        def _bulk_exam_order(exam_id):
+            exam_row=exam_rows_by_id.get(int(exam_id))
+            if exam_row is None:
+                return (999999, 99, "9999-99-99", int(exam_id))
+            year_text=str(exam_row["year"] or "").strip()
+            year_match=re.search(r"\d{4}", year_text)
+            year_order=int(year_match.group(0)) if year_match else 0
+            term_text=str(exam_row["term"] or "").strip()
+            term_match=re.search(r"\d+", term_text)
+            term_order=int(term_match.group(0)) if term_match else 0
+            date_order=""
+            for date_field in ("exam_date","assessment_date","start_date","exam_start_date","date","created_at"):
+                if date_field not in exam_row.keys():
+                    continue
+                raw_date=str(exam_row[date_field] or "").strip()
+                if not raw_date:
+                    continue
+                date_order=raw_date
+                for date_format in ("%Y-%m-%d","%Y-%m-%d %H:%M:%S","%Y-%m-%dT%H:%M:%S","%d/%m/%Y"):
+                    try:
+                        date_order=datetime.strptime(raw_date[:19],date_format).strftime("%Y-%m-%d %H:%M:%S")
+                        break
+                    except (TypeError,ValueError):
+                        pass
+                break
+            return (year_order,term_order,date_order,int(exam_id))
+        selected_exam_ids.sort(key=_bulk_exam_order)
+        exams.sort(key=lambda row:_bulk_exam_order(int(row["id"])) )
         period_error=_assessment_period_error(cur,sid,selected_exam_ids)
         if period_error:return HTMLResponse(escape(period_error),400)
         school=cur.execute("SELECT * FROM schools WHERE id=?",(sid,)).fetchone()
@@ -13959,7 +13990,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                       (st["id"], st["name"], exc), flush=True)
                 print(traceback.format_exc(), flush=True)
                 cards.append("""<section class='report-card' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
-                    <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'></label></div>
+                    <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label></div>
                     <h1>STUDENT ACADEMIC REPORT</h1>
                     <div class='student'><b>%s</b><span>Admission No: %s</span></div>
                     <div style='margin-top:20px;padding:14px;border:1px solid #fca5a5;background:#fff1f2'>
