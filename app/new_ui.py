@@ -23661,7 +23661,7 @@ def class_marksheet_analysis_pdf(
             canvas.rect(4*mm, 4*mm, page_width - 8*mm, page_height - 8*mm, stroke=1, fill=0)
             canvas.setFont("Helvetica", 7)
             canvas.setFillColor(colors.HexColor("#176b3a"))
-            canvas.drawCentredString(page_width/2, 6*mm, "Mabale_ICT Software · Generated " + datetime.now(ZoneInfo("Africa/Nairobi")).strftime("%d/%m/%Y %H:%M EAT"))
+            canvas.drawCentredString(page_width/2, 6*mm, "Mabale_ICT Software")
             canvas.drawRightString(page_width - 8*mm, 6*mm, "Page %d" % canvas.getPageNumber())
             canvas.restoreState()
         doc.build(story, onFirstPage=add_footer, onLaterPages=add_footer)
