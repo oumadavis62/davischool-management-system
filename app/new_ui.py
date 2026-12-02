@@ -15490,6 +15490,26 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   .reports-list>.report-card.multi-exam-report{width:186mm!important;min-width:186mm!important;max-width:186mm!important}
   .reports-list>.report-card table{width:100%%!important;max-width:100%%!important;table-layout:fixed!important}
   .reports-list>.report-card .student-identity{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))!important}
+  /* Multi-exam print sheets must retain the exact same A4 footprint as single-exam sheets.
+     Keep only the wider results table compact; never scale down the whole report card. */
+  .reports-list>.report-card.multi-exam-report{
+    display:flex!important;box-sizing:border-box!important;
+    width:186mm!important;min-width:186mm!important;max-width:186mm!important;
+    height:273mm!important;min-height:273mm!important;max-height:273mm!important;
+    margin:0 auto!important;padding:8mm 8mm 12mm!important;
+    transform:none!important;zoom:1!important;overflow:hidden!important;
+  }
+  .reports-list>.report-card.multi-exam-report>table{
+    display:table!important;width:100%%!important;max-width:100%%!important;
+    table-layout:fixed!important;border-collapse:collapse!important;
+  }
+  .reports-list>.report-card.multi-exam-report>table th,
+  .reports-list>.report-card.multi-exam-report>table td{
+    font-size:7px!important;line-height:1.15!important;
+    padding:4px 3px!important;min-width:0!important;
+    overflow-wrap:anywhere!important;word-break:normal!important;
+    white-space:normal!important;box-sizing:border-box!important;
+  }
 }
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
