@@ -21103,7 +21103,7 @@ def class_marksheet_analysis_csv(
     con = _db()
     try:
         cur = con.cursor()
-        all_exams = cur.execute("SELECT id,year,term FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)).fetchall()
+        all_exams = cur.execute("SELECT id,name,exam_type,year,term FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)).fetchall()
         allowed = [
             int(e["id"]) for e in all_exams
             if (not year or str(e["year"] or "") == year) and (not term or str(e["term"] or "") == term)
@@ -21121,6 +21121,17 @@ def class_marksheet_analysis_csv(
         all_rows = _msa_load_rows(cur, sid, ids)
         rows = [r for r in all_rows if (not class_name or r["class_name"] == class_name) and (not stream or r["stream"] == stream)]
         data = _msa_report_data(cur, sid, rows)
+        selected_exam_rows = [e for e in all_exams if int(e["id"]) in set(ids)]
+        analysis_class_labels = list(dict.fromkeys(
+            (str(r.get("class_name") or "Unassigned") + (" — " + str(r.get("stream") or "") if str(r.get("stream") or "").strip() else ""))
+            for r in rows
+        ))
+        analysis_class_label = " + ".join(analysis_class_labels) if analysis_class_labels else (class_name or "All classes")
+        analysis_assessment_label = " + ".join(str(e["name"] or "") for e in selected_exam_rows) or "Selected examinations"
+        analysis_term_labels = list(dict.fromkeys(str(e["term"] or "").strip() for e in selected_exam_rows if str(e["term"] or "").strip()))
+        analysis_year_labels = list(dict.fromkeys(str(e["year"] or "").strip() for e in selected_exam_rows if str(e["year"] or "").strip()))
+        analysis_term_label = " + ".join(analysis_term_labels) if analysis_term_labels else "All"
+        analysis_year_label = " + ".join(analysis_year_labels) if analysis_year_labels else "All"
         output = io.StringIO()
         writer = csv.writer(output)
         def _msa_csv_heading(title):
@@ -21146,6 +21157,8 @@ def class_marksheet_analysis_csv(
             if phone:
                 writer.writerow([phone])
             writer.writerow([])
+        writer.writerow(["CLASS", analysis_class_label.upper(), "ASSESSMENT", analysis_assessment_label.upper(), "TERM", analysis_term_label.upper(), "YEAR", analysis_year_label.upper()])
+        writer.writerow([])
         # Mirror the MarkSheet's Grade Distribution Analysis at the beginning
         # of the export, using the selected class/stream and selected exams.
         msa_grade_order = ["E.E1", "E.E2", "M.E1", "M.E2", "A.E1", "A.E2", "B.E1", "B.E2", "X"]
@@ -21698,6 +21711,17 @@ def class_marksheet_analysis_pdf(
         exam_details_rows = []
         overall_summary_rows = []
         exam_lookup = {int(e["id"]): e for e in all_exams}
+        pdf_class_labels = list(dict.fromkeys(
+            (str(r.get("class_name") or "Unassigned") + (" — " + str(r.get("stream") or "") if str(r.get("stream") or "").strip() else ""))
+            for r in rows
+        ))
+        pdf_class_label = " + ".join(pdf_class_labels) if pdf_class_labels else (class_name or "All classes")
+        pdf_selected_exam_entries = [exam_lookup[eid] for eid in ids if eid in exam_lookup]
+        pdf_assessment_label = " + ".join(str(e["name"] or "") for e in pdf_selected_exam_entries) or "Selected examinations"
+        pdf_term_labels = list(dict.fromkeys(str(e["term"] or "").strip() for e in pdf_selected_exam_entries if str(e["term"] or "").strip()))
+        pdf_year_labels = list(dict.fromkeys(str(e["year"] or "").strip() for e in pdf_selected_exam_entries if str(e["year"] or "").strip()))
+        pdf_term_label = " + ".join(pdf_term_labels) if pdf_term_labels else "All"
+        pdf_year_label = " + ".join(pdf_year_labels) if pdf_year_labels else "All"
         for exam_id in ids:
             exam_entry = exam_lookup.get(int(exam_id))
             exam_rows = [row for row in rows if int(row["exam_id"]) == int(exam_id)]
@@ -21753,6 +21777,35 @@ def class_marksheet_analysis_pdf(
                 f"{fail_pct:.1f}%" if fail_pct is not None else "—",
             ])
 
+        exam_meta_style = ParagraphStyle(
+            "MSAExamDetailsMeta", parent=styles["Normal"], fontName="Helvetica-Bold",
+            fontSize=10, leading=12, textColor=colors.HexColor("#172033"),
+            alignment=0, spaceBefore=1, spaceAfter=2,
+        )
+        exam_meta_width = doc.width
+        exam_meta_data = [[
+            Paragraph("<b>CLASS: %s</b>" % escape(pdf_class_label.upper()), exam_meta_style),
+            Paragraph("<b>ASSESSMENT: %s</b>" % escape(pdf_assessment_label.upper()), exam_meta_style),
+            Paragraph("<b>TERM: %s</b>" % escape(pdf_term_label.upper()), exam_meta_style),
+            Paragraph("<b>YEAR: %s</b>" % escape(pdf_year_label.upper()), exam_meta_style),
+        ]]
+        exam_meta_table = Table(
+            exam_meta_data,
+            colWidths=[exam_meta_width * 0.27, exam_meta_width * 0.43, exam_meta_width * 0.16, exam_meta_width * 0.14],
+            hAlign="LEFT",
+        )
+        exam_meta_table.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 2),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("LINEABOVE", (0, 0), (-1, 0), 0.6, colors.HexColor("#176b3a")),
+            ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor("#176b3a")),
+        ]))
+        story.append(Paragraph("<b>EXAMINATION DETAILS</b>", styles["MSASection"]))
+        story.append(exam_meta_table)
         pdf_table(
             "EXAMINATION DETAILS",
             ["Exam Name", "Exam Type", "Term", "Year"],
