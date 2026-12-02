@@ -22779,12 +22779,27 @@ def _ensure_admissions_schema_uncached(cur):
     # Admission-letter register queries join and anti-join these tables by
     # school/student. Add covering lookup indexes once with the schema migration
     # instead of making every page request scan unrelated schools' records.
-    cur.execute("""CREATE INDEX IF NOT EXISTS idx_admission_applications_school_enrolled
-        ON admission_applications(school_id,enrolled_student_id)""")
-    cur.execute("""CREATE INDEX IF NOT EXISTS idx_students_school_status_id
-        ON students(school_id,status,id)""")
-    cur.execute("""CREATE INDEX IF NOT EXISTS idx_student_graduations_school_student
-        ON student_graduations(school_id,student_id)""")
+    for index_name, index_sql in (
+        ("admission_enrolled_lookup", """CREATE INDEX IF NOT EXISTS idx_admission_applications_school_enrolled
+            ON admission_applications(school_id,enrolled_student_id)"""),
+        ("students_school_status_lookup", """CREATE INDEX IF NOT EXISTS idx_students_school_status_id
+            ON students(school_id,status,id)"""),
+        ("graduation_school_student_lookup", """CREATE INDEX IF NOT EXISTS idx_student_graduations_school_student
+            ON student_graduations(school_id,student_id)"""),
+    ):
+        # Some older installations create the graduation table lazily. A
+        # missing optional index must not abort the admissions migration.
+        savepoint = "adm_idx_" + index_name
+        try:
+            cur.execute("SAVEPOINT " + savepoint)
+            cur.execute(index_sql)
+            cur.execute("RELEASE SAVEPOINT " + savepoint)
+        except Exception:
+            try:
+                cur.execute("ROLLBACK TO SAVEPOINT " + savepoint)
+                cur.execute("RELEASE SAVEPOINT " + savepoint)
+            except Exception:
+                pass
     cur.execute("""CREATE TABLE IF NOT EXISTS admission_number_settings(
         school_id INTEGER PRIMARY KEY,
         prefix TEXT NOT NULL DEFAULT 'DAV',
