@@ -20721,8 +20721,10 @@ def _msa_subject_performance_matrix(cur, school_id, rows, data):
             if not _msa_is_dash_grade(configured_grade):
                 all_grades.add(configured_grade)
     for (group_key, student_id, subject_id), attempts in student_subject_rows.items():
-        percentages = [float(x["percentage"]) for x in attempts]
-        percentage = sum(percentages) / len(percentages) if percentages else 0.0
+        # Reuse the same selected-assessment average shown in the summary and
+        # ranking views; do not recalculate from only the attempts with marks.
+        aggregate = data.get("aggregated", {}).get((student_id, subject_id), {})
+        percentage = float(aggregate.get("percentage", 0.0) or 0.0)
         grade, _, _ = _subject_grade_details(
             cur, school_id, subject_id, percentage, data["grading_rules"], 100
         )
