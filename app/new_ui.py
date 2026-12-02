@@ -14094,7 +14094,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 "closing_text": closing_text,
                 "opening_text": opening_text,
                 "footer_html": footer_html
-            }
+            })
         body="".join(cards) if cards else "<section class='report-card' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'><h2>No students found in this class/stream.</h2></section>"
         class_pdf_url="/app/report-cards/class-pdf?exam_ids=%s&amp;class_id=%s" % (quote(",".join(str(x) for x in selected_exam_ids)), cid)
         html="""<!doctype html><html><head><meta charset='utf-8'><title></title>
