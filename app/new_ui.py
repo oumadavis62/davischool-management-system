@@ -22821,9 +22821,10 @@ def _ensure_admissions_schema(cur):
         if _ADMISSIONS_SCHEMA_READY:
             return
         _ensure_admissions_schema_uncached(cur)
-        # The caller commits immediately after this helper on the admissions
-        # page paths. If migration fails, the flag is never set and a later
-        # request can safely retry.
+        # Commit the schema/data migration before marking it ready. This also
+        # releases the cross-replica advisory lock immediately instead of
+        # holding it while the route renders HTML and reads learner records.
+        raw_connection.commit()
         _ADMISSIONS_SCHEMA_READY = True
 
 
