@@ -22713,50 +22713,50 @@ def _ensure_admissions_schema(cur):
         ("admission_save_dates_and_application_refs_v1",
          datetime.now(ZoneInfo("Africa/Nairobi")).isoformat(timespec="seconds"))).fetchone()
     if migration_claim:
-    try:
-        cur.execute("""UPDATE students
-            SET created_at=(
-                SELECT MIN(NULLIF(trim(h.changed_at),''))
-                FROM student_class_history h
-                WHERE h.school_id=students.school_id AND h.student_id=students.id
-            )
-            WHERE (created_at IS NULL OR trim(created_at)='')
-              AND EXISTS (
-                SELECT 1 FROM student_class_history h
-                WHERE h.school_id=students.school_id AND h.student_id=students.id
-                  AND NULLIF(trim(h.changed_at),'') IS NOT NULL
-              )""")
-    except Exception:
-        pass
-    try:
-        missing_dates = cur.execute("""SELECT id,admission_no FROM students
-            WHERE created_at IS NULL OR trim(created_at)=''""").fetchall()
-        for saved_student in missing_dates:
-            saved_admission_no = str(saved_student["admission_no"] or "").strip()
-            if not saved_admission_no:
-                continue
-            audit_date = cur.execute("""SELECT timestamp FROM system_audit
-                WHERE school_id=(SELECT school_id FROM students WHERE id=?)
-                  AND action='STUDENT_CREATE' AND details LIKE ?
-                ORDER BY timestamp ASC LIMIT 1""",
-                (saved_student["id"], "%(" + saved_admission_no + ")%")).fetchone()
-            if audit_date and audit_date["timestamp"]:
-                cur.execute("UPDATE students SET created_at=? WHERE id=? AND (created_at IS NULL OR trim(created_at)='')",
-                    (audit_date["timestamp"], saved_student["id"]))
-    except Exception:
-        pass
-    
-    # Stable, human-readable application references are derived from the immutable
-    # application ID, so they remain unchanged when a record is edited.
-    legacy_refs = cur.execute("""SELECT id,application_date,created_at FROM admission_applications
-        WHERE application_ref IS NULL OR trim(application_ref)=''""").fetchall()
-    for legacy in legacy_refs:
-        date_text = str(legacy["application_date"] or legacy["created_at"] or "").strip()
-        year_match = re.match(r"^([0-9]{4})", date_text)
-        ref_year = year_match.group(1) if year_match else str(datetime.now(ZoneInfo("Africa/Nairobi")).year)
-        cur.execute("UPDATE admission_applications SET application_ref=? WHERE id=? AND (application_ref IS NULL OR trim(application_ref)='')",
-            (f"APP-{ref_year}-{int(legacy['id']):06d}", int(legacy["id"])))
-    
+        try:
+            cur.execute("""UPDATE students
+                SET created_at=(
+                    SELECT MIN(NULLIF(trim(h.changed_at),''))
+                    FROM student_class_history h
+                    WHERE h.school_id=students.school_id AND h.student_id=students.id
+                )
+                WHERE (created_at IS NULL OR trim(created_at)='')
+                  AND EXISTS (
+                    SELECT 1 FROM student_class_history h
+                    WHERE h.school_id=students.school_id AND h.student_id=students.id
+                      AND NULLIF(trim(h.changed_at),'') IS NOT NULL
+                  )""")
+        except Exception:
+            pass
+        try:
+            missing_dates = cur.execute("""SELECT id,admission_no FROM students
+                WHERE created_at IS NULL OR trim(created_at)=''""").fetchall()
+            for saved_student in missing_dates:
+                saved_admission_no = str(saved_student["admission_no"] or "").strip()
+                if not saved_admission_no:
+                    continue
+                audit_date = cur.execute("""SELECT timestamp FROM system_audit
+                    WHERE school_id=(SELECT school_id FROM students WHERE id=?)
+                      AND action='STUDENT_CREATE' AND details LIKE ?
+                    ORDER BY timestamp ASC LIMIT 1""",
+                    (saved_student["id"], "%(" + saved_admission_no + ")%")).fetchone()
+                if audit_date and audit_date["timestamp"]:
+                    cur.execute("UPDATE students SET created_at=? WHERE id=? AND (created_at IS NULL OR trim(created_at)='')",
+                        (audit_date["timestamp"], saved_student["id"]))
+        except Exception:
+            pass
+        
+        # Stable, human-readable application references are derived from the immutable
+        # application ID, so they remain unchanged when a record is edited.
+        legacy_refs = cur.execute("""SELECT id,application_date,created_at FROM admission_applications
+            WHERE application_ref IS NULL OR trim(application_ref)=''""").fetchall()
+        for legacy in legacy_refs:
+            date_text = str(legacy["application_date"] or legacy["created_at"] or "").strip()
+            year_match = re.match(r"^([0-9]{4})", date_text)
+            ref_year = year_match.group(1) if year_match else str(datetime.now(ZoneInfo("Africa/Nairobi")).year)
+            cur.execute("UPDATE admission_applications SET application_ref=? WHERE id=? AND (application_ref IS NULL OR trim(application_ref)='')",
+                (f"APP-{ref_year}-{int(legacy['id']):06d}", int(legacy["id"])))
+        
     cur.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_admission_applications_school_ref
         ON admission_applications(school_id,application_ref)""")
     cur.execute("""CREATE INDEX IF NOT EXISTS idx_admission_applications_school_status
