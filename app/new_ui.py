@@ -21499,7 +21499,10 @@ def class_marksheet_analysis_pdf(
             ids = [allowed[0]]
         all_rows = _msa_load_rows(cur, sid, ids)
         rows = [r for r in all_rows if (not class_name or r["class_name"] == class_name) and (not stream or r["stream"] == stream)]
-        data = _msa_report_data(cur, sid, rows)
+        # Match the main analysis page: average each learner's subject
+        # percentages across every selected exam, with missing marks included
+        # as zero in the selected-exam denominator.
+        data = _msa_report_data(cur, sid, rows, len(ids))
         school = cur.execute("SELECT * FROM schools WHERE id=?", (sid,)).fetchone()
         from io import BytesIO
         from reportlab.lib import colors
@@ -21873,29 +21876,31 @@ def class_marksheet_analysis_pdf(
 
         # Put stream comparisons and class rankings immediately after Summary.
         # Include every enrolled learner in each stream, not only learners with marks.
+        # Stream comparisons use the same averaged learner summaries as the
+        # main analysis, rather than averaging raw exam rows.
         stream_learner_values = {}
-        for row in rows:
+        for student_id, learner_summary in data["summaries"].items():
+            if int(learner_summary.get("subject_count") or 0) <= 0:
+                continue
+            learner_info = data["students"].get(student_id, data["students"].get(str(student_id), {})) or {}
             group_key = (
-                str(row.get("class_name") or "Unassigned"),
-                str(row.get("stream") or "No stream"),
+                str(learner_info.get("class_name") or "Unassigned"),
+                str(learner_info.get("stream") or "No stream"),
             )
-            stream_learner_values.setdefault(group_key, {}).setdefault(int(row["student_id"]), []).append(
-                float(row.get("percentage") or 0)
+            stream_learner_values.setdefault(group_key, {})[int(student_id)] = float(
+                learner_summary.get("average") or 0
             )
         stream_comparison_values = []
         for group_key, learner_ids in enrolled_by_class_stream.items():
             assessed_values = stream_learner_values.get(group_key, {})
-            learner_means = {
-                student_id: sum(values) / len(values)
-                for student_id, values in assessed_values.items() if values
-            }
+            learner_means = dict(assessed_values)
             mean = sum(learner_means.values()) / len(learner_means) if learner_means else None
             not_assessed = max(0, len(learner_ids) - len(learner_means))
             stream_comparison_values.append((group_key, len(learner_means), not_assessed, mean))
         stream_comparison_values.sort(key=lambda item: (
             item[3] is None, -(item[3] or 0), item[0][0].casefold(), item[0][1].casefold()
         ))
-        ranking_data = _msa_report_data(cur, sid, rows)
+        ranking_data = _msa_report_data(cur, sid, rows, len(ids))
         ranking, common_subjects, grouped, summaries, students, subjects, selected = _msa_ranked_rows(
             rows, ranking_data["aggregated"], ranking_data["grading_rules"], ranking_data["overall_rules"], cur, sid
         )
