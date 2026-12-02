@@ -381,11 +381,16 @@ class CompatConnection:
         object.__setattr__(self, "_returned", True)
 
         connect_timeout = int(kwargs.pop("connect_timeout", 10))
+        # Connection establishment and waiting for an already-busy pool are
+        # different time budgets. Keep new TCP/DB handshakes bounded at the
+        # configured connect_timeout, but let an in-flight request finish and
+        # return its slot before failing a concurrent request.
+        pool_acquire_timeout = int(kwargs.pop("pool_acquire_timeout", max(connect_timeout, 30)))
         pool = _get_pool(database_url, connect_timeout=connect_timeout)
         object.__setattr__(self, "_pool", pool)
 
         try:
-            conn = pool.getconn(timeout=connect_timeout)
+            conn = pool.getconn(timeout=pool_acquire_timeout)
         except Exception as exc:
             # Expose pool pressure without logging credentials or SQL values.
             try:
