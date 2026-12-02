@@ -574,7 +574,11 @@ def _allocated_student_subject_pairs(cur, school_id, exam_ids):
             WHERE r.school_id=? AND e.id IN (""" + placeholders + ")",
             [school_id]+ids).fetchall()
         allocated_exam_ids.update(int(x["exam_id"]) for x in configured_rows)
-    legacy_exam_ids=[exam_id for exam_id in ids if exam_id not in allocated_exam_ids]
+    # If the register table is absent, preserve legacy report semantics:
+    # there is no authoritative marker proving that an exam's allocation was
+    # configured, so its historical marks remain eligible.
+    legacy_exam_ids=(ids if not register_exists else
+                     [exam_id for exam_id in ids if exam_id not in allocated_exam_ids])
     if legacy_exam_ids:
         legacy_ph=",".join("?" for _ in legacy_exam_ids)
         legacy_rows=cur.execute(
