@@ -1178,159 +1178,11 @@ def record_marks_exact_html(students, subject_name, exam_name, class_name, strea
     # === CORE ROUTES â EXACT FROM YOUR PART 1 ===
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
-    failed_login = request.query_params.get("error") == "1"
-    saved_username = escape(request.query_params.get("username", ""), quote=True)
-    # Establish the tab-scoped session on the login POST itself. This avoids
-    # a second-request cookie migration race on mobile browsers after sign-in.
-    login_tab_id = request.query_params.get("ds_tab", "").strip()
-    if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", login_tab_id):
-        login_tab_id = secrets.token_urlsafe(24)
-    suspended_login = request.query_params.get("suspended") == "1"
-    error_html = ("<div class='err'><span class='err-icon'>!</span><div><strong>Sign-in failed.</strong><br>Incorrect username or password. Please check your details and try again.</div></div>" if failed_login else ("<div class='err'><span class='err-icon'>!</span><div>This school account is suspended. Please contact the Mabale_ICT administrator.</div></div>" if suspended_login else ""))
-    page = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b5135"><title>Mabale_ICT | Sign in</title><style>
-:root{--forest:#0b5135;--forest-deep:#073c29;--green:#168451;--sage:#eaf4ed;--ink:#173b2b;--muted:#718278;--line:#dce8df}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;width:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
-body{min-height:100vh;display:grid;place-items:center;padding:34px;background:radial-gradient(ellipse at 12% 12%,rgba(190,224,199,.65),transparent 38%),linear-gradient(135deg,#edf5ef 0%,#f7faf7 52%,#e6f1e9 100%);color:var(--ink)}
-.login-shell{width:min(680px,100%);min-height:520px;display:grid;grid-template-columns:1.08fr .92fr;background:#fff;border:1px solid rgba(13,77,48,.09);border-radius:28px;overflow:hidden;box-shadow:0 28px 90px rgba(15,62,39,.16)}
-.brand-panel{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:48px 54px;color:#fff;background:linear-gradient(145deg,#073d2a 0%,#0b6040 55%,#168451 100%)}
-.brand-panel:before,.brand-panel:after{content:"";position:absolute;z-index:-1;border:1px solid rgba(255,255,255,.12);border-radius:50%}
-.brand-panel:before{width:560px;height:560px;right:-270px;top:-230px}
-.brand-panel:after{width:420px;height:420px;left:-260px;bottom:-230px}
-.brand-top{display:flex;align-items:center;gap:15px}
-.brand-icon{width:64px;height:64px;flex:0 0 64px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#e6f4e9,#b9e4c8);box-shadow:0 10px 25px rgba(0,0,0,.15)}
-.davi-mark{position:relative;width:58px;height:58px;display:block}
-.davi-mark:before{content:"M";position:absolute;inset:0;display:grid;place-items:center;font-family:Georgia,"Times New Roman",serif;font-size:52px;font-weight:900;font-style:italic;line-height:1;color:#0b5135}
-.brand-wordmark{font-family:Georgia,"Times New Roman",serif;font-size:30px;font-weight:800;letter-spacing:.1px;line-height:1.1}
-.brand-subtitle{display:none}
-.brand-copy{max-width:490px;margin:64px 0 34px}
-.eyebrow{display:inline-flex;align-items:center;gap:9px;margin-bottom:22px;color:#c8ead4;font-size:11px;font-weight:800;letter-spacing:2.1px;text-transform:uppercase}
-.eyebrow:before{content:"";width:25px;height:2px;background:#a7dfbc}
-.brand-copy h2{max-width:470px;margin:0 0 18px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(24px,2.5vw,30px);line-height:1.12;letter-spacing:-.7px;font-weight:700}
-.brand-copy p{max-width:420px;margin:0;color:#d4eadd;font-size:15px;line-height:1.8}
-.visual-stage{position:relative;height:205px;max-width:490px;margin:0 0 30px}
-.visual-glow{position:absolute;width:230px;height:230px;right:24px;top:-28px;border-radius:50%;background:rgba(190,231,202,.12);filter:blur(2px)}
-.school-card{position:absolute;right:14px;top:4px;width:min(330px,82%);padding:18px 20px 16px;border:1px solid rgba(255,255,255,.24);border-radius:18px;background:rgba(255,255,255,.13);backdrop-filter:blur(9px);box-shadow:0 18px 42px rgba(0,0,0,.16);transform:rotate(-3deg)}
-.school-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;color:#e7f5eb;font-size:11px;font-weight:700;letter-spacing:.5px}
-.school-dot{width:8px;height:8px;border-radius:50%;background:#a6e5b9;box-shadow:0 0 0 4px rgba(166,229,185,.15)}
-.school-card-title{font-family:Georgia,"Times New Roman",serif;font-size:20px;font-weight:700;margin-bottom:15px}
-.school-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.school-bar{height:54px;border-radius:10px;background:rgba(255,255,255,.13);padding:10px}
-.school-bar:before{content:"";display:block;width:18px;height:4px;border-radius:4px;background:#c4e9cf;margin-bottom:9px}
-.school-bar:after{content:"";display:block;width:75%;height:13px;border-radius:4px;background:rgba(255,255,255,.72)}
-.brand-foot{display:flex;align-items:center;gap:9px;color:#cce6d5;font-size:11px;letter-spacing:.35px}
-.brand-foot:before{content:"";width:22px;height:1px;background:#9ed8b2}
-.login-panel{display:flex;flex-direction:column;justify-content:center;padding:62px clamp(34px,5.5vw,70px);background:#fff}
-.login-kicker{margin-bottom:12px;color:#168451;font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
-.login-title{margin:0 0 9px;color:#173b2b;font-family:Georgia,"Times New Roman",serif;font-size:36px;font-weight:700;letter-spacing:-.7px}
-.sub{margin:0 0 34px;color:#77877d;font-size:14px;line-height:1.6}
-.err{display:flex;gap:10px;align-items:flex-start;margin:0 0 18px;padding:13px 14px;border:1px solid #fecaca;border-radius:12px;background:#fff5f5;color:#991b1b;font-size:13px;line-height:1.5}
-.err-icon{width:20px;height:20px;flex:0 0 20px;border-radius:50%;background:#dc2626;color:#fff;text-align:center;font-weight:900;line-height:20px}
-form{width:100%}
-label{display:block;margin:18px 0 8px;color:#294c39;font-size:12px;font-weight:800;letter-spacing:.25px}
-.input{width:100%;height:52px;padding:0 15px;border:1px solid #d9e5dc;border-radius:12px;background:#fbfdfb;color:#183d2b;font:inherit;font-size:14px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
-.input::placeholder{color:#a2afa6}
-.input:focus{border-color:#168451;background:#fff;box-shadow:0 0 0 4px rgba(22,132,81,.11)}
-.password-wrap{position:relative;width:100%}
-.password-wrap .input{padding-right:70px}
-.password-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:7px 8px;border:0;border-radius:7px;background:transparent;color:#168451;font-size:11px;font-weight:800;cursor:pointer}
-.password-toggle:hover{background:#edf6ef}
-.sign{width:100%;height:52px;margin-top:27px;border:0;border-radius:12px;background:linear-gradient(110deg,#0b5135,#168451);color:#fff;font-size:14px;font-weight:800;letter-spacing:.25px;cursor:pointer;box-shadow:0 10px 22px rgba(11,81,53,.2);transition:transform .18s,box-shadow .18s}
-.sign:hover{transform:translateY(-2px);box-shadow:0 14px 26px rgba(11,81,53,.25)}
-.sign:focus-visible,.password-toggle:focus-visible{outline:3px solid #91d7ab;outline-offset:3px}
-.login-note{margin-top:26px;padding-top:19px;border-top:1px solid #edf2ee;color:#8a988f;font-size:11px;line-height:1.6;text-align:center}
-@media(max-width:760px){body{display:block;min-height:100vh;padding:16px;background:#edf5ef}.login-shell{width:100%;min-height:0;grid-template-columns:1fr;border-radius:22px}.brand-panel{padding:25px 25px 22px}.brand-top{gap:12px}.brand-icon{width:54px;height:54px;flex-basis:54px;border-radius:13px}.davi-mark{width:50px;height:50px}.davi-mark:before{font-size:45px}.brand-wordmark{font-size:25px}.brand-subtitle{font-size:9px;letter-spacing:1.5px}.brand-copy{margin:34px 0 18px}.eyebrow{margin-bottom:13px;font-size:9px}.brand-copy h2{font-size:23px;max-width:390px}.brand-copy p{font-size:13px;line-height:1.65}.visual-stage{height:120px;margin:0 0 8px}.school-card{right:3px;top:0;width:245px;padding:12px 14px}.school-card-title{font-size:16px;margin-bottom:10px}.school-card-head{margin-bottom:10px}.school-bar{height:36px;padding:7px}.school-bar:before{margin-bottom:5px}.school-bar:after{height:9px}.visual-glow{width:160px;height:160px;right:10px;top:-20px}.brand-foot{font-size:10px}.login-panel{padding:34px 26px 30px}.login-title{font-size:31px}.sub{margin-bottom:22px}}
-@media(max-width:380px){body{padding:10px}.brand-panel{padding:22px 20px 18px}.login-panel{padding:29px 20px 25px}.brand-copy h2{font-size:25px}.school-card{width:220px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
-</style></head><body><main class="login-shell"><section class="brand-panel" aria-label="Mabale_ICT introduction"><div class="brand-top"><div class="brand-icon" aria-label="Mabale_ICT logo"><span class="davi-mark"></span></div><div class="brand-wordmark">Mabale_ICT</div></div><div class="brand-copy"><div class="eyebrow">A smarter way to manage schools</div><h2>Everything in one place</h2></div><div class="visual-stage" aria-hidden="true"><div class="visual-glow"></div><div class="school-card"><div class="school-card-head"><span>SCHOOL OVERVIEW</span><span class="school-dot"></span></div><div class="school-card-title">Your school, connected.</div><div class="school-bars"><div class="school-bar"></div><div class="school-bar"></div><div class="school-bar"></div></div></div></div><div class="brand-foot">Secure access for your school community</div></section><section class="login-panel"><h1 class="login-title">Welcome back</h1><p class="sub">Sign in with your school account to continue.</p>__LOGIN_ERROR__<form method="post" action="/login"><input type="hidden" name="ds_tab" value="__LOGIN_TAB__"><label for="login-username">Username or email</label><input id="login-username" name="email" class="input" type="text" value="__LOGIN_USERNAME__" placeholder="Enter your username or email" autocomplete="username" autocapitalize="none" spellcheck="false" required><label for="login-password">Password</label><div class="password-wrap"><input id="login-password" name="password" class="input" type="password" placeholder="Enter your password" autocomplete="current-password" required__LOGIN_FOCUS__><button type="button" class="password-toggle" aria-label="Show password" onclick="var i=document.getElementById('login-password');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Show':'Hide';this.setAttribute('aria-label',i.type==='password'?'Show password':'Hide password');i.focus();">Show</button></div><button class="sign" type="submit">Sign In</button></form></section></main></body></html>"""
-    page = page.replace("__LOGIN_ERROR__", error_html).replace("__LOGIN_USERNAME__", saved_username).replace("__LOGIN_FOCUS__", " autofocus" if failed_login else "").replace("__LOGIN_TAB__", escape(login_tab_id, quote=True))
-    # Keep the login form's tab ID aligned with this browser tab. A new tab
-    # gets its own server-issued ID; a returning tab reuses its existing ID.
-    page = page.replace("</body></html>", """<script>
-(function () {
-  try {
-    var key = "davischool_tab_id";
-    var form = document.querySelector("form");
-    var field = form && form.querySelector("input[name='ds_tab']");
-    if (!field) return;
-    var url = new URL(window.location.href);
-    var forceNew = url.searchParams.get("ds_tab_new") === "1";
-    var current = sessionStorage.getItem(key) || "";
-    var valid = /^[A-Za-z0-9_-]{16,64}$/;
-    function newTabId() {
-      if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, "");
-      return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
-    }
-
-    // Reuse this tab's identity on refresh, but detect duplicated tabs.
-    // Browsers may clone sessionStorage when a tab is duplicated; without
-    // this handshake both tabs would write to the same signed session cookie.
-    var id = forceNew ? field.value : (valid.test(current) ? current : newTabId());
-    if (!valid.test(id)) return;
-    field.value = id;
-    sessionStorage.setItem(key, id);
-    var instanceId = newTabId();
-    var channel = null;
-    var rotating = false;
-
-    if (!forceNew && window.BroadcastChannel) {
-      try {
-        channel = new BroadcastChannel("davischool-tab-session:" + id);
-        channel.onmessage = function (event) {
-          var data = event && event.data || {};
-          if (!data || data.instance === instanceId) return;
-          if (data.type === "HELLO") {
-            channel.postMessage({type:"CLAIM", instance:instanceId});
-            return;
-          }
-          // Deterministically let the lexicographically smaller page keep
-          // the existing ID; the other page receives a fresh server cookie.
-          if (data.type === "CLAIM" && String(data.instance) < String(instanceId) && !rotating) {
-            rotating = true;
-            var rotateUrl = new URL(window.location.href);
-            rotateUrl.searchParams.delete("ds_tab");
-            rotateUrl.searchParams.set("ds_tab_source", id);
-            rotateUrl.searchParams.set("ds_tab_new", "1");
-            channel.close();
-            window.location.replace(rotateUrl.pathname + rotateUrl.search + rotateUrl.hash);
-          }
-        };
-        channel.postMessage({type:"HELLO", instance:instanceId});
-      } catch (_) { channel = null; }
-    }
-
-    url.searchParams.delete("ds_tab_new");
-    url.searchParams.delete("ds_tab_source");
-    url.searchParams.set("ds_tab", id);
-    if (url.search !== window.location.search) {
-      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-    }
-
-    // If the duplicate-tab handshake is still resolving, do not let a login
-    // submit race the identity rotation. The user can submit immediately
-    // after the brief startup check.
-    var submitButton = form.querySelector("button[type='submit']");
-    if (submitButton) submitButton.disabled = true;
-    window.setTimeout(function () {
-      if (!rotating && submitButton) submitButton.disabled = false;
-    }, 150);
-    form.addEventListener("submit", function (event) {
-      if (rotating) {
-        event.preventDefault();
-        return;
-      }
-      field.value = id;
-      var action = new URL(form.action, window.location.origin);
-      if (action.origin === window.location.origin) {
-        action.searchParams.set("ds_tab", id);
-        form.action = action.pathname + action.search + action.hash;
-      }
-    }, true);
-  } catch (_) {}
-})();
-</script></body></html>""")
-    return HTMLResponse(page, headers={"Cache-Control":"no-store, no-cache, must-revalidate, max-age=0","Pragma":"no-cache","Expires":"0"})
+    """Send all unauthenticated entry points to the current canonical login UI."""
+    if request.session.get("email"):
+        return RedirectResponse("/app", status_code=303)
+    query = request.url.query
+    return RedirectResponse("/login" + ("?" + query if query else ""), status_code=303)
 
 @app.head("/")
 def home_head(): return PlainTextResponse("OK")
@@ -1498,7 +1350,7 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
             except Exception as parent_provision_exc:
                 print("DAVISCHOOL PARENT LOGIN PROVISION WARNING:", repr(parent_provision_exc), flush=True)
         if not u:
-            return RedirectResponse("/?error=1&username=" + quote(login_id, safe=""), status_code=303)
+            return RedirectResponse("/login?error=1&username=" + quote(login_id, safe=""), status_code=303)
         if login_password_checked:
             valid, legacy_password = login_password_valid, False
         else:
@@ -1557,7 +1409,7 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
                         print("DAVISCHOOL LOGIN PASSWORD REPAIR WARNING:", repr(repair_exc), flush=True)
                         valid = False
         if not valid:
-            return RedirectResponse("/?error=1&username=" + quote(login_id, safe=""), status_code=303)
+            return RedirectResponse("/login?error=1&username=" + quote(login_id, safe=""), status_code=303)
         user_id=u["id"]; user_email=u["email"]; role=u["role"]; full_name=u["full_name"]; school_id=u["school_id"] or 0
         # Every school-linked account is blocked when its school is suspended.
         # Super Admin accounts are platform-level and may not have a school_id.
