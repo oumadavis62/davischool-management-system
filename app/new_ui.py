@@ -6670,8 +6670,16 @@ function printDocument(){
   var previewBar='<div class="marksheet-preview-bar"><div><b>🖨️ MarkSheet Print Preview</b><span>Review the complete MarkSheet before printing.</span></div><div><button type="button" onclick="window.print()">🖨️ Print MarkSheet</button><button type="button" onclick="window.close()">✕ Close Preview</button></div></div>';
   var previewCss='.marksheet-preview-bar{position:sticky;top:0;z-index:9999;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;margin:0 0 14px;background:#172033;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);font-family:Arial,sans-serif}.marksheet-preview-bar span{display:block;font-size:12px;font-weight:400;margin-top:3px;opacity:.85}.marksheet-preview-bar button{border:0;border-radius:8px;padding:10px 14px;margin-left:7px;font-weight:800;cursor:pointer;background:#fff;color:#172033}.marksheet-preview-bar button:first-child{background:#176B3A;color:#fff}@media print{.marksheet-preview-bar{display:none!important}}';
   css += '@page{@bottom-center{content:"Mabale_ICT Software · Generated: '+generatedAt+' · Page " counter(page) " of " counter(pages);font:8px Arial,sans-serif;color:#176B3A;border-top:2px solid #2E8B57;padding-top:4px}}';
-  var html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MarkSheet Print Preview</title><style>'+pageStyles+css+previewCss+printLayoutCss+'</style></head><body>'+previewBar+printDoc.outerHTML+'</body></html>';
+  // Build the detached document first, then attach CSS through textContent.
+  // Embedding copied stylesheet text inside an HTML <style> string is unsafe:
+  // any literal closing-style sequence in copied CSS can terminate the style
+  // element early and leave the preview rendered with browser defaults.
+  var html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MarkSheet Print Preview</title></head><body>'+previewBar+printDoc.outerHTML+'</body></html>';
   w.document.open();w.document.write(html);w.document.close();
+  var previewStyle=w.document.createElement('style');
+  previewStyle.id='marksheet-preview-styles';
+  previewStyle.textContent=pageStyles+css+previewCss+printLayoutCss;
+  w.document.head.appendChild(previewStyle);
   w.focus();
   // Leave printing under the user's control in the separate preview.
   } catch(error) {
