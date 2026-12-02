@@ -13758,7 +13758,7 @@ def report_cards_class_pdf(request: Request, exam_id: str = "", exam_ids: str = 
             else:
                 col_widths=[35*mm,18*mm,20*mm,20*mm,80*mm]
             t = Table(data, colWidths=col_widths, repeatRows=1)
-            t.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.4,colors.black),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7)]))
+            t.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.4,colors.black),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),9.5 if not multi_exam_report else 7),("FONTSIZE",(0,0),(-1,0),10 if not multi_exam_report else 7),("TOPPADDING",(0,0),(-1,-1),6 if not multi_exam_report else 4),("BOTTOMPADDING",(0,0),(-1,-1),6 if not multi_exam_report else 4)]))
             story.append(t)
             story.append(Paragraph(
                 f"Subjects: {result.get('count',0)} · Total: {float(result.get('total',0)):.1f} · Average: {float(result.get('average',0)):.1f}% · Points: {float(result.get('points',0)):.1f} · Overall Grade: {escape(str(result.get('overall_grade','—')))}",
