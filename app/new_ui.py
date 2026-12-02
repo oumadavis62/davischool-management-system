@@ -5865,8 +5865,7 @@ def class_marksheets_csv(
 
     marks = _aggregate_marks_for_students(
         cur, sid, [int(st["id"]) for st in students], selected_exam_ids,
-        "" if len(selected_exam_ids) > 1 else term,
-        "" if len(selected_exam_ids) > 1 else year
+        "", ""
     )
     computed = []
     for student in students:
@@ -6243,12 +6242,13 @@ def class_marksheets(request: Request, exam_id: str = "", exam_ids: str = "", cl
             "AND cohort.class_id IN (" + class_marks_placeholders + ") AND cohort.cycle_year=?) "
             "OR EXISTS (SELECT 1 FROM marks historical "
             "WHERE historical.school_id=students.school_id AND historical.student_id=students.id "
-            "AND historical.exam_id=? AND historical.class_id IN (" + class_marks_placeholders + ")))"
+            "AND historical.exam_id IN (" + ",".join("?" for _ in selected_exam_ids) + ") "
+            "AND historical.class_id IN (" + class_marks_placeholders + ")))"
         )
         student_params = (
             [sid] + selected_class_ids + [cohort_year, cohort_year] + selected_class_ids + [cohort_year] +
             selected_class_ids + [cohort_year, cohort_year] +
-            selected_class_ids + [cohort_year] + [eid] + selected_class_ids
+            selected_class_ids + [cohort_year] + list(selected_exam_ids) + selected_class_ids
         )
     else:
         student_query = "SELECT * FROM students WHERE school_id=? AND class_id=?"
@@ -6287,12 +6287,8 @@ def class_marksheets(request: Request, exam_id: str = "", exam_ids: str = "", cl
                       "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id "
                       "AND a.subject_id=m.subject_id AND a.student_id=m.student_id))")
         mark_params = [sid] + list(selected_exam_ids) + student_ids_for_marks
-        if len(selected_exam_ids) == 1 and term:
-            mark_query += " AND e.term=?"
-            mark_params.append(term)
-        if len(selected_exam_ids) == 1 and year:
-            mark_query += " AND e.year=?"
-            mark_params.append(year)
+        # The selected exam IDs already define their exact year and term.
+        # Do not apply the cohort's starting year/term as a second exam filter.
         try:
             mark_rows = cur.execute(mark_query, mark_params).fetchall()
         except Exception as exc:
