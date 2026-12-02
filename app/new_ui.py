@@ -13993,7 +13993,14 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                     cells.append("<td>%s</td>" % ("—" if single_mark is None else "%.1f" % float(single_mark)))
                 cells.extend(["<td>%s</td>" % escape(str(grade)),"<td>%.1f</td>" % float(points),"<td>%s</td>" % escape(str(saved_comment))])
                 details.append("<tr>%s</tr>" % "".join(cells))
-            trend=_report_card_selected_exam_trend(cur,sid,int(st["id"]),selected_exam_ids)
+            # Bulk results already contain the multi-exam average. Reuse it here
+            # instead of recalculating the same learner result (and re-reading the
+            # allocation tables) once per report card while rendering the class preview.
+            if len(selected_exam_ids) > 1:
+                trend = ([("Average", max(0.0, min(100.0, float(result.get("average", 0.0))), selected_exam_ids[-1])]
+                         if int(result.get("count", 0) or 0) > 0 else [])
+            else:
+                trend = _report_card_selected_exam_trend(cur,sid,int(st["id"]),selected_exam_ids)
             try:
                 trend_html=_report_card_line_graph_html(trend)
             except Exception as trend_render_exc:
