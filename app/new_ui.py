@@ -14069,7 +14069,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
               <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b><span class='signatory-name'>%(class_teacher_name)s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b><span class='signatory-name'>%(principal_name)s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div></div>
               <div class='report-dates'><span class='dates-kicker'>SCHOOL CALENDAR NOTICE</span><div class='calendar-notice-line'><span class='calendar-notice-item'>This term ends on <strong>%(closing_text)s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item'>Next term begins on <strong>%(opening_text)s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item holiday-wish'>We wish you a Happy Holiday!</span></div></div>
               %(footer_html)s
-            </section>"""""" % {
+            </section>""" % {
                 "card_class": (" multi-exam-report" if multi_exam_report else ""),
                 "brand": brand,
                 "student_name": escape(str(st["name"])),
