@@ -20660,7 +20660,7 @@ def class_marksheet_analysis(
             "<div class='msa-export'><a href='/app/academics/marksheet-analysis/csv?%s'>Download CSV</a>"
             "<a href='/app/academics/marksheet-analysis/pdf?%s' download='Mabale_ICT_MarkSheet_Analysis.pdf'>Download PDF</a>"
             "<a href='/app/academics/marksheet-analysis/pdf?%s' target='_blank' rel='noopener'>Print report</a></div>"
-        ) % (export_query, export_query)
+        ) % (export_query, export_query, export_query)
         external_analysis_tile = (
             "<section class='msa-external-tile'><a class='msa-external-tile-link' href='/app/academics/external-analysis'>"
             "<span class='msa-external-tile-icon' aria-hidden='true'>↗</span><span class='msa-external-tile-copy'>"
