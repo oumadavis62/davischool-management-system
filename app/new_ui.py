@@ -5632,13 +5632,15 @@ def _aggregate_marks_for_students(cur, sid, student_ids, exam_ids, term="", year
 
     buckets = {}
     for r in rows:
-        if r["marks"] is None or str(r["marks"]).strip()=="":
-            continue
         try:
-            buckets.setdefault((int(r["student_id"]),int(r["subject_id"])), []).append(float(r["marks"]))
+            raw = r["marks"]
+            value = 0.0 if raw is None or str(raw).strip()=="" else float(raw)
+            buckets.setdefault((int(r["student_id"]),int(r["subject_id"])), []).append(value)
         except (TypeError, ValueError, KeyError):
             continue
-    return {k: sum(v)/len(v) for k,v in buckets.items() if v}
+    # Missing/blank marks in selected assessments contribute zero.
+    denominator = max(1, len(exam_ids))
+    return {k: sum(v)/denominator for k,v in buckets.items() if v}
 
 MARKSHEET_SUBJECT_ORDER = (
     "English",
@@ -6246,17 +6248,17 @@ def class_marksheets(request: Request, exam_id: str = "", exam_ids: str = "", cl
         _ensure_student_subject_allocations_table(cur)
         mark_query = ("SELECT m.student_id,m.subject_id,m.marks FROM marks m JOIN exams e "
                       "ON e.school_id=m.school_id AND e.id=m.exam_id "
-                      "WHERE m.school_id=? AND m.exam_id=? AND m.student_id IN (" + student_marks_placeholders + ") "
+                      "WHERE m.school_id=? AND m.exam_id IN (" + ",".join("?" for _ in selected_exam_ids) + ") AND m.student_id IN (" + student_marks_placeholders + ") "
                       "AND (NOT EXISTS (SELECT 1 FROM student_subject_allocations legacy "
                       "WHERE legacy.school_id=m.school_id AND legacy.academic_year=CAST(e.year AS TEXT)) "
                       "OR EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
                       "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id "
                       "AND a.subject_id=m.subject_id AND a.student_id=m.student_id))")
-        mark_params = [sid, eid] + student_ids_for_marks
-        if term:
+        mark_params = [sid] + list(selected_exam_ids) + student_ids_for_marks
+        if len(selected_exam_ids) == 1 and term:
             mark_query += " AND e.term=?"
             mark_params.append(term)
-        if year:
+        if len(selected_exam_ids) == 1 and year:
             mark_query += " AND e.year=?"
             mark_params.append(year)
         try:
@@ -6286,20 +6288,24 @@ def class_marksheets(request: Request, exam_id: str = "", exam_ids: str = "", cl
             try:
                 fallback_rows = cur.execute(
                     "SELECT m.student_id,m.subject_id,m.marks FROM marks m JOIN exams e "
-                    "ON e.school_id=m.school_id AND e.id=m.exam_id WHERE m.school_id=? AND m.exam_id=? "
+                    "ON e.school_id=m.school_id AND e.id=m.exam_id WHERE m.school_id=? AND m.exam_id IN (" + ",".join("?" for _ in selected_exam_ids) + ") "
                     "AND (NOT EXISTS (SELECT 1 FROM student_subject_allocations legacy "
                     "WHERE legacy.school_id=m.school_id AND legacy.academic_year=CAST(e.year AS TEXT)) "
                     "OR EXISTS (SELECT 1 FROM student_subject_allocations a WHERE a.school_id=m.school_id "
                     "AND a.academic_year=CAST(e.year AS TEXT) AND a.class_id=m.class_id "
                     "AND a.subject_id=m.subject_id AND a.student_id=m.student_id))",
-                    (sid, eid)
+                    [sid] + list(selected_exam_ids)
                 ).fetchall()
                 allowed_students = {int(st["id"]) for st in students}
                 mark_rows = [r for r in fallback_rows if int(r["student_id"]) in allowed_students]
             except Exception as fallback_exc:
                 print("MABALE_ICT MARKSHEET MARK FALLBACK FAILED:", repr(fallback_exc), flush=True)
                 mark_rows = []
-    marks = _aggregate_marks_for_students(cur, sid, [int(st["id"]) for st in students], selected_exam_ids, term, year)
+    marks = _aggregate_marks_for_students(
+        cur, sid, [int(st["id"]) for st in students], selected_exam_ids,
+        "" if len(selected_exam_ids) > 1 else term,
+        "" if len(selected_exam_ids) > 1 else year
+    )
     # Stream choices must belong to the currently selected class/grade.
     # Keeping this scoped prevents a stream from another class from producing
     # an invalid/empty MarkSheet request.
@@ -6374,19 +6380,14 @@ def class_marksheets(request: Request, exam_id: str = "", exam_ids: str = "", cl
             sub_header_cells += "<th class='%s-head'>%s</th>" % (metric, metric_labels[metric])
             subject_colgroup += "<col class='%s'>" % metric_classes[metric]
 
-    # Calculate subject means from the marks query itself (one pass only).
-    # This avoids an extra student x subject loop and keeps the MarkSheet fast.
+    # Subject means use the same selected-assessment averages as learner rows.
     mean_totals={}
     mean_counts={}
-    for row in mark_rows:
+    for (student_key, subject_key), value in marks.items():
         try:
-            value=row["marks"]
-            if value is None or str(value).strip()=="":
-                continue
-            subject_id=int(row["subject_id"])
-            mean_totals[subject_id]=mean_totals.get(subject_id,0.0)+float(value)
-            mean_counts[subject_id]=mean_counts.get(subject_id,0)+1
-        except (TypeError,ValueError,KeyError):
+            mean_totals[subject_key]=mean_totals.get(subject_key,0.0)+float(value)
+            mean_counts[subject_key]=mean_counts.get(subject_key,0)+1
+        except (TypeError,ValueError):
             continue
     subject_means=[]
     for subject in subjects:
@@ -14253,39 +14254,39 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         .report-preview-dialog .report-card .doc-header{{display:grid!important;grid-template-columns:58px minmax(0,1fr) 58px!important;width:100%%!important;gap:7px!important;margin:0 0 5px!important;padding:4px 2px 6px!important}}
         .report-preview-dialog .report-card .doc-logo{{width:58px!important;height:48px!important}}
         .report-preview-dialog .report-card .doc-logo img{{max-width:54px!important;max-height:44px!important}}
-        .report-preview-dialog .report-card .doc-school{{font-size:14px!important;line-height:1.1!important}}
-        .report-preview-dialog .report-card .doc-contact{{font-size:7px!important;line-height:1.2!important;margin-top:2px!important}}
-        .report-preview-dialog .report-card .doc-student-photo{{width:48px!important;height:52px!important;font-size:23px!important}}
-        .report-preview-dialog .report-card>h1{{display:block!important;width:fit-content!important;max-width:100%%!important;text-align:center!important;font-size:12px!important;line-height:1.1!important;margin:6px auto 7px!important;padding:5px 14px!important}}
-        .report-preview-dialog .report-card .student-identity{{padding:5px 7px!important;gap:4px!important;font-size:8px!important}}
-        .report-preview-dialog .report-card .student-identity>span,.report-preview-dialog .report-card .student-identity>span>b{{font-size:7px!important;gap:2px!important}}
-        .report-preview-dialog .report-card .student-identity .student-name-value{{font-size:7px!important}}
-        .report-preview-dialog .report-card .student-term{{margin:4px 0 6px!important;padding:4px 7px!important;gap:6px!important;font-size:8px!important}}
-        .report-preview-dialog .report-card .student-term>span,.report-preview-dialog .report-card .assessment-name{{font-size:8px!important}}
+        .report-preview-dialog .report-card .doc-school{{font-size:18px!important;line-height:1.1!important}}
+        .report-preview-dialog .report-card .doc-contact{{font-size:10px!important;line-height:1.2!important;margin-top:2px!important}}
+        .report-preview-dialog .report-card .doc-student-photo{{width:48px!important;height:52px!important;font-size:28px!important}}
+        .report-preview-dialog .report-card>h1{{display:block!important;width:fit-content!important;max-width:100%%!important;text-align:center!important;font-size:16px!important;line-height:1.2!important;margin:6px auto 7px!important;padding:5px 14px!important}}
+        .report-preview-dialog .report-card .student-identity{{padding:5px 7px!important;gap:4px!important;font-size:10px!important}}
+        .report-preview-dialog .report-card .student-identity>span,.report-preview-dialog .report-card .student-identity>span>b{{font-size:10px!important;gap:2px!important}}
+        .report-preview-dialog .report-card .student-identity .student-name-value{{font-size:10px!important}}
+        .report-preview-dialog .report-card .student-term{{margin:4px 0 6px!important;padding:4px 7px!important;gap:6px!important;font-size:10px!important}}
+        .report-preview-dialog .report-card .student-term>span,.report-preview-dialog .report-card .assessment-name{{font-size:10px!important}}
         .report-preview-dialog .report-card table{{flex:0 0 auto!important;width:100%%!important}}
-        .report-preview-dialog .report-card table th{{font-size:7px!important;padding:4px 3px!important}}
-        .report-preview-dialog .report-card table td{{font-size:7px!important;line-height:1.15!important;padding:3px!important}}
-        .report-preview-dialog .report-card table th:nth-child(5),.report-preview-dialog .report-card table td:nth-child(5){{font-size:6.5px!important;line-height:1.1!important}}
+        .report-preview-dialog .report-card table th{{font-size:10px!important;padding:4px 3px!important}}
+        .report-preview-dialog .report-card table td{{font-size:10px!important;line-height:1.15!important;padding:3px!important}}
+        .report-preview-dialog .report-card table th:nth-child(5),.report-preview-dialog .report-card table td:nth-child(5){{font-size:9px!important;line-height:1.1!important}}
         .report-preview-dialog .report-card .summary{{gap:4px!important;margin-top:6px!important}}
-        .report-preview-dialog .report-card .summary>div{{padding:4px 3px!important;font-size:7px!important}}
-        .report-preview-dialog .report-card .summary>div b{{font-size:11px!important;margin-top:2px!important}}
+        .report-preview-dialog .report-card .summary>div{{padding:4px 3px!important;font-size:10px!important}}
+        .report-preview-dialog .report-card .summary>div b{{font-size:12px!important;margin-top:2px!important}}
         .report-preview-dialog .report-card .report-graph{{height:105px!important;margin-top:6px!important;padding:6px 6px 4px 25px!important}}
-        .report-preview-dialog .report-card .report-graph-title{{font-size:8px!important;margin-bottom:3px!important}}
+        .report-preview-dialog .report-card .report-graph-title{{font-size:10px!important;margin-bottom:3px!important}}
         .report-preview-dialog .report-card .report-graph-bars,.report-preview-dialog .report-card .report-graph-item{{height:65px!important}}
         .report-preview-dialog .report-card .report-graph-track{{height:55px!important}}
-        .report-preview-dialog .report-card .report-graph-axis{{top:24px!important;bottom:18px!important;font-size:6px!important}}
-        .report-preview-dialog .report-card .report-graph-label{{font-size:5.5px!important;margin-top:2px!important}}
+        .report-preview-dialog .report-card .report-graph-axis{{top:24px!important;bottom:18px!important;font-size:8px!important}}
+        .report-preview-dialog .report-card .report-graph-label{{font-size:8px!important;margin-top:2px!important}}
         .report-preview-dialog .report-card .report-trend,.report-preview-dialog .report-card .trend-chart,.report-preview-dialog .report-card .trend-chart svg{{height:82px!important}}
         .report-preview-dialog .report-card .report-trend{{margin-top:5px!important;padding:5px 5px 3px 25px!important}}
-        .report-preview-dialog .report-card .trend-y{{font-size:6px!important;top:4px!important;bottom:15px!important}}
+        .report-preview-dialog .report-card .trend-y{{font-size:8px!important;top:4px!important;bottom:15px!important}}
         .report-preview-dialog .report-card .comments{{margin-top:6px!important;padding:5px 6px!important}}
-        .report-preview-dialog .report-card .comments b{{font-size:6px!important}}
-        .report-preview-dialog .report-card .comments p{{font-size:7px!important;line-height:1.15!important;min-height:0!important;padding:4px 5px!important;margin:3px 0 5px!important}}
+        .report-preview-dialog .report-card .comments b{{font-size:8px!important}}
+        .report-preview-dialog .report-card .comments p{{font-size:10px!important;line-height:1.15!important;min-height:0!important;padding:4px 5px!important;margin:3px 0 5px!important}}
         .report-preview-dialog .report-card .sign{{margin-top:14px!important;gap:22px!important}}
         .report-preview-dialog .report-card .sign .signature-line{{height:42px!important;min-height:42px!important;margin-top:7px!important}}
-        .report-preview-dialog .report-card .report-signatory,.report-preview-dialog .report-card .report-signatory b,.report-preview-dialog .report-card .report-signatory .signatory-name{{font-size:7px!important}}
-        .report-preview-dialog .report-card .report-dates{{margin-top:6px!important;padding:4px!important;font-size:7px!important}}
-        .report-preview-dialog .report-card .print-footer{{position:absolute!important;left:6mm!important;right:6mm!important;bottom:4mm!important;width:auto!important;margin:0!important;padding-top:4px!important;font-size:6.5px!important;border-top:1px solid #d5e2d8!important}}
+        .report-preview-dialog .report-card .report-signatory,.report-preview-dialog .report-card .report-signatory b,.report-preview-dialog .report-card .report-signatory .signatory-name{{font-size:10px!important}}
+        .report-preview-dialog .report-card .report-dates{{margin-top:6px!important;padding:4px!important;font-size:10px!important}}
+        .report-preview-dialog .report-card .print-footer{{position:absolute!important;left:6mm!important;right:6mm!important;bottom:4mm!important;width:auto!important;margin:0!important;padding-top:4px!important;font-size:9px!important;border-top:1px solid #d5e2d8!important}}
         .report-preview-dialog .report-card .report-card-tools{{display:none!important}}
         @media(max-width:760px){{
           .report-preview-dialog{{padding:8px!important}}
@@ -19874,8 +19875,8 @@ def _msa_historical_roster(cur, school_id, rows):
             by_exam_group.setdefault((year,group_key),set()).update(student_ids)
     return {"by_group":by_group,"by_exam_group":by_exam_group,"student_ids":all_ids}
 
-def _msa_aggregate(rows):
-    """Average multiple selected examinations per student/subject, ignoring absent marks."""
+def _msa_aggregate(rows, selected_exam_count=None):
+    """Average selected assessments per student/subject; missing marks count as zero."""
     subjects = {}
     students = {}
     values = {}
@@ -19894,14 +19895,18 @@ def _msa_aggregate(rows):
         key = (row["student_id"], row["subject_id"])
         values.setdefault(key, []).append(row)
     aggregated = {}
+    denominator = max(1, int(selected_exam_count or len(exams) or 1))
     for key, entries in values.items():
+        average_percentage = sum(x["percentage"] for x in entries) / denominator
+        average_out_of = sum(x["out_of"] for x in entries) / denominator
         aggregated[key] = {
             "student_id": key[0], "subject_id": key[1],
             "subject_name": entries[0]["subject_name"],
-            "percentage": sum(x["percentage"] for x in entries) / len(entries),
-            "mark": sum(x["mark"] for x in entries) / len(entries),
-            "out_of": sum(x["out_of"] for x in entries) / len(entries),
-            "exam_count": len(entries),
+            "percentage": average_percentage,
+            "mark": average_percentage * (average_out_of or 100.0) / 100.0,
+            "out_of": average_out_of or 100.0,
+            "exam_count": denominator,
+            "recorded_exam_count": len(entries),
         }
     return subjects, students, exams, aggregated
 
@@ -20041,10 +20046,10 @@ def _msa_load_overall_rules_readonly(cur, school_id):
         return []
 
 
-def _msa_report_data(cur, school_id, rows):
+def _msa_report_data(cur, school_id, rows, selected_exam_count=None):
     grading_rules = _msa_load_grading_rules_readonly(cur, school_id)
     overall_rules = _msa_load_overall_rules_readonly(cur, school_id)
-    subjects, students, exams, aggregated = _msa_aggregate(rows)
+    subjects, students, exams, aggregated = _msa_aggregate(rows, selected_exam_count)
     summaries = _msa_student_summaries(rows, aggregated, grading_rules, overall_rules, cur, school_id)
     subject_rows = []
     top_combined = []
@@ -20144,7 +20149,7 @@ def class_marksheet_analysis(
             selected_exam_ids = [int(filtered_exams[0]["id"])]
         all_rows = _msa_load_rows(cur, sid, selected_exam_ids)
         rows = [r for r in all_rows if (not class_name or r["class_name"] == class_name) and (not stream or r["stream"] == stream)]
-        data = _msa_report_data(cur, sid, rows)
+        data = _msa_report_data(cur, sid, rows, len(selected_exam_ids))
         view_rows = [
             r for r in rows
             if (not class_name or r["class_name"] == class_name)
