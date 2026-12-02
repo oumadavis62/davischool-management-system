@@ -21754,8 +21754,21 @@ def class_marksheet_analysis_pdf(
         pdf_year_label = " + ".join(pdf_year_labels) if pdf_year_labels else "All"
         for exam_id in ids:
             exam_entry = exam_lookup.get(int(exam_id))
+            # Always list every selected examination from the selection itself.
+            # Do not hide an exam simply because this class/stream has no marks
+            # rows for it; selection metadata and participation are separate.
+            exam_name = str(exam_entry["name"] or "").strip() if exam_entry else str(exam_id)
+            exam_details_rows.append([
+                exam_name or str(exam_id),
+                str(exam_entry["exam_type"] or "—") if exam_entry else "—",
+                str(exam_entry["term"] or "—") if exam_entry else "—",
+                str(exam_entry["year"] or "—") if exam_entry else "—",
+            ])
+
             exam_rows = [row for row in rows if int(row["exam_id"]) == int(exam_id)]
             if not exam_rows:
+                # Keep the selected exam in the register, but there is no
+                # class-specific participation summary to calculate.
                 continue
             exam_group_keys = {
                 (str(row.get("class_name") or "Unassigned"), str(row.get("stream") or "No stream"))
@@ -21763,16 +21776,6 @@ def class_marksheet_analysis_pdf(
             }
             if not exam_group_keys:
                 continue
-
-            exam_name = str(exam_entry["name"] or "").strip() if exam_entry else str(exam_id)
-            # One row per selected examination. Report-wide class and
-            # assessment metadata are shown once in the scope panel below.
-            exam_details_rows.append([
-                exam_name or str(exam_id),
-                str(exam_entry["exam_type"] or "—") if exam_entry else "—",
-                str(exam_entry["term"] or "—") if exam_entry else "—",
-                str(exam_entry["year"] or "—") if exam_entry else "—",
-            ])
 
             exam_data = _msa_report_data(cur, sid, exam_rows)
             assessed = sum(
