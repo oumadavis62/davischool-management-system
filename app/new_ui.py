@@ -15406,7 +15406,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         @media screen and (max-width:820px){
           .reports-workspace .reports-list>.report-card.multi-exam-report{
             grid-column:1!important;justify-self:center!important;
-            width:min(100%,198mm)!important;min-width:0!important;max-width:198mm!important;
+            width:min(100%%,198mm)!important;min-width:0!important;max-width:198mm!important;
             height:auto!important;min-height:0!important;max-height:none!important;
             aspect-ratio:198 / 285!important;overflow:hidden!important;
             margin:0 auto!important;
