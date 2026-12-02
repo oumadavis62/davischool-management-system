@@ -13958,7 +13958,13 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 print("MABALE_ICT BULK REPORT STUDENT RESULT ERROR: id=%s name=%s error=%r" %
                       (st["id"], st["name"], exc), flush=True)
                 print(traceback.format_exc(), flush=True)
-                cards.append("""<section class='report-card' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
+                table_colgroup_html = ""
+            if multi_exam_report:
+                exam_column_width = min(11.0, 47.0 / max(1, len(selected_exam_records)))
+                comment_column_width = 100.0 - 18.0 - 9.0 - 7.0 - 7.0 - (len(selected_exam_records) * exam_column_width)
+                column_widths = [18.0] + [exam_column_width] * len(selected_exam_records) + [9.0, 7.0, 7.0, comment_column_width]
+                table_colgroup_html = "<colgroup>" + "".join("<col style='width:%.3f%%'>" % width for width in column_widths) + "</colgroup>"
+            cards.append("""<section class='report-card%s' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
                     <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label></div>
                     <h1>STUDENT ACADEMIC REPORT</h1>
                     <div class='student'><b>%s</b><span>Admission No: %s</span></div>
@@ -14025,14 +14031,14 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
               %s<h1>STUDENT ACADEMIC REPORT</h1>
               <div class='student student-identity'><span><b>Student Name:</b> <span class='student-name-value'>%s</span></span><span><b>Adm No:</b> %s</span><span><b>Class:</b> %s</span><span><b>Stream:</b> %s</span></div>
               <div class='student student-term'><span><b>Year:</b> %s</span><span><b>Term:</b> %s</span><span><b>Assessment:</b> <span class='assessment-name'>%s</span></span></div>
-              <table><thead>%s</thead><tbody>%s</tbody></table>
+              <table>%s<thead>%s</thead><tbody>%s</tbody></table>
               <div class='summary'><div><span class='summary-label'>Total marks</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Average</span><strong class='summary-value'>%.1f%%</strong></div><div><span class='summary-label'>Total points</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Overall grade</span><strong class='summary-value'>%s</strong></div></div>
               %s
               <div class='comments'><b>Class Teacher's Comment</b><p>%s</p><b>Principal's Comment</b><p>%s</p></div>
               <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div></div>
               <div class='report-dates'><span class='dates-kicker'>SCHOOL CALENDAR NOTICE</span><div class='calendar-notice-line'><span class='calendar-notice-item'>This term ends on <strong>%s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item'>Next term begins on <strong>%s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item holiday-wish'>We wish you a Happy Holiday!</span></div></div>
               %s
-            </section>""" % (brand,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
+            </section>""" % ((" multi-exam-report" if multi_exam_report else ""),brand,table_colgroup_html,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
                               escape(str(cls["name"] or "")),escape(str(cls["stream"] or "")),
                               year_text,term_text,assessment_label,
                               (("<tr><th>Subject</th>"+"".join("<th>%s</th>" % escape(str(e["name"] or "Exam")) for e in selected_exam_records)+"<th>Average</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>") if multi_exam_report else "<tr><th>Subject</th><th>Marks</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>"),
@@ -15350,6 +15356,33 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
          .report-card .sign .signature-line{
            width:47.6%%!important;max-width:47.6%%!important;
          }
+
+
+        /* Bulk report cards: fixed A4 sheets, shown in two desktop columns. */
+        @media screen and (min-width:1540px){
+          .reports-workspace{width:100%%!important;max-width:none!important;padding:12px!important}
+          .reports-workspace .reports-list{display:grid!important;grid-template-columns:repeat(2,198mm)!important;justify-content:center!important;justify-items:stretch!important;align-items:start!important;gap:4mm!important;width:100%%!important;margin:0!important;padding:0!important}
+          .reports-workspace .reports-list>.report-card{display:flex!important;flex-direction:column!important;box-sizing:border-box!important;width:198mm!important;min-width:198mm!important;max-width:198mm!important;height:285mm!important;min-height:285mm!important;max-height:285mm!important;aspect-ratio:auto!important;margin:0!important;padding:5mm 6mm 12mm!important;overflow:hidden!important;transform:none!important;border-radius:0!important}
+        }
+        @media screen and (max-width:1539px){
+          .reports-workspace .reports-list{display:grid!important;grid-template-columns:minmax(0,198mm)!important;justify-content:center!important;justify-items:center!important;gap:8mm!important}
+          .reports-workspace .reports-list>.report-card{width:198mm!important;min-width:198mm!important;max-width:198mm!important;height:285mm!important;min-height:285mm!important;max-height:285mm!important;aspect-ratio:auto!important;transform:none!important}
+        }
+        /* Multi-exam tables need dynamic column widths; the legacy five-column
+           widths made extra assessment columns overflow and squeeze the sheet. */
+        .reports-workspace .reports-list>.report-card.multi-exam-report table{display:table!important;width:100%%!important;max-width:100%%!important;table-layout:fixed!important;border-collapse:collapse!important}
+        .reports-workspace .reports-list>.report-card.multi-exam-report table th,
+        .reports-workspace .reports-list>.report-card.multi-exam-report table td{width:auto!important;min-width:0!important;max-width:none!important;overflow-wrap:anywhere!important;word-break:normal!important;white-space:normal!important;box-sizing:border-box!important}
+        .reports-workspace .reports-list>.report-card.multi-exam-report table th{font-size:6.5px!important;line-height:1.1!important;padding:3px 2px!important}
+        .reports-workspace .reports-list>.report-card.multi-exam-report table td{font-size:6.5px!important;line-height:1.12!important;padding:3px 2px!important}
+        .reports-workspace .reports-list>.report-card.multi-exam-report table th:first-child,
+        .reports-workspace .reports-list>.report-card.multi-exam-report table td:first-child{text-align:left!important}
+        @media print{
+          .reports-workspace .reports-list{display:block!important;width:100%%!important}
+          .reports-workspace .reports-list>.report-card{width:198mm!important;min-width:198mm!important;max-width:198mm!important;height:285mm!important;min-height:285mm!important;max-height:285mm!important;margin:0 auto!important;break-after:page!important;page-break-after:always!important;transform:none!important;box-shadow:none!important}
+          .reports-workspace .reports-list>.report-card.multi-exam-report table th,
+          .reports-workspace .reports-list>.report-card.multi-exam-report table td{width:auto!important;overflow-wrap:anywhere!important}
+        }
 
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
