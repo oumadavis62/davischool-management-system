@@ -15263,20 +15263,80 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
  .report-card table thead th:first-child,
  .report-card table tbody td:first-child{ text-align:left!important; }
 
-         /* Full-class screen preview uses the same A4 portrait sheet proportions as print. */
+         /* Screen preview mirrors the printable A4 report sheet instead of stretching cards to gallery columns. */
          @media screen{
-           .reports-list>.report-card{
-             display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;
-             width:100%%!important;max-width:none!important;min-width:0!important;min-height:0!important;
-             height:auto!important;aspect-ratio:198 / 285!important;box-sizing:border-box!important;
-             padding:5mm 6mm 4mm!important;gap:6px!important;overflow:hidden!important;
-             border:3px solid #176b3a!important;border-radius:0!important;
+           .reports-workspace .reports-list{
+             display:grid!important;
+             grid-template-columns:repeat(auto-fit,198mm)!important;
+             justify-content:center!important;
+             align-items:start!important;
+             justify-items:center!important;
+             gap:10mm!important;
+             width:100%%!important;
            }
-           .reports-list>.report-card[hidden]{display:none!important}
-           .reports-list>.report-card>*{flex-shrink:0!important}
-           .reports-list>.report-card .print-footer{margin-top:6px!important}
-           .reports-list>.report-card .sign .signature-line{
-             width:47.6%%!important;max-width:47.6%%!important;
+           .reports-workspace .reports-list>.report-card{
+             display:flex!important;
+             flex:0 0 auto!important;
+             flex-direction:column!important;
+             justify-content:flex-start!important;
+             align-items:stretch!important;
+             width:198mm!important;
+             min-width:198mm!important;
+             max-width:198mm!important;
+             height:285mm!important;
+             min-height:285mm!important;
+             max-height:285mm!important;
+             aspect-ratio:auto!important;
+             box-sizing:border-box!important;
+             margin:0!important;
+             padding:5mm 6mm 4mm!important;
+             gap:0!important;
+             overflow:hidden!important;
+             border:3px solid #176b3a!important;
+             border-radius:0!important;
+             box-shadow:0 2px 12px rgba(24,65,39,.14)!important;
+             background:#fff!important;
+           }
+           .reports-workspace .reports-list>.report-card[hidden]{display:none!important}
+           .reports-workspace .reports-list>.report-card>*{box-sizing:border-box!important;flex:0 0 auto!important;max-width:100%%!important}
+           .reports-workspace .reports-list>.report-card>table{
+             display:table!important;
+             width:100%%!important;
+             height:auto!important;
+             min-height:0!important;
+             max-height:none!important;
+             table-layout:fixed!important;
+             flex:0 0 auto!important;
+             border-collapse:collapse!important;
+             margin:0!important;
+           }
+           .reports-workspace .reports-list>.report-card>table thead,
+           .reports-workspace .reports-list>.report-card>table tbody{height:auto!important}
+           .reports-workspace .reports-list>.report-card>table tr{
+             display:table-row!important;
+             height:auto!important;
+             min-height:0!important;
+           }
+           .reports-workspace .reports-list>.report-card>table th,
+           .reports-workspace .reports-list>.report-card>table td{
+             height:auto!important;
+             min-height:0!important;
+             vertical-align:middle!important;
+             padding:4px 3px!important;
+             line-height:1.15!important;
+           }
+           .reports-workspace .reports-list>.report-card .print-footer{margin-top:auto!important}
+         }
+         @media screen and (max-width:820px){
+           .reports-workspace .reports-list{grid-template-columns:minmax(0,1fr)!important}
+           .reports-workspace .reports-list>.report-card{
+             width:min(198mm,100%%)!important;
+             min-width:0!important;
+             max-width:198mm!important;
+             height:auto!important;
+             min-height:0!important;
+             max-height:none!important;
+             aspect-ratio:198 / 285!important;
            }
          }
          .report-card .report-dates .dates-kicker{align-self:center!important;margin-left:auto!important;margin-right:auto!important;text-align:center!important;width:100%%!important}
