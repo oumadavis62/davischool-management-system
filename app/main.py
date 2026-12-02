@@ -1192,7 +1192,7 @@ def health(): return PlainTextResponse("OK")
 @app.get("/__build")
 def build_info():
     """Expose a non-sensitive build fingerprint to verify the running deployment."""
-    return JSONResponse({"commit": BUILD_COMMIT, "login_renderer": "main.home.v2"})
+    return JSONResponse({"commit": BUILD_COMMIT, "login_renderer": "new_ui.login.v2"})
 @app.post("/login")
 def login(request: Request, email: str = Form(...), password: str = Form(...)):
     con = get_db()
