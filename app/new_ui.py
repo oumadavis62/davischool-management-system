@@ -9,6 +9,7 @@ import json
 import csv
 import io
 import secrets
+import threading
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -141,6 +142,8 @@ _USER_PERMISSION_TABLE_READY = False
 _REPORT_CARD_FIELDS_READY = False
 _TEACHER_MARK_DRAFTS_SCHEMA_READY = False
 _STUDENT_HISTORY_SCHEMA_READY = False
+_ADMISSIONS_SCHEMA_READY = False
+_ADMISSIONS_SCHEMA_LOCK = threading.Lock()
 
 def _pdf_route_error(request, route_name, exc):
     import traceback
@@ -8840,6 +8843,11 @@ def _grade(mark, out_of=100):
 
 def _ensure_student_history_table(cur):
     global _STUDENT_HISTORY_SCHEMA_READY
+    # This is a stable schema after the first successful check. Avoid issuing
+    # CREATE TABLE IF NOT EXISTS on every admission-letter print: even no-op
+    # DDL adds catalog/lock work to a route that should only read learner data.
+    if _STUDENT_HISTORY_SCHEMA_READY:
+        return
     cur.execute("""CREATE TABLE IF NOT EXISTS student_class_history(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         school_id INTEGER NOT NULL,
@@ -8856,8 +8864,6 @@ def _ensure_student_history_table(cur):
     # Each cohort promotion records its own academic-year transition. The
     # school-wide active academic year remains unchanged while classes are
     # processed individually.
-    if _STUDENT_HISTORY_SCHEMA_READY:
-        return
     for column in ("promotion_year", "from_academic_year", "to_academic_year"):
         try:
             cur.execute("SAVEPOINT davischool_promotion_year_column")
@@ -22643,7 +22649,7 @@ def class_marksheet_analysis_pdf(
 # screens remain in place. Enrolment writes into the existing students table.
 # ---------------------------------------------------------------------------
 
-def _ensure_admissions_schema(cur):
+def _ensure_admissions_schema_uncached(cur):
     # Multiple requests/replicas can enter this schema helper simultaneously.
     # PostgreSQL's CREATE TABLE IF NOT EXISTS is not sufficient to prevent a
     # pg_type catalog race while the table's composite row type is created.
@@ -22788,6 +22794,37 @@ def _ensure_admissions_schema(cur):
         last_number INTEGER NOT NULL DEFAULT 0,
         UNIQUE(school_id,sequence_key)
     )""")
+
+
+def _ensure_admissions_schema(cur):
+    """Run admissions DDL/data migrations once per live PostgreSQL process.
+
+    These migrations are additive and protected by a transaction advisory lock,
+    but taking that lock and repeating CREATE/metadata checks on every page
+    request serialized otherwise read-only admissions pages and letter prints.
+    The process-local cache avoids that request-path work after the first
+    successful migration. SQLite keeps the uncached compatibility path used by
+    local/test databases.
+    """
+    global _ADMISSIONS_SCHEMA_READY
+    raw_cursor = getattr(cur, "_cursor", None)
+    raw_connection = getattr(raw_cursor, "connection", None)
+    is_postgres = (
+        raw_connection is not None
+        and raw_connection.__class__.__module__.startswith("psycopg")
+    )
+    if not is_postgres:
+        return _ensure_admissions_schema_uncached(cur)
+    if _ADMISSIONS_SCHEMA_READY:
+        return
+    with _ADMISSIONS_SCHEMA_LOCK:
+        if _ADMISSIONS_SCHEMA_READY:
+            return
+        _ensure_admissions_schema_uncached(cur)
+        # The caller commits immediately after this helper on the admissions
+        # page paths. If migration fails, the flag is never set and a later
+        # request can safely retry.
+        _ADMISSIONS_SCHEMA_READY = True
 
 
 def _admission_settings(cur, school_id):
