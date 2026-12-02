@@ -21809,7 +21809,6 @@ def class_marksheet_analysis_pdf(
             pass_pct = passed / classified * 100 if classified else None
             fail_pct = failed / classified * 100 if classified else None
             overall_summary_rows.append([
-                exam_name or str(exam_id),
                 f"{assessed} Learners",
                 f"{assessed_pct:.1f}%" if assessed_pct is not None else "—",
                 f"{not_assessed} Learners",
@@ -21896,7 +21895,7 @@ def class_marksheet_analysis_pdf(
         story.append(KeepTogether([selected_heading, selected_table, Spacer(1, 3*mm)]))
         pdf_table(
             "Overall Examination Summary",
-            ["Examination", "Learners assessed", "Assessed (%)",
+            ["Learners assessed", "Assessed (%)",
              "Learners not assessed", "Not assessed (%)",
              "Passed", "Pass Rate (%)", "Failed", "Fail Rate (%)"],
             overall_summary_rows, compact=True
