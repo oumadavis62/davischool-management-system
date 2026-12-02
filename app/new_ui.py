@@ -15715,6 +15715,122 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   }
 }
 .reports-workspace .reports-list>.report-card[hidden],.report-preview-dialog .reports-list>.report-card[hidden]{display:none!important;}
+
+/* Single-exam report-card typography repair.
+   The compact legacy preview rules above were unintentionally applied to
+   ordinary (single-assessment) sheets as well as multi-assessment sheets.
+   Restore readable, full-size typography in the on-page sheet, modal clone,
+   and cloned print window without changing A4 geometry or the report data. */
+@media screen, print {
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report),
+  .report-preview-dialog .report-card:not(.multi-exam-report) {
+    font-size:11px!important;line-height:1.25!important;
+    transform:none!important;zoom:1!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .doc-header,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .doc-header {
+    grid-template-columns:66px minmax(0,1fr) 66px!important;
+    gap:9px!important;padding:6px 3px 8px!important;margin-bottom:8px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .doc-logo,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .doc-logo {
+    width:64px!important;height:54px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .doc-logo img,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .doc-logo img {
+    max-width:60px!important;max-height:50px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .doc-school,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .doc-school {
+    font-size:17px!important;line-height:1.18!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .doc-contact,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .doc-contact {
+    font-size:9px!important;line-height:1.3!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report)>h1,
+  .report-preview-dialog .report-card:not(.multi-exam-report)>h1 {
+    font-size:16px!important;line-height:1.2!important;
+    margin:9px auto 10px!important;padding:7px 16px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .student-identity,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .student-identity {
+    padding:8px 10px!important;gap:7px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .student-identity>span,
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .student-identity>span>b,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .student-identity>span,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .student-identity>span>b {
+    font-size:10px!important;line-height:1.25!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .student-identity .student-name-value,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .student-identity .student-name-value {
+    font-size:inherit!important;font-weight:900!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .student-term,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .student-term {
+    margin:8px 0 10px!important;padding:7px 10px!important;gap:9px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .student-term>span,
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .assessment-name,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .student-term>span,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .assessment-name {
+    font-size:11px!important;line-height:1.25!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) table th,
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) table td,
+  .report-preview-dialog .report-card:not(.multi-exam-report) table th,
+  .report-preview-dialog .report-card:not(.multi-exam-report) table td {
+    font-size:10px!important;line-height:1.25!important;padding:6px 5px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report)>.summary,
+  .report-preview-dialog .report-card:not(.multi-exam-report)>.summary {
+    gap:7px!important;margin-top:11px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report)>.summary>div,
+  .report-preview-dialog .report-card:not(.multi-exam-report)>.summary>div {
+    min-height:58px!important;padding:8px 6px!important;font-size:10px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .summary-label,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .summary-label {
+    font-size:10px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .summary-value,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .summary-value {
+    font-size:20px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .report-graph-title,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .report-graph-title {
+    font-size:9px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .comments,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .comments {
+    margin-top:11px!important;padding:8px 9px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .comments b,
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .comments p,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .comments b,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .comments p {
+    font-size:10px!important;line-height:1.3!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .sign .report-signatory,
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .sign .report-signatory b,
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .sign .signatory-name,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .sign .report-signatory,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .sign .report-signatory b,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .sign .signatory-name {
+    font-size:10px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .report-dates,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .report-dates {
+    margin-top:10px!important;padding:8px 10px!important;font-size:9px!important;
+  }
+  .reports-workspace .reports-list>.report-card:not(.multi-exam-report) .print-footer,
+  .report-preview-dialog .report-card:not(.multi-exam-report) .print-footer {
+    font-size:8px!important;padding-top:6px!important;
+  }
+}
+
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
