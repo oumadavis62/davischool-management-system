@@ -13379,7 +13379,7 @@ def student_analysis_pdf(request: Request, exam_id: str = "", exam_ids: str = ""
     con = _db()
     try:
         cur = con.cursor()
-        selected_exam_ids = _parse_assessment_ids(exam_ids, exam_id)
+        selected_exam_ids = _parse_assessment_ids(request.query_params.getlist("exam_ids") or exam_ids, exam_id)
         exams = cur.execute("SELECT * FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)).fetchall()
         if not selected_exam_ids and exams:
             selected_exam_ids = [int(exams[0]["id"])]
@@ -13435,7 +13435,7 @@ def report_card_pdf(request: Request, exam_id: str = "", exam_ids: str = "", stu
     try:
         cur = con.cursor()
         _ensure_report_card_fields(cur)
-        selected_exam_ids = _parse_assessment_ids(exam_ids, exam_id)
+        selected_exam_ids = _parse_assessment_ids(request.query_params.getlist("exam_ids") or exam_ids, exam_id)
         exams = cur.execute("SELECT * FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)).fetchall()
         if not selected_exam_ids and exams:
             selected_exam_ids = [int(exams[0]["id"])]
@@ -13531,7 +13531,7 @@ def report_cards_class_pdf(request: Request, exam_id: str = "", exam_ids: str = 
     con = _db()
     try:
         cur = con.cursor()
-        selected_exam_ids = _parse_assessment_ids(exam_ids, exam_id)
+        selected_exam_ids = _parse_assessment_ids(request.query_params.getlist("exam_ids") or exam_ids, exam_id)
         if not selected_exam_ids:
             exams = cur.execute("SELECT id FROM exams WHERE school_id=? ORDER BY id DESC LIMIT 1", (sid,)).fetchall()
             selected_exam_ids = [int(exams[0]["id"])] if exams else []
