@@ -972,6 +972,30 @@ def _pdf_school_header(school_row, styles, title, subtitle=""):
         result.append(Paragraph(escape(title), styles["subtitle"]))
     return result
 
+
+def _report_card_pdf_styles(styles, multi_exam_report=False):
+    """Use readable single-exam typography in ReportLab report-card PDFs.
+
+    The HTML preview has its own CSS, but downloadable PDFs are built here with
+    ReportLab. Keep the wider multi-exam table compact while restoring the
+    single-exam sheet's normal reading size.
+    """
+    if multi_exam_report:
+        return styles
+    from reportlab.lib.styles import ParagraphStyle
+    readable = dict(styles)
+    readable["normal"] = ParagraphStyle(
+        "MabaleReportCardNormal", parent=styles["normal"], fontSize=10, leading=12
+    )
+    readable["small"] = ParagraphStyle(
+        "MabaleReportCardSmall", parent=styles["small"], fontSize=9, leading=11
+    )
+    readable["subtitle"] = ParagraphStyle(
+        "MabaleReportCardSubtitle", parent=styles["subtitle"], fontSize=9, leading=11
+    )
+    return readable
+
+
 def _shell(title, name, role, body, school_id=None, request=None):
     # Sidebar visibility follows the same permission vocabulary enforced by
     # protected routes. Super Admin remains on platform-level navigation.
@@ -13610,7 +13634,7 @@ def report_card_pdf(request: Request, exam_id: str = "", exam_ids: str = "", stu
                 if str(row["comment"] or "").strip():
                     comments[int(row["subject_id"])] = str(row["comment"])
         class_name = f"{st['class_name'] or ''} {st['stream'] or ''}".strip()
-        styles = _pdf_styles()
+        styles = _report_card_pdf_styles(_pdf_styles(), multi_exam_report)
         from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
         from reportlab.lib import colors
         from reportlab.lib.pagesizes import A4
@@ -13642,7 +13666,7 @@ def report_card_pdf(request: Request, exam_id: str = "", exam_ids: str = "", stu
         else:
             col_widths=[35*mm,18*mm,20*mm,20*mm,80*mm]
         t = Table(data, colWidths=col_widths, repeatRows=1)
-        t.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.4,colors.black),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7),("VALIGN",(0,0),(-1,-1),"TOP")]))
+        t.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.4,colors.black),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),9.5 if not multi_exam_report else 7),("FONTSIZE",(0,0),(-1,0),10 if not multi_exam_report else 7),("TOPPADDING",(0,0),(-1,-1),6 if not multi_exam_report else 4),("BOTTOMPADDING",(0,0),(-1,-1),6 if not multi_exam_report else 4),("VALIGN",(0,0),(-1,-1),"TOP")]))
         story += [t, Spacer(1,7), Paragraph(
             f"Subjects: {result.get('count',0)} · Total: {float(result.get('total',0)):.1f} · Average: {float(result.get('average',0)):.1f}% · Points: {float(result.get('points',0)):.1f} · Overall Grade: {escape(str(result.get('overall_grade','—')))}",
             styles["normal"])]
@@ -13700,7 +13724,7 @@ def report_cards_class_pdf(request: Request, exam_id: str = "", exam_ids: str = 
         report_dates = _get_report_card_dates(cur,sid,selected_exam_ids[0])
         opening_text = escape(_format_report_card_date(report_dates["opening_date"]))
         closing_text = escape(_format_report_card_date(report_dates["closing_date"]))
-        styles = _pdf_styles()
+        styles = _report_card_pdf_styles(_pdf_styles(), multi_exam_report)
         from reportlab.platypus import Table, TableStyle, Paragraph, Spacer, PageBreak
         from reportlab.lib import colors
         from reportlab.lib.pagesizes import A4
