@@ -21765,9 +21765,9 @@ def class_marksheet_analysis_pdf(
                 continue
 
             exam_name = str(exam_entry["name"] or "").strip() if exam_entry else str(exam_id)
+            # One row per selected examination. Report-wide class and
+            # assessment metadata are shown once in the scope panel below.
             exam_details_rows.append([
-                pdf_class_label,
-                pdf_assessment_label,
                 exam_name or str(exam_id),
                 str(exam_entry["exam_type"] or "—") if exam_entry else "—",
                 str(exam_entry["term"] or "—") if exam_entry else "—",
@@ -21809,9 +21809,47 @@ def class_marksheet_analysis_pdf(
                 f"{fail_pct:.1f}%" if fail_pct is not None else "—",
             ])
 
+        # Modern, compact report-scope panel: class and assessment are
+        # report-level metadata and must not be repeated in each exam row.
+        story.append(Paragraph("EXAMINATION DETAILS", styles["MSASection"]))
+        scope_label_style = ParagraphStyle(
+            "MSAExamScopeLabel", parent=styles["Normal"],
+            fontName="Helvetica-Bold", fontSize=6.5, leading=8,
+            textColor=colors.HexColor("#42634d"), spaceAfter=1,
+        )
+        scope_value_style = ParagraphStyle(
+            "MSAExamScopeValue", parent=styles["Normal"],
+            fontName="Helvetica-Bold", fontSize=8, leading=10,
+            textColor=colors.HexColor("#172033"),
+        )
+        scope_table = Table([
+            [
+                Paragraph("REPORT SCOPE", scope_label_style),
+                Paragraph("ASSESSMENTS", scope_label_style),
+                Paragraph("REPORT MODE", scope_label_style),
+            ],
+            [
+                Paragraph(escape(pdf_class_label), scope_value_style),
+                Paragraph(escape(pdf_assessment_label), scope_value_style),
+                Paragraph("Multiple examinations" if len(ids) > 1 else "Single examination", scope_value_style),
+            ],
+        ], colWidths=[doc.width * 0.42, doc.width * 0.40, doc.width * 0.18], hAlign="LEFT")
+        scope_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f0f6f1")),
+            ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbdccf")),
+            ("LINEBELOW", (0, 0), (-1, 0), 0.35, colors.HexColor("#d8e5da")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, 0), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, 0), 1),
+            ("TOPPADDING", (0, 1), (-1, 1), 3),
+            ("BOTTOMPADDING", (0, 1), (-1, 1), 5),
+        ]))
+        story.append(KeepTogether([scope_table, Spacer(1, 1.5*mm)]))
         pdf_table(
-            "EXAMINATION DETAILS",
-            ["Class", "Assessment", "Exam Name", "Exam Type", "Term", "Year"],
+            "Selected examinations",
+            ["Exam Name", "Exam Type", "Term", "Year"],
             exam_details_rows, compact=True
         )
         pdf_table(
