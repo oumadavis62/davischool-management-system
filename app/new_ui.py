@@ -21621,9 +21621,13 @@ def class_marksheet_analysis_pdf(
                 ]
                 tbl = Table(table_data, colWidths=col_widths, repeatRows=1, hAlign="LEFT")
             elif title == "Subject Pass/Fail Analysis" and len(headers) == 6:
-                # Keep Subject unchanged and reduce each remaining column by 70%.
+                # Keep Subject and percentage columns unchanged; widen the
+                # Assessed, Passed and Failed count columns for clearer values.
                 base_width = doc.width / 6
-                col_widths = [base_width] + [base_width * 0.30] * 5
+                col_widths = [
+                    base_width, base_width * 0.50, base_width * 0.50,
+                    base_width * 0.30, base_width * 0.50, base_width * 0.30,
+                ]
                 tbl = Table(table_data, colWidths=col_widths, repeatRows=1, hAlign="LEFT")
             elif title.startswith("Best 10 students") and len(headers) == 7:
                 # Reduce all seven ranking columns by 50% from their prior
