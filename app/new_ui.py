@@ -180,16 +180,21 @@ def _parse_assessment_ids(exam_ids="", exam_id=""):
     return out
 
 def _assessment_period_error(cur, school_id, exam_ids):
-    """Prevent a single average report from combining different academic periods."""
-    ids=_parse_assessment_ids(",".join(str(x) for x in (exam_ids or [])))
-    if len(ids)<2:
+    """Validate assessment IDs but allow analysis across academic years and terms.
+
+    Report-card averages may intentionally combine historical assessments from
+    different terms or academic years. Keep the school ownership/existence check,
+    but do not reject a valid cross-period selection.
+    """
+    ids = _parse_assessment_ids(",".join(str(x) for x in (exam_ids or [])))
+    if not ids:
         return ""
-    rows=cur.execute("SELECT id,year,term FROM exams WHERE school_id=? AND id IN (%s)" % ",".join("?" for _ in ids),[school_id]+ids).fetchall()
-    if len(rows)!=len(ids):
+    rows = cur.execute(
+        "SELECT id FROM exams WHERE school_id=? AND id IN (%s)" % ",".join("?" for _ in ids),
+        [school_id] + ids,
+    ).fetchall()
+    if len(rows) != len(ids):
         return "One or more selected assessments could not be found."
-    periods={(str(row["year"] or "").strip(),str(row["term"] or "").strip()) for row in rows}
-    if len(periods)>1:
-        return "Please select assessments from the same academic year and term. Different terms must have separate averages."
     return ""
 
 
