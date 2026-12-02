@@ -7098,7 +7098,7 @@ def class_marksheets_pdf(
             parent=styles["normal"],
             fontSize=9,
             leading=11,
-            alignment=1,
+            alignment=0,
             fontName="Helvetica-Bold",
             textColor="#172033",
             spaceBefore=1,
