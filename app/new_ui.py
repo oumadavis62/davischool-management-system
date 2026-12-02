@@ -20324,7 +20324,7 @@ def class_marksheet_analysis(
                 "FROM marks m JOIN classes c ON c.id=COALESCE(NULLIF(m.class_id,0),"
                 "(SELECT st.class_id FROM students st WHERE st.id=m.student_id AND st.school_id=m.school_id)) "
                 "AND c.school_id=m.school_id WHERE m.school_id=? AND m.exam_id=? "
-                "AND m.marks IS NOT NULL ORDER BY c.name, c.stream",
+                "AND m.marks IS NOT NULL ORDER BY c.name, COALESCE(c.stream,'')",
                 (sid, int(exam["id"]))
             ).fetchall()
             cohort_labels = [
