@@ -14069,9 +14069,9 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
               <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div></div>
               <div class='report-dates'><span class='dates-kicker'>SCHOOL CALENDAR NOTICE</span><div class='calendar-notice-line'><span class='calendar-notice-item'>This term ends on <strong>%s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item'>Next term begins on <strong>%s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item holiday-wish'>We wish you a Happy Holiday!</span></div></div>
               %s
-            </section>""" % ((" multi-exam-report" if multi_exam_report else ""),brand,table_colgroup_html,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
+            </section>""" % ((" multi-exam-report" if multi_exam_report else ""),brand,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
                               escape(str(cls["name"] or "")),escape(str(cls["stream"] or "")),
-                              year_text,term_text,assessment_label,
+                              year_text,term_text,assessment_label,table_colgroup_html,
                               (("<tr><th>Subject</th>"+"".join("<th>%s</th>" % escape(str(e["name"] or "Exam")) for e in selected_exam_records)+"<th>Average</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>") if multi_exam_report else "<tr><th>Subject</th><th>Marks</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>"),
                               "".join(details),float(result["total"]),float(result["average"]),float(result["points"]),
                               escape(str(result["overall_grade"])),analytics_html,escape(str((grade_rule["class_teacher_comment"] if grade_rule else "") or "")),
