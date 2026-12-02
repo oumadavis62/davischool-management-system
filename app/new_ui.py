@@ -167,16 +167,22 @@ STAFF_DESIGNATION_OPTIONS = ('School Administrator', 'Teacher', 'Registrar', 'Ac
 YEAR_OPTIONS = tuple(str(y) for y in range(datetime.now(ZoneInfo("Africa/Nairobi")).year, datetime.now(ZoneInfo("Africa/Nairobi")).year + 5))
 
 def _parse_assessment_ids(exam_ids="", exam_id=""):
-    """Safely normalize one or more assessment IDs without changing existing routes."""
-    raw = exam_ids or exam_id or ""
+    """Normalize comma-separated and repeated exam_ids query parameters."""
     out = []
-    for value in str(raw).split(","):
-        try:
-            value = int(value.strip())
-            if value > 0 and value not in out:
-                out.append(value)
-        except (TypeError, ValueError):
-            continue
+    raw_values = []
+    for candidate in (exam_ids, exam_id):
+        if isinstance(candidate, (list, tuple)):
+            raw_values.extend(candidate)
+        elif candidate not in (None, ""):
+            raw_values.append(candidate)
+    for raw in raw_values:
+        for value in str(raw or "").split(","):
+            try:
+                value = int(value.strip())
+                if value > 0 and value not in out:
+                    out.append(value)
+            except (TypeError, ValueError):
+                continue
     return out
 
 def _assessment_period_error(cur, school_id, exam_ids):
@@ -13300,7 +13306,7 @@ def class_analysis_pdf(request: Request, exam_id: str = "", exam_ids: str = "", 
     con = _db()
     try:
         cur = con.cursor()
-        selected_exam_ids = _parse_assessment_ids(exam_ids, exam_id)
+        selected_exam_ids = _parse_assessment_ids(request.query_params.getlist("exam_ids") or exam_ids, exam_id)
         exams = cur.execute("SELECT * FROM exams WHERE school_id=? ORDER BY id DESC", (sid,)).fetchall()
         if not selected_exam_ids and exams:
             selected_exam_ids = [int(exams[0]["id"])]
@@ -13872,7 +13878,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
         cid=int(class_id)
     except Exception:
         cid=0
-    selected_exam_ids=_parse_assessment_ids(exam_ids, "")
+    selected_exam_ids=_parse_assessment_ids(request.query_params.getlist("exam_ids") or exam_ids, "")
     if not cid or not selected_exam_ids:
         return HTMLResponse("<h2>Choose a class/stream and assessment first.</h2>", 400)
     con=_db(); cur=con.cursor()
@@ -15339,7 +15345,7 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
     # selected examination. FastAPI's scalar str argument can expose only one
     # value, so read the full query list and also support comma-separated links.
     submitted_exam_ids = request.query_params.getlist("exam_ids")
-    selected_exam_ids=_parse_assessment_ids(",".join(submitted_exam_ids) or exam_ids, exam_id)
+    selected_exam_ids=_parse_assessment_ids(submitted_exam_ids or exam_ids, exam_id)
     if not selected_exam_ids and exams:
         selected_exam_ids=[int(exams[0]["id"])]
     period_error=_assessment_period_error(cur,sid,selected_exam_ids)
