@@ -13904,7 +13904,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
             term_match=re.search(r"\d+", term_text)
             term_order=int(term_match.group(0)) if term_match else 0
             date_order=""
-            for date_field in ("exam_date","assessment_date","start_date","exam_start_date","date","created_at"):
+            for date_field in ("exam_date","assessment_date","start_date","exam_start_date","date"):
                 if date_field not in exam_row.keys():
                     continue
                 raw_date=str(exam_row[date_field] or "").strip()
@@ -15390,12 +15390,12 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 
 
         /* Bulk report cards: fixed A4 sheets, shown in two desktop columns. */
-        @media screen and (min-width:1540px){
+        @media screen and (min-width:1560px){
           .reports-workspace{width:100%%!important;max-width:none!important;padding:12px!important}
           .reports-workspace .reports-list{display:grid!important;grid-template-columns:repeat(2,198mm)!important;justify-content:center!important;justify-items:stretch!important;align-items:start!important;gap:4mm!important;width:100%%!important;margin:0!important;padding:0!important}
           .reports-workspace .reports-list>.report-card{display:flex!important;flex-direction:column!important;box-sizing:border-box!important;width:198mm!important;min-width:198mm!important;max-width:198mm!important;height:285mm!important;min-height:285mm!important;max-height:285mm!important;aspect-ratio:auto!important;margin:0!important;padding:5mm 6mm 12mm!important;overflow:hidden!important;transform:none!important;border-radius:0!important}
         }
-        @media screen and (max-width:1539px){
+        @media screen and (max-width:1559px){
           .reports-workspace .reports-list{display:grid!important;grid-template-columns:minmax(0,198mm)!important;justify-content:center!important;justify-items:center!important;gap:8mm!important}
           .reports-workspace .reports-list>.report-card{width:198mm!important;min-width:198mm!important;max-width:198mm!important;height:285mm!important;min-height:285mm!important;max-height:285mm!important;aspect-ratio:auto!important;transform:none!important}
         }
