@@ -1185,7 +1185,8 @@ def home(request: Request):
     login_tab_id = request.query_params.get("ds_tab", "").strip()
     if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", login_tab_id):
         login_tab_id = secrets.token_urlsafe(24)
-    error_html = ("<div class='err'><span class='err-icon'>!</span><div><strong>Sign-in failed.</strong><br>Incorrect username or password. Please check your details and try again.</div></div>" if failed_login else "")
+    suspended_login = request.query_params.get("suspended") == "1"
+    error_html = ("<div class='err'><span class='err-icon'>!</span><div><strong>Sign-in failed.</strong><br>Incorrect username or password. Please check your details and try again.</div></div>" if failed_login else ("<div class='err'><span class='err-icon'>!</span><div>This school account is suspended. Please contact the Mabale_ICT administrator.</div></div>" if suspended_login else ""))
     page = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b5135"><title>Mabale_ICT | Sign in</title><style>
 :root{--forest:#0b5135;--forest-deep:#073c29;--green:#168451;--sage:#eaf4ed;--ink:#173b2b;--muted:#718278;--line:#dce8df}
@@ -1335,6 +1336,11 @@ label{display:block;margin:18px 0 8px;color:#294c39;font-size:12px;font-weight:8
 def home_head(): return PlainTextResponse("OK")
 @app.get("/health")
 def health(): return PlainTextResponse("OK")
+
+@app.get("/__build")
+def build_info():
+    """Expose a non-sensitive build fingerprint to verify the running deployment."""
+    return JSONResponse({"commit": BUILD_COMMIT, "login_renderer": "main.home.v2"})
 @app.post("/login")
 def login(request: Request, email: str = Form(...), password: str = Form(...)):
     con = get_db()
