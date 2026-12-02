@@ -332,27 +332,27 @@ body{{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-se
 body:before,body:after{{content:"";position:fixed;pointer-events:none;border:1px solid rgba(33,103,62,.09);border-radius:50%;z-index:0}}
 body:before{{width:420px;height:420px;left:-245px;top:-220px;box-shadow:0 0 0 38px rgba(33,103,62,.025),0 0 0 82px rgba(33,103,62,.018)}}
 body:after{{width:520px;height:520px;right:-330px;bottom:-340px;box-shadow:0 0 0 44px rgba(33,103,62,.025),0 0 0 94px rgba(33,103,62,.018)}}
-.login-shell{{position:relative;isolation:isolate;z-index:1;display:block;width:min(440px,100%);max-height:none;background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.95);border-radius:25px;overflow:hidden;box-shadow:0 28px 75px rgba(29,65,42,.13),0 4px 14px rgba(29,65,42,.05);backdrop-filter:blur(12px)}}
-.login-shell:before{{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.92;background-image:linear-gradient(rgba(255,255,255,.78),rgba(255,255,255,.78)),url("https://images.pexels.com/photos/7742816/pexels-photo-7742816.jpeg?cs=srgb&dl=pexels-a-darmel-7742816.jpg&fm=jpg"),url("https://images.pexels.com/photos/32394664/pexels-photo-32394664.jpeg?cs=srgb&dl=pexels-haidar-azmi-2148111388-32394664.jpg&fm=jpg");background-size:100% 100%,78% auto,76% auto;background-position:center,left -24px top 4px,right -22px bottom 6px;background-repeat:no-repeat;filter:saturate(.72) contrast(.94)}}
-.brand-panel{{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:34px 34px 20px;background:transparent;color:#173b29;text-align:center;overflow:hidden}}
+.login-shell{{position:relative;isolation:isolate;z-index:1;display:block;width:min(440px,100%);max-height:none;background:rgba(28,83,52,.18);border:1px solid rgba(231,208,145,.78);border-radius:25px;overflow:hidden;box-shadow:0 28px 75px rgba(13,48,30,.28),0 4px 14px rgba(29,65,42,.12);backdrop-filter:blur(18px)}}
+.login-shell:before{{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(125deg,rgba(15,73,44,.56),rgba(220,237,216,.48)),url("https://www.unicef.org/kenya/sites/unicef.org.kenya/files/styles/media_large_image/public/LUCL7517.webp?itok=ExYsNFpc"),url("https://www.businessdailyafrica.com/resource/image/4539972/landscape_ratio3x2/1200/800/56d3be13e3eb96f508507575a0b00843/Hs/dn-coast-digitruck-1807b.jpg");background-size:100% 100%,52% 100%,52% 100%;background-position:center,left center,right center;background-repeat:no-repeat;filter:saturate(.82) contrast(.96)}}
+.brand-panel{{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:34px 34px 20px;background:linear-gradient(135deg,rgba(11,75,43,.76),rgba(38,105,65,.48));color:#f8f5e9;text-align:center;overflow:hidden}}
 .brand-panel:before{{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:110px;height:4px;border-radius:0 0 8px 8px;background:linear-gradient(90deg,#8ab99a,#176b3a)}}
 .brand-panel:after{{display:none}}
 .brand-icon{{display:flex;width:58px;height:58px;align-items:center;justify-content:center;margin:0 0 15px;border-radius:18px;background:linear-gradient(145deg,#0b6037,#19824b);box-shadow:0 10px 22px rgba(13,100,56,.2)}}
 .davi-mark{{position:relative;width:40px;height:40px;border:0;border-radius:0;background:transparent;overflow:visible}}
 .davi-mark:before{{content:"M";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:31px;line-height:1;font-weight:900;letter-spacing:-2px}}
 .davi-mark:after{{display:none}}
-.brand-title{{margin:0;color:#153d29;font-size:24px;font-weight:850;line-height:1.18;letter-spacing:-.65px}}
+.brand-title{{margin:0;color:#fffdf2;text-shadow:0 2px 12px rgba(5,45,26,.28);font-size:24px;font-weight:850;line-height:1.18;letter-spacing:-.65px}}
 .brand-title:before{{content:none;display:none}}
 .brand-line{{display:none}}
 
-.login-panel{{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;padding:18px 42px 38px;background:transparent}}
-.login-panel:before{{content:"";display:block;height:1px;margin:0 0 22px;background:linear-gradient(90deg,transparent,#e2ebe3 18%,#e2ebe3 82%,transparent)}}
-.login-title{{margin:0 0 5px;color:#173d29;font-size:25px;font-weight:850;line-height:1.2;letter-spacing:-.65px}}
-.sub{{margin:0 0 19px;color:#7b897f;font-size:13px;line-height:1.5}}
+.login-panel{{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;padding:18px 42px 38px;background:linear-gradient(180deg,rgba(226,238,216,.30),rgba(17,75,45,.12))}}
+.login-panel:before{{content:"";display:block;height:1px;margin:0 0 22px;background:linear-gradient(90deg,transparent,rgba(255,244,206,.9) 18%,rgba(255,244,206,.9) 82%,transparent)}}
+.login-title{{margin:0 0 5px;color:#123d28;text-shadow:0 1px 8px rgba(245,249,231,.42);font-size:25px;font-weight:850;line-height:1.2;letter-spacing:-.65px}}
+.sub{{margin:0 0 19px;color:#355a43;font-size:13px;line-height:1.5}}
 .login-panel label{{display:block;margin:13px 0 7px;color:#355843;font-size:11px;font-weight:800;letter-spacing:.45px}}
-.login-panel input{{display:block;width:100%;height:47px;padding:0 14px;text-align:left;border:1px solid #dce7dd;border-radius:12px;background:#f8fbf8;color:#173b29;font-size:14px;font-weight:500;font-family:inherit;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}}
+.login-panel input{{display:block;width:100%;height:47px;padding:0 14px;text-align:left;border:1px solid rgba(248,239,207,.88);border-radius:12px;background:rgba(250,247,231,.82);color:#173b29;font-size:14px;font-weight:500;font-family:inherit;outline:none;transition:border-color .18s,box-shadow .18s,background .18s;backdrop-filter:blur(8px)}}
 .login-panel input::placeholder{{color:#a2afa5}}
-.login-panel input:focus{{border-color:#27804d;background:#fff;box-shadow:0 0 0 4px rgba(39,128,77,.1)}}
+.login-panel input:focus{{border-color:#d7b65c;background:rgba(255,253,243,.96);box-shadow:0 0 0 4px rgba(39,128,77,.16)}}
 .password-wrap{{position:relative;width:100%}}
 .password-wrap input{{padding-right:66px}}
 .password-toggle{{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:auto!important;margin:0!important;padding:6px 8px!important;border:0!important;border-radius:7px!important;background:transparent!important;color:#267246!important;box-shadow:none!important;font-size:11px!important;font-weight:850!important;cursor:pointer}}
