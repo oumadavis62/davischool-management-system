@@ -15283,6 +15283,45 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
         return HTMLResponse(escape(period_error),400)
     eligible_pairs=_allocated_student_subject_pairs(cur,sid,selected_exam_ids)
     eligible_student_ids={student_key for exam_key,class_key,subject_key,student_key in eligible_pairs if exam_key in set(selected_exam_ids)}
+    # Resolve each learner to the class recorded for the selected assessment,
+    # not the learner's present-day class after a promotion or transfer.
+    # Allocation/mark records are the strongest source because they identify
+    # the exact class in which the learner sat the selected examination.
+    exam_student_class_ids={}
+    for exam_key,class_key,subject_key,student_key in eligible_pairs:
+        if int(exam_key)==int(selected_exam_ids[0]) and int(class_key or 0)>0:
+            exam_student_class_ids[int(student_key)]=int(class_key)
+    # For legacy examinations without allocation rows, use the class stored
+    # with that examination's marks before falling back to class history.
+    missing_exam_class_ids=eligible_student_ids-set(exam_student_class_ids)
+    if missing_exam_class_ids:
+        _ensure_student_history_table(cur)
+        _ensure_student_promotion_cohort_tables(cur)
+        exam_year_row=cur.execute("SELECT year FROM exams WHERE school_id=? AND id=?",(sid,int(selected_exam_ids[0]))).fetchone()
+        try: selected_exam_year=int(exam_year_row["year"] or 0) if exam_year_row else 0
+        except (TypeError,ValueError): selected_exam_year=0
+        for learner_id in missing_exam_class_ids:
+            mark_class=cur.execute("SELECT COALESCE(NULLIF(class_id,0),0) class_id FROM marks WHERE school_id=? AND student_id=? AND exam_id=? AND COALESCE(class_id,0)>0 ORDER BY id DESC LIMIT 1",(sid,int(learner_id),int(selected_exam_ids[0]))).fetchone()
+            if mark_class and int(mark_class["class_id"] or 0)>0:
+                exam_student_class_ids[int(learner_id)]=int(mark_class["class_id"])
+                continue
+            learner=next((x for x in students if int(x["id"])==int(learner_id)),None)
+            if learner and selected_exam_year:
+                history_class=cur.execute("""SELECT COALESCE(
+                    (SELECT h.from_class_id FROM student_class_history h
+                     WHERE h.school_id=? AND h.student_id=? AND h.from_class_id IS NOT NULL
+                       AND h.from_academic_year<=? AND h.to_academic_year>?
+                     ORDER BY h.from_academic_year DESC,h.id DESC LIMIT 1),
+                    (SELECT h.to_class_id FROM student_class_history h
+                     WHERE h.school_id=? AND h.student_id=? AND h.to_class_id IS NOT NULL
+                       AND h.to_academic_year<=?
+                     ORDER BY h.to_academic_year DESC,h.id DESC LIMIT 1),
+                    ?) class_id""",
+                    (sid,int(learner_id),selected_exam_year,selected_exam_year,
+                     sid,int(learner_id),selected_exam_year,int(learner["class_id"] or 0))).fetchone()
+                exam_student_class_ids[int(learner_id)]=int(history_class["class_id"] or 0) if history_class else int(learner["class_id"] or 0)
+            elif learner:
+                exam_student_class_ids[int(learner_id)]=int(learner["class_id"] or 0)
     students=[student for student in students if int(student["id"]) in eligible_student_ids]
     eid=selected_exam_ids[0] if selected_exam_ids else 0
     # Do not silently select the first student when a class/stream was generated for bulk reports.
@@ -15377,7 +15416,7 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
         closing_date=rs["closing_date"]
     eopts="".join(f"<option value='{e['id']}' {'selected' if int(e['id']) in selected_exam_ids else ''}>{escape(str(e['name']))} {escape(str(e['year'] or ''))}</option>" for e in exams)
     copts="".join(f"<option value='{c['id']}' {'selected' if c['id']==cid else ''}>{escape(str(c['name']))}{(' · '+escape(str(c['stream'] or ''))) if c['stream'] else ''}</option>" for c in classes)
-    sopts="".join(f"<option value='{s['id']}' data-class-id='{int(s['class_id'] or 0)}' {'selected' if student_id.isdigit() and int(s['id'])==stid else ''}>{escape(str(s['name']))} ({escape(str(s['admission_no'] or ''))})</option>" for s in students)
+    sopts="".join(f"<option value='{s['id']}' data-class-id='{int(exam_student_class_ids.get(int(s['id']),s['class_id'] or 0))}' {'selected' if student_id.isdigit() and int(s['id'])==stid else ''}>{escape(str(s['name']))} ({escape(str(s['admission_no'] or ''))})</option>" for s in students)
     result=_student_result_for_assessments(cur,sid,stid,selected_exam_ids,_load_grading_rules(cur,sid),_load_overall_grading_rules(cur,sid)) if st and selected_exam_ids else {"rows":[],"details":[],"total":0.0,"points":0.0,"count":0,"average":0.0,"overall_grade":"—"}
     total=result["total"];avg=result["average"]
     attendance_summary=_report_attendance_summary(cur,sid,stid,opening_date,closing_date) if st and eid else {"open":0,"present":0,"absent":0}
