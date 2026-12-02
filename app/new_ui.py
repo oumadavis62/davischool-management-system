@@ -4938,13 +4938,22 @@ def _move_class_staff_assignments(cur, school_id, from_class_id, to_class_id, cy
     return len(allocations), bool(assignment)
 
 def _report_signatories(cur, school_id, class_id, academic_year=None):
-    # Resolve the class teacher for the selected report year. Promotion archives
-    # the outgoing class-teacher assignment with its cycle_year and teacher name;
-    # use that snapshot before consulting the live assignment.
+    """Read report signatories without running schema migrations during a page request.
+
+    DDL here previously ran on every bulk-preview request. Concurrent requests
+    could therefore take conflicting PostgreSQL table locks while other requests
+    were reading users, resulting in deadlocks and exhausted pool slots.
+    Schema creation/upgrades belong to startup migrations, not this read path.
+    """
     class_teacher = None
+    # Historical assignment snapshots are optional on older installations.
+    # Check catalog presence first so a missing legacy table never aborts the
+    # caller's transaction and never triggers CREATE/ALTER TABLE here.
     try:
-        _ensure_teacher_assignment_history_tables(cur)
-        if academic_year not in (None, ""):
+        history_exists = cur.execute(
+            "SELECT to_regclass('public.class_teacher_assignment_history') AS relation"
+        ).fetchone()
+        if history_exists and history_exists.get("relation") and academic_year not in (None, ""):
             class_teacher = cur.execute(
                 """SELECT teacher_name AS name, teacher_id AS id, 'class teacher' AS role
                    FROM class_teacher_assignment_history
@@ -4954,26 +4963,23 @@ def _report_signatories(cur, school_id, class_id, academic_year=None):
                 (school_id, class_id, str(academic_year).strip())
             ).fetchone()
     except Exception as exc:
-        print("MABALE_ICT HISTORICAL CLASS TEACHER LOOKUP FALLBACK:", repr(exc), flush=True)
-        try: cur.connection.rollback()
-        except Exception: pass
+        print("MABALE_ICT HISTORICAL CLASS TEACHER READ WARNING:", repr(exc), flush=True)
     if not class_teacher:
         try:
-            _ensure_class_teacher_assignments_table(cur)
-            class_teacher = cur.execute(
-                """SELECT t.id,t.name,t.role FROM class_teacher_assignments a
-                   JOIN teachers t ON t.id=a.teacher_id
-                   WHERE a.school_id=? AND a.class_id=? AND t.school_id=?
-                     AND COALESCE(t.status,'active')='active' LIMIT 1""",
-                (school_id, class_id, school_id)
+            assignment_exists = cur.execute(
+                "SELECT to_regclass('public.class_teacher_assignments') AS relation"
             ).fetchone()
+            if assignment_exists and assignment_exists.get("relation"):
+                class_teacher = cur.execute(
+                    """SELECT t.id,t.name,t.role FROM class_teacher_assignments a
+                       JOIN teachers t ON t.id=a.teacher_id
+                       WHERE a.school_id=? AND a.class_id=? AND t.school_id=?
+                         AND COALESCE(t.status,'active')='active' LIMIT 1""",
+                    (school_id, class_id, school_id)
+                ).fetchone()
         except Exception as exc:
-            print("MABALE_ICT CLASS TEACHER ASSIGNMENT FALLBACK:", repr(exc), flush=True)
-            try: cur.connection.rollback()
-            except Exception: pass
+            print("MABALE_ICT CLASS TEACHER READ WARNING:", repr(exc), flush=True)
     # The Principal shown on report cards is the school administrator.
-    # This keeps the report card synchronized with the school admin account
-    # instead of requiring a separate Principal teacher profile.
     principal = cur.execute(
         """SELECT id,full_name,email FROM users
            WHERE school_id=? AND role='school_admin'
@@ -4984,8 +4990,6 @@ def _report_signatories(cur, school_id, class_id, academic_year=None):
     if principal:
         principal_name = str(principal["full_name"] or "").strip()
     else:
-        # Compatibility fallback for older schools whose admin account has
-        # no full_name yet: use the most recent school-admin email.
         principal = cur.execute(
             """SELECT id,full_name,email FROM users
                WHERE school_id=? AND role='school_admin'
