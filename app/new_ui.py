@@ -15372,7 +15372,13 @@ def report_cards(request: Request, exam_id:str="", exam_ids:str="", student_id:s
     # For legacy examinations without allocation rows, use the class stored
     # with that examination's marks before falling back to class history.
     missing_exam_class_ids=eligible_student_ids-set(exam_student_class_ids)
-    if missing_exam_class_ids:
+    # A class-only bulk generation does not need per-learner historical class
+    # resolution: the selected class is already authoritative for the bulk set.
+    # Resolving every learner one-by-one here caused an N+1 query/migration path
+    # when several historical assessments contributed different cohorts.
+    # Keep the detailed historical lookup for the individual-learner selector.
+    needs_individual_class_resolution = (not cid) or str(student_id or "").isdigit()
+    if missing_exam_class_ids and needs_individual_class_resolution:
         _ensure_student_history_table(cur)
         _ensure_student_promotion_cohort_tables(cur)
         exam_year_row=cur.execute("SELECT year FROM exams WHERE school_id=? AND id=?",(sid,int(selected_exam_ids[0]))).fetchone()
