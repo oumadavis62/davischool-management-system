@@ -6131,7 +6131,7 @@ def class_marksheets(request: Request, exam_id: str = "", exam_ids: str = "", cl
     # Read the complete query list instead of FastAPI's scalar str binding, which
     # otherwise retains only one of the selected assessments.
     submitted_exam_ids = request.query_params.getlist("exam_ids")
-    selected_exam_ids = _parse_exam_ids(submitted_exam_ids or exam_ids, exam_id)
+    selected_exam_ids = _parse_exam_ids(",".join(str(value) for value in submitted_exam_ids) if submitted_exam_ids else exam_ids, exam_id)
     if not selected_exam_ids and exams: selected_exam_ids=[int(exams[0]["id"])]
     eid = selected_exam_ids[0] if selected_exam_ids else 0
     class_stream_by_id = {int(c["id"]): str(c["stream"] or "") for c in classes}
