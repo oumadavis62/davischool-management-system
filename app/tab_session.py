@@ -573,7 +573,7 @@ class DaviSchoolTabSessionMiddleware:
             None,
         )
         if (
-            not force_new_tab
+            not new_tab_marker
             and len(authenticated_tab_ids) == 1
             and not cookie_has_authenticated_session(selected_value)
         ):
@@ -608,7 +608,7 @@ class DaviSchoolTabSessionMiddleware:
         # an already-authenticated, tab-isolated session is never overwritten.
         should_migrate_legacy = bool(
             tab_id
-            and not force_new_tab
+            and not new_tab_marker
             and not authenticated_tab_ids
             and legacy_value
             and cookie_has_authenticated_session(legacy_value)
