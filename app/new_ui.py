@@ -15441,7 +15441,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
   display:grid!important;
   grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))!important;
   align-items:stretch!important;
-  width:100%!important;
+  width:100%%!important;
 }
 .report-card .student-identity>span{
   display:flex!important;flex-direction:column!important;
@@ -15450,16 +15450,16 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
 }
 .report-card .student-identity>span>b{display:block!important;flex:0 0 auto!important}
 .report-card .student-identity .student-identity-value{
-  display:block!important;min-width:0!important;width:100%!important;
-  max-width:100%!important;white-space:normal!important;
+  display:block!important;min-width:0!important;width:100%%!important;
+  max-width:100%%!important;white-space:normal!important;
   overflow-wrap:anywhere!important;word-break:normal!important;
   line-height:1.2!important;
 }
 @media print{
   @page{size:A4 portrait;margin:12mm}
-  html,body{width:100%!important;margin:0!important;padding:0!important;background:#fff!important}
-  .reports-workspace{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
-  .reports-list{display:block!important;width:100%!important;margin:0!important;padding:0!important}
+  html,body{width:100%%!important;margin:0!important;padding:0!important;background:#fff!important}
+  .reports-workspace{width:100%%!important;max-width:none!important;margin:0!important;padding:0!important}
+  .reports-list{display:block!important;width:100%%!important;margin:0!important;padding:0!important}
   .reports-list>.report-card{
     display:flex!important;flex-direction:column!important;
     box-sizing:border-box!important;width:186mm!important;min-width:186mm!important;
@@ -15471,7 +15471,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
     transform:none!important;zoom:1!important;
   }
   .reports-list>.report-card.multi-exam-report{width:186mm!important;min-width:186mm!important;max-width:186mm!important}
-  .reports-list>.report-card table{width:100%!important;max-width:100%!important;table-layout:fixed!important}
+  .reports-list>.report-card table{width:100%%!important;max-width:100%%!important;table-layout:fixed!important}
   .reports-list>.report-card .student-identity{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))!important}
 }
 </style></head><body><main class='reports-workspace'>
