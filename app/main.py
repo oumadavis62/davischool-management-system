@@ -699,6 +699,30 @@ def get_db():
         pass
     return con
 
+def _ensure_legacy_column(cur, con, table, column, definition):
+    """Add a legacy column only when it is genuinely missing.
+
+    Older startup code attempted ALTER TABLE on every boot and swallowed the
+    duplicate-column error. PostgreSQL still takes ACCESS EXCLUSIVE locks for
+    those no-op ALTERs. During rolling deployments this could lock classes and
+    then students in one transaction while live requests read them in the
+    opposite order, producing a cross-table deadlock.
+    """
+    # Identifiers and definitions are internal constants at every call site.
+    cur.execute("SELECT * FROM %s LIMIT 0" % table)
+    columns = {
+        str(col.name if hasattr(col, "name") else col[0]).lower()
+        for col in (cur.description or [])
+    }
+    if column.lower() in columns:
+        return False
+    cur.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, column, definition))
+    # Release this table's ACCESS EXCLUSIVE lock before any later table
+    # migration; live requests may read students and then classes.
+    con.commit()
+    return True
+
+
 @release_database_connections
 def init_db():
     con = get_db(); cur = con.cursor()
@@ -723,11 +747,9 @@ def init_db():
         pass
     cur.execute("CREATE TABLE IF NOT EXISTS activity_log (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, action TEXT, details TEXT, timestamp TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS pending_schools (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, email TEXT, location TEXT, phone TEXT, principal TEXT, school_type TEXT, role TEXT DEFAULT 'school_admin', auth_code TEXT, timestamp TEXT)")
-    try: cur.execute("ALTER TABLE pending_schools ADD COLUMN role TEXT DEFAULT 'school_admin'")
-    except Exception: pass
+    _ensure_legacy_column(cur, con, "pending_schools", "role", "TEXT DEFAULT 'school_admin'")
     cur.execute("CREATE TABLE IF NOT EXISTS classes (id INTEGER PRIMARY KEY, school_id INTEGER, name TEXT, level TEXT, stream TEXT, initials TEXT)")
-    try: cur.execute("ALTER TABLE classes ADD COLUMN initials TEXT")
-    except Exception: pass
+    _ensure_legacy_column(cur, con, "classes", "initials", "TEXT")
     cur.execute("CREATE TABLE IF NOT EXISTS students (id INTEGER PRIMARY KEY, school_id INTEGER, admission_no TEXT, assessment_no TEXT, name TEXT, class_id INTEGER, gender TEXT, parent_phone TEXT, stream TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS subjects (id INTEGER PRIMARY KEY, school_id INTEGER, name TEXT, code TEXT, initial TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS exams (id INTEGER PRIMARY KEY, school_id INTEGER, name TEXT, term TEXT, year TEXT, exam_type TEXT)")
@@ -762,12 +784,9 @@ def init_db():
     cur.execute("CREATE TABLE IF NOT EXISTS billing (id INTEGER PRIMARY KEY, school_id INTEGER, amount TEXT, status TEXT, due_date TEXT, created_at TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS marks (id INTEGER PRIMARY KEY, school_id INTEGER, student_id INTEGER, subject_id INTEGER, exam_id INTEGER, class_id INTEGER, marks INTEGER, year TEXT, term TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS set_marks_config (id INTEGER PRIMARY KEY, school_id INTEGER, subject_id INTEGER, class_name TEXT, stream TEXT, year TEXT, term TEXT, exam_id INTEGER, out_of INTEGER, created_at TEXT)")
-    try: cur.execute("ALTER TABLE teachers ADD COLUMN employment_type TEXT")
-    except: pass
-    try: cur.execute("ALTER TABLE students ADD COLUMN category TEXT")
-    except: pass
-    try: cur.execute("ALTER TABLE students ADD COLUMN guardian_name TEXT")
-    except: pass
+    _ensure_legacy_column(cur, con, "teachers", "employment_type", "TEXT")
+    _ensure_legacy_column(cur, con, "students", "category", "TEXT")
+    _ensure_legacy_column(cur, con, "students", "guardian_name", "TEXT")
     # Upgrade legacy PostgreSQL schemas before any query that depends on
     # columns introduced by the current application.
     ensure_schema_compatibility(con)
