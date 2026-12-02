@@ -14057,27 +14057,44 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
                 comment_column_width = 100.0 - 18.0 - 9.0 - 7.0 - 7.0 - (len(selected_exam_records) * exam_column_width)
                 column_widths = [18.0] + [exam_column_width] * len(selected_exam_records) + [9.0, 7.0, 7.0, comment_column_width]
                 table_colgroup_html = "<colgroup>" + "".join("<col style='width:%.3f%%'>" % width for width in column_widths) + "</colgroup>"
-            cards.append("""<section class='report-card%s' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
+            cards.append("""<section class='report-card%(card_class)s' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'>
                     <div class='report-card-tools no-print'><label class='report-select-label'><input type='checkbox' class='report-select'> <span>Select report</span></label></div>
-              %s<h1>STUDENT ACADEMIC REPORT</h1>
-              <div class='student student-identity'><span><b>Student Name:</b><span class='student-identity-value student-name-value'>%s</span></span><span><b>Adm No:</b><span class='student-identity-value'>%s</span></span><span><b>Class:</b><span class='student-identity-value'>%s</span></span><span><b>Stream:</b><span class='student-identity-value'>%s</span></span></div>
-              <div class='student student-term'><span><b>Year:</b> %s</span><span><b>Term:</b> %s</span><span><b>Assessment:</b> <span class='assessment-name'>%s</span></span></div>
-              <table>%s<thead>%s</thead><tbody>%s</tbody></table>
-              <div class='summary'><div><span class='summary-label'>Total marks</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Average</span><strong class='summary-value'>%.1f%%</strong></div><div><span class='summary-label'>Total points</span><strong class='summary-value'>%.1f</strong></div><div><span class='summary-label'>Overall grade</span><strong class='summary-value'>%s</strong></div></div>
-              %s
-              <div class='comments'><b>Class Teacher's Comment</b><p>%s</p><b>Principal's Comment</b><p>%s</p></div>
-              <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b><span class='signatory-name'>%s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div></div>
-              <div class='report-dates'><span class='dates-kicker'>SCHOOL CALENDAR NOTICE</span><div class='calendar-notice-line'><span class='calendar-notice-item'>This term ends on <strong>%s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item'>Next term begins on <strong>%s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item holiday-wish'>We wish you a Happy Holiday!</span></div></div>
-              %s
-            </section>""" % ((" multi-exam-report" if multi_exam_report else ""),brand,escape(str(st["name"])),escape(str(st["admission_no"] or "")),
-                              escape(str(cls["name"] or "")),escape(str(cls["stream"] or "")),
-                              year_text,term_text,assessment_label,table_colgroup_html,
-                              (("<tr><th>Subject</th>"+"".join("<th>%s</th>" % escape(str(e["name"] or "Exam")) for e in selected_exam_records)+"<th>Average</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>") if multi_exam_report else "<tr><th>Subject</th><th>Marks</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>"),
-                              "".join(details),float(result["total"]),float(result["average"]),float(result["points"]),
-                              escape(str(result["overall_grade"])),analytics_html,escape(str((grade_rule["class_teacher_comment"] if grade_rule else "") or "")),
-                              escape(str((grade_rule["principal_comment"] if grade_rule else "") or "")),
-                              escape(str(class_teacher_name or "Not Assigned")),escape(str(principal_name or "Not Assigned")),
-                              closing_text,opening_text,footer_html))
+              %(brand)s<h1>STUDENT ACADEMIC REPORT</h1>
+              <div class='student student-identity'><span><b>Student Name:</b><span class='student-identity-value student-name-value'>%(student_name)s</span></span><span><b>Adm No:</b><span class='student-identity-value'>%(admission_no)s</span></span><span><b>Class:</b><span class='student-identity-value'>%(class_name)s</span></span><span><b>Stream:</b><span class='student-identity-value'>%(stream)s</span></span></div>
+              <div class='student student-term'><span><b>Year:</b> %(year_text)s</span><span><b>Term:</b> %(term_text)s</span><span><b>Assessment:</b> <span class='assessment-name'>%(assessment_label)s</span></span></div>
+              <table>%(table_colgroup)s<thead>%(table_head)s</thead><tbody>%(table_rows)s</tbody></table>
+              <div class='summary'><div><span class='summary-label'>Total marks</span><strong class='summary-value'>%(total).1f</strong></div><div><span class='summary-label'>Average</span><strong class='summary-value'>%(average).1f%%</strong></div><div><span class='summary-label'>Total points</span><strong class='summary-value'>%(points).1f</strong></div><div><span class='summary-label'>Overall grade</span><strong class='summary-value'>%(overall_grade)s</strong></div></div>
+              %(analytics_html)s
+              <div class='comments'><b>Class Teacher's Comment</b><p>%(class_teacher_comment)s</p><b>Principal's Comment</b><p>%(principal_comment)s</p></div>
+              <div class='sign'><div class='report-signatory'><div class='signatory-heading'><b>CLASS TEACHER</b><span class='signatory-name'>%(class_teacher_name)s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div><div class='report-signatory'><div class='signatory-heading'><b>PRINCIPAL</b><span class='signatory-name'>%(principal_name)s</span></div><div class='signature-line'></div><span class='signature-caption'>Signature</span></div></div>
+              <div class='report-dates'><span class='dates-kicker'>SCHOOL CALENDAR NOTICE</span><div class='calendar-notice-line'><span class='calendar-notice-item'>This term ends on <strong>%(closing_text)s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item'>Next term begins on <strong>%(opening_text)s</strong></span><span class='calendar-notice-diamonds' aria-hidden='true'>◆ ◆ ◆</span><span class='calendar-notice-item holiday-wish'>We wish you a Happy Holiday!</span></div></div>
+              %(footer_html)s
+            </section>"""""" % {
+                "card_class": (" multi-exam-report" if multi_exam_report else ""),
+                "brand": brand,
+                "student_name": escape(str(st["name"])),
+                "admission_no": escape(str(st["admission_no"] or "")),
+                "class_name": escape(str(cls["name"] or "")),
+                "stream": escape(str(cls["stream"] or "")),
+                "year_text": year_text,
+                "term_text": term_text,
+                "assessment_label": assessment_label,
+                "table_colgroup": table_colgroup_html,
+                "table_head": (("<tr><th>Subject</th>"+"".join("<th>%s</th>" % escape(str(e["name"] or "Exam")) for e in selected_exam_records)+"<th>Average</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>") if multi_exam_report else "<tr><th>Subject</th><th>Marks</th><th>Grade</th><th>Points</th><th>Performance Comments</th></tr>"),
+                "table_rows": "".join(details),
+                "total": float(result["total"]),
+                "average": float(result["average"]),
+                "points": float(result["points"]),
+                "overall_grade": escape(str(result["overall_grade"])),
+                "analytics_html": analytics_html,
+                "class_teacher_comment": escape(str((grade_rule["class_teacher_comment"] if grade_rule else "") or "")),
+                "principal_comment": escape(str((grade_rule["principal_comment"] if grade_rule else "") or "")),
+                "class_teacher_name": escape(str(class_teacher_name or "Not Assigned")),
+                "principal_name": escape(str(principal_name or "Not Assigned")),
+                "closing_text": closing_text,
+                "opening_text": opening_text,
+                "footer_html": footer_html
+            }
         body="".join(cards) if cards else "<section class='report-card' style='border-left:3px solid #176B3A!important;border-right:3px solid #176B3A!important;position:relative;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact'><h2>No students found in this class/stream.</h2></section>"
         class_pdf_url="/app/report-cards/class-pdf?exam_ids=%s&amp;class_id=%s" % (quote(",".join(str(x) for x in selected_exam_ids)), cid)
         html="""<!doctype html><html><head><meta charset='utf-8'><title></title>
