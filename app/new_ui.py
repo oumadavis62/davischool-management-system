@@ -21584,7 +21584,7 @@ def class_marksheet_analysis_pdf(
             "MSAReportTitle", parent=styles["MSASection"], alignment=1,
             fontSize=11, leading=13, spaceBefore=2, spaceAfter=3,
         )
-        story.append(Paragraph("<b>ACADEMIC ANALYSIS REPORT</b>", analysis_title_style))
+        story.append(Paragraph("<u><b>ACADEMIC ANALYSIS REPORT</b></u>", analysis_title_style))
         story.append(Spacer(1, 4*mm))
         def pdf_table(title, headers, values, compact=False, column_profile=None):
             heading = Paragraph("<u>" + escape(title) + "</u>", styles["MSASection"]) if title else None
@@ -21820,74 +21820,7 @@ def class_marksheet_analysis_pdf(
                 f"{fail_pct:.1f}%" if fail_pct is not None else "—",
             ])
 
-        # Purpose-built report heading and scope cards, followed by a distinct
-        # examination register. Keep report metadata out of the exam rows.
-        exam_title_style = ParagraphStyle(
-            "MSAExamTitleV3", parent=styles["Normal"],
-            fontName="Helvetica-Bold", fontSize=8, leading=10,
-            textColor=colors.white,
-        )
-        exam_title_band = Table(
-            [[Paragraph("EXAMINATION DETAILS", exam_title_style)]],
-            colWidths=[doc.width], hAlign="LEFT"
-        )
-        exam_title_band.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#174b2b")),
-            ("LEFTPADDING", (0, 0), (-1, -1), 9),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 9),
-            ("TOPPADDING", (0, 0), (-1, -1), 7),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ]))
-        story.append(KeepTogether([exam_title_band, Spacer(1, 2*mm)]))
-
-        scope_label_style = ParagraphStyle(
-            "MSAExamScopeLabelV3", parent=styles["Normal"],
-            fontName="Helvetica-Bold", fontSize=6.2, leading=7.5,
-            textColor=colors.HexColor("#557360"), spaceAfter=3,
-        )
-        scope_value_style = ParagraphStyle(
-            "MSAExamScopeValueV3", parent=styles["Normal"],
-            fontName="Helvetica-Bold", fontSize=8, leading=10,
-            textColor=colors.HexColor("#183b25"),
-        )
-        scope_hint_style = ParagraphStyle(
-            "MSAExamScopeHintV3", parent=styles["Normal"],
-            fontName="Helvetica", fontSize=6.2, leading=7.5,
-            textColor=colors.HexColor("#68776d"),
-        )
-        scope_specs = [
-            ("CLASS / STREAM", pdf_class_label, "Learner group covered"),
-            ("ASSESSMENTS", pdf_assessment_label, "%d selected" % len(ids)),
-            ("ANALYSIS MODE", "Combined average" if len(ids) > 1 else "Single examination",
-             "Selected exams averaged" if len(ids) > 1 else "Recorded examination results"),
-        ]
-        scope_cells = []
-        for label, value, hint in scope_specs:
-            scope_cells.append([
-                Paragraph(escape(label), scope_label_style),
-                Paragraph(escape(str(value)), scope_value_style),
-                Paragraph(escape(hint), scope_hint_style),
-            ])
-        scope_table = Table(
-            [scope_cells],
-            colWidths=[doc.width * 0.34, doc.width * 0.43, doc.width * 0.23],
-            hAlign="LEFT"
-        )
-        scope_table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (0, 0), colors.HexColor("#eef5ef")),
-            ("BACKGROUND", (1, 0), (1, 0), colors.HexColor("#f8faf8")),
-            ("BACKGROUND", (2, 0), (2, 0), colors.HexColor("#eef5ef")),
-            ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#c8d8cc")),
-            ("INNERGRID", (0, 0), (-1, -1), 0.45, colors.HexColor("#d8e4da")),
-            ("LINEBELOW", (0, 0), (-1, -1), 1.4, colors.HexColor("#75a486")),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 9),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 9),
-            ("TOPPADDING", (0, 0), (-1, -1), 8),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-        ]))
-        story.append(KeepTogether([scope_table, Spacer(1, 3*mm)]))
-
+        # The selected-examinations register is the single source of examination metadata.
         selected_title_style = ParagraphStyle(
             "MSASelectedTitleV3", parent=styles["Normal"],
             fontName="Helvetica-Bold", fontSize=7.5, leading=9,
@@ -21901,7 +21834,7 @@ def class_marksheet_analysis_pdf(
         selected_header_style = ParagraphStyle(
             "MSASelectedHeaderV3", parent=styles["Normal"],
             fontName="Helvetica-Bold", fontSize=6.5, leading=8,
-            textColor=colors.white,
+            textColor=colors.black,
         )
         selected_cell_style = ParagraphStyle(
             "MSASelectedCellV3", parent=styles["Normal"],
@@ -21913,7 +21846,7 @@ def class_marksheet_analysis_pdf(
             fontName="Helvetica-Bold", textColor=colors.HexColor("#1d432b"),
         )
         selected_heading = Table([[
-            Paragraph("SELECTED EXAMINATIONS", selected_title_style),
+            Paragraph("EXAMINATION DETAILS", selected_title_style),
             Paragraph("%d examination%s" % (len(exam_details_rows), "" if len(exam_details_rows) == 1 else "s"), selected_count_style),
         ]], colWidths=[doc.width * 0.72, doc.width * 0.28], hAlign="LEFT")
         selected_heading.setStyle(TableStyle([
@@ -21944,9 +21877,9 @@ def class_marksheet_analysis_pdf(
             repeatRows=1, hAlign="LEFT"
         )
         selected_table_styles = [
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#315c3e")),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.white),
             ("BOX", (0, 0), (-1, -1), 0.55, colors.HexColor("#cbd8ce")),
-            ("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.HexColor("#244a30")),
+            ("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.HexColor("#cbd8ce")),
             ("LINEBELOW", (0, 1), (-1, -1), 0.35, colors.HexColor("#e0e8e2")),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("LEFTPADDING", (0, 0), (-1, -1), 8),
