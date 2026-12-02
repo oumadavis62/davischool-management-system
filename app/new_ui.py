@@ -15521,6 +15521,46 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
     white-space:normal!important;box-sizing:border-box!important;
   }
 }
+
+/* Multi-assessment print legibility: retain A4 page size but restore readable
+   single-exam-like typography and spacing inside the wider results table. */
+@media print{
+  .reports-list>.report-card.multi-exam-report .doc-school{font-size:16px!important;line-height:1.18!important}
+  .reports-list>.report-card.multi-exam-report>h1{font-size:14px!important;margin:8px auto 9px!important;padding:6px 16px!important}
+  .reports-list>.report-card.multi-exam-report .student-identity{padding:7px 9px!important;gap:6px!important}
+  .reports-list>.report-card.multi-exam-report .student-identity>span,
+  .reports-list>.report-card.multi-exam-report .student-identity>span>b{font-size:8px!important;line-height:1.2!important}
+  .reports-list>.report-card.multi-exam-report .student-term{margin:6px 0 8px!important;padding:6px 9px!important;gap:8px!important}
+  .reports-list>.report-card.multi-exam-report .student-term>span,
+  .reports-list>.report-card.multi-exam-report .assessment-name{font-size:9px!important;line-height:1.2!important}
+  .reports-list>.report-card.multi-exam-report>table th,
+  .reports-list>.report-card.multi-exam-report>table td{
+    font-size:8px!important;line-height:1.2!important;padding:5px 4px!important;
+  }
+  .reports-list>.report-card.multi-exam-report>.summary{gap:6px!important;margin-top:9px!important}
+  .reports-list>.report-card.multi-exam-report>.summary>div{padding:6px 5px!important}
+  .reports-list>.report-card.multi-exam-report .summary-label{font-size:9px!important}
+  .reports-list>.report-card.multi-exam-report .summary-value{font-size:18px!important}
+  .reports-list>.report-card.multi-exam-report .report-analytics{gap:8px!important;margin-top:9px!important}
+  .reports-list>.report-card.multi-exam-report .report-trend,
+  .reports-list>.report-card.multi-exam-report .subject-share{height:86px!important;min-height:86px!important;padding:6px 7px!important}
+  .reports-list>.report-card.multi-exam-report .trend-chart,
+  .reports-list>.report-card.multi-exam-report .trend-chart svg{height:65px!important}
+  .reports-list>.report-card.multi-exam-report .subject-share-pie{width:64px!important;height:64px!important;flex-basis:64px!important}
+  .reports-list>.report-card.multi-exam-report .subject-share-item,
+  .reports-list>.report-card.multi-exam-report .subject-share-item span,
+  .reports-list>.report-card.multi-exam-report .subject-share-item b{font-size:6.5px!important;line-height:1.12!important}
+  .reports-list>.report-card.multi-exam-report .comments{margin-top:9px!important;padding:7px 8px!important}
+  .reports-list>.report-card.multi-exam-report .comments b{font-size:8px!important}
+  .reports-list>.report-card.multi-exam-report .comments p{font-size:8px!important;line-height:1.25!important;padding:6px 7px!important;margin:5px 0 7px!important}
+  .reports-list>.report-card.multi-exam-report .sign{margin-top:11px!important;gap:20px!important}
+  .reports-list>.report-card.multi-exam-report .report-signatory,
+  .reports-list>.report-card.multi-exam-report .report-signatory b,
+  .reports-list>.report-card.multi-exam-report .signatory-name{font-size:8px!important}
+  .reports-list>.report-card.multi-exam-report .report-dates{margin-top:8px!important;padding:7px 9px!important;font-size:8px!important}
+  .reports-list>.report-card.multi-exam-report .print-footer{font-size:7px!important;padding-top:5px!important}
+}
+
 </style></head><body><main class='reports-workspace'>
         <header class='reports-hero'><div class='reports-identity'><div class='reports-eyebrow'>MABALE_ICT <span>·</span> ACADEMIC REPORTING</div><h1>Class &amp; Stream Reports</h1></div><p class='reports-class'>%s</p><div class='reports-meta'><span class='reports-meta-term'>%s</span><span class='reports-meta-counts'>%d learner report(s) <i>·</i> %d assessment(s)</span></div><button class='reports-close' type='button' onclick='window.close()'><span aria-hidden='true'>×</span> Close</button></header>
         <section class='reports-summary'><div><span>Reports generated</span><strong>%d</strong></div><div><span>Assessments included</span><strong>%d</strong></div><div><span>Class teacher</span><strong>%s</strong></div><div><span>Principal</span><strong>%s</strong></div></section>
