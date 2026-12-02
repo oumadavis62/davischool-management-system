@@ -13997,7 +13997,7 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
             # instead of recalculating the same learner result (and re-reading the
             # allocation tables) once per report card while rendering the class preview.
             if len(selected_exam_ids) > 1:
-                trend = ([("Average", max(0.0, min(100.0, float(result.get("average", 0.0))), selected_exam_ids[-1])]
+                trend = ([("Average", max(0.0, min(100.0, float(result.get("average", 0.0)))), selected_exam_ids[-1])]
                          if int(result.get("count", 0) or 0) > 0 else [])
             else:
                 trend = _report_card_selected_exam_trend(cur,sid,int(st["id"]),selected_exam_ids)
