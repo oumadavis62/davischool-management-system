@@ -15389,117 +15389,59 @@ def report_cards_class_preview(request: Request, exam_ids: str="", class_id: str
          }
 
 
-        /* Two-column preview at normal desktop widths. Each sheet keeps
-           the A4 portrait ratio as the available column width changes. */
+        /* Keep multi-assessment cards on the same full-sheet A4 canvas as
+           single-assessment cards. The extra exam columns belong only in the
+           results table; they must not shrink the learner identity and summary
+           sections into a half-width card. */
         @media screen and (min-width:821px){
-          .reports-workspace{width:100%%!important;max-width:none!important;padding:12px!important}
-          .reports-workspace .reports-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;justify-content:stretch!important;justify-items:stretch!important;align-items:start!important;column-gap:16px!important;row-gap:22px!important;width:100%%!important;margin:0!important;padding:0!important}
-          .reports-workspace .reports-list>.report-card{display:flex!important;flex-direction:column!important;box-sizing:border-box!important;width:100%%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:198 / 285!important;margin:0!important;padding:2.5%% 3%% 4%%!important;overflow:hidden!important;transform:none!important;border-radius:0!important}
+          .reports-workspace .reports-list>.report-card.multi-exam-report{
+            grid-column:1 / -1!important;
+            justify-self:center!important;
+            width:198mm!important;min-width:0!important;max-width:198mm!important;
+            height:285mm!important;min-height:285mm!important;max-height:285mm!important;
+            aspect-ratio:198 / 285!important;overflow:hidden!important;
+            margin:0 auto!important;transform:none!important;border-radius:0!important;
+          }
         }
         @media screen and (max-width:820px){
-          .reports-workspace .reports-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
-          .reports-workspace .reports-list>.report-card{width:min(100%%,198mm)!important;min-width:0!important;max-width:198mm!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:198 / 285!important;margin:0 auto!important}
+          .reports-workspace .reports-list>.report-card.multi-exam-report{
+            grid-column:1!important;justify-self:center!important;
+            width:min(100%,198mm)!important;min-width:0!important;max-width:198mm!important;
+            height:auto!important;min-height:0!important;max-height:none!important;
+            aspect-ratio:198 / 285!important;overflow:hidden!important;
+            margin:0 auto!important;
+          }
         }
-        /* Multi-exam tables need dynamic column widths; the legacy five-column
-           widths made extra assessment columns overflow and squeeze the sheet. */
-        .reports-workspace .reports-list>.report-card.multi-exam-report table{display:table!important;width:100%%!important;max-width:100%%!important;table-layout:fixed!important;border-collapse:collapse!important}
+        /* Only the multi-exam results table is compact. All surrounding
+           typography, identity panels, summaries, comments and signatories
+           inherit the exact same hierarchy and spacing as the single-exam card. */
+        .reports-workspace .reports-list>.report-card.multi-exam-report table{
+          display:table!important;width:100%%!important;max-width:100%%!important;
+          table-layout:fixed!important;border-collapse:collapse!important;
+        }
         .reports-workspace .reports-list>.report-card.multi-exam-report table th,
-        .reports-workspace .reports-list>.report-card.multi-exam-report table td{width:auto!important;min-width:0!important;max-width:none!important;overflow-wrap:anywhere!important;word-break:normal!important;white-space:normal!important;box-sizing:border-box!important}
-        .reports-workspace .reports-list>.report-card.multi-exam-report table th{font-size:6.5px!important;line-height:1.1!important;padding:3px 2px!important}
-        .reports-workspace .reports-list>.report-card.multi-exam-report table td{font-size:6.5px!important;line-height:1.12!important;padding:3px 2px!important}
-        .reports-workspace .reports-list>.report-card.multi-exam-report table th:first-child,
-        .reports-workspace .reports-list>.report-card.multi-exam-report table td:first-child{text-align:left!important}
-
-        /* Multi-assessment reports retain the single-exam sheet hierarchy and
-           vertical rhythm. Only the results table gains the extra exam columns. */
-        .reports-workspace .reports-list>.report-card.multi-exam-report .doc-header{
-          grid-template-columns:58px minmax(0,1fr) 58px!important;
-          align-items:center!important;margin:0 0 7px!important;padding:5px 2px 7px!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report>h1{
-          margin:7px auto 9px!important;padding:6px 16px!important;font-size:12px!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .student-identity{
-          display:grid!important;grid-template-columns:2fr 1fr 1fr 1fr!important;
-          align-items:center!important;gap:7px!important;padding:8px 9px!important;
-          margin:0 0 8px!important;font-size:10px!important;
-          border:1px solid #dce9df!important;border-left:3px solid #28734a!important;
-          border-radius:6px!important;background:#f4f8f4!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .student-identity>span{
-          display:flex!important;flex-direction:column!important;align-items:flex-start!important;
-          gap:3px!important;min-width:0!important;font-size:10px!important;line-height:1.2!important;
-          white-space:normal!important;overflow-wrap:anywhere!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .student-identity>span>b{
-          font-size:7px!important;letter-spacing:.45px!important;color:#718477!important;
-          text-transform:uppercase!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .student-identity .student-name-value{
-          font-size:10px!important;font-weight:900!important;color:#173d29!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .student-term{
-          display:grid!important;grid-template-columns:1fr 1fr 1.5fr!important;
-          align-items:center!important;gap:8px!important;margin:0 0 10px!important;
-          padding:7px 9px!important;border:1px solid #dce9df!important;
-          border-radius:6px!important;background:#fff!important;font-size:9px!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .student-term>span{
-          min-width:0!important;font-size:8px!important;line-height:1.25!important;
-          overflow-wrap:anywhere!important;
+        .reports-workspace .reports-list>.report-card.multi-exam-report table td{
+          min-width:0!important;max-width:none!important;overflow-wrap:break-word!important;
+          white-space:normal!important;box-sizing:border-box!important;
+          vertical-align:middle!important;padding:5px 3px!important;
+          line-height:1.2!important;font-size:7px!important;
         }
         .reports-workspace .reports-list>.report-card.multi-exam-report table th{
-          font-size:6.5px!important;line-height:1.15!important;padding:5px 2px!important;
-          vertical-align:middle!important;
+          font-size:6.5px!important;line-height:1.15!important;
         }
-        .reports-workspace .reports-list>.report-card.multi-exam-report table td{
-          font-size:7px!important;line-height:1.2!important;padding:5px 2px!important;
-          vertical-align:middle!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report>.summary{
-          gap:6px!important;margin:10px 0 0!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report>.summary>div{
-          min-height:42px!important;padding:7px 4px!important;border:1px solid #d6e3d8!important;
-          border-radius:7px!important;background:#f2f7f2!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .summary-label{
-          font-size:7px!important;line-height:1.15!important;letter-spacing:.25px!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .summary-value{
-          font-size:13px!important;line-height:1.15!important;margin-top:3px!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .report-analytics{
-          grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr)!important;
-          gap:8px!important;margin-top:9px!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .report-trend,
-        .reports-workspace .reports-list>.report-card.multi-exam-report .subject-share{
-          min-height:76px!important;padding:6px 7px!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .comments{
-          margin-top:10px!important;padding:8px 9px!important;
-          border:1px solid #d6e3d8!important;border-radius:6px!important;background:#f7faf7!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .comments>b{
-          display:block!important;font-size:7px!important;letter-spacing:.25px!important;
-          margin:0 0 4px!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .comments p{
-          font-size:8px!important;line-height:1.3!important;padding:7px!important;
-          min-height:38px!important;margin:0 0 8px!important;background:#fff!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .sign{
-          margin-top:13px!important;
-        }
-        .reports-workspace .reports-list>.report-card.multi-exam-report .report-dates{
-          margin-top:9px!important;padding:7px 8px!important;
+        .reports-workspace .reports-list>.report-card.multi-exam-report table th:first-child,
+        .reports-workspace .reports-list>.report-card.multi-exam-report table td:first-child{
+          text-align:left!important;
         }
         @media print{
           .reports-workspace .reports-list{display:block!important;width:100%%!important}
-          .reports-workspace .reports-list>.report-card{width:198mm!important;min-width:198mm!important;max-width:198mm!important;height:285mm!important;min-height:285mm!important;max-height:285mm!important;margin:0 auto!important;break-after:page!important;page-break-after:always!important;transform:none!important;box-shadow:none!important}
-          .reports-workspace .reports-list>.report-card.multi-exam-report table th,
-          .reports-workspace .reports-list>.report-card.multi-exam-report table td{width:auto!important;overflow-wrap:anywhere!important}
+          .reports-workspace .reports-list>.report-card.multi-exam-report{
+            grid-column:auto!important;width:198mm!important;min-width:198mm!important;
+            max-width:198mm!important;height:285mm!important;min-height:285mm!important;
+            max-height:285mm!important;aspect-ratio:auto!important;margin:0 auto!important;
+            break-after:page!important;page-break-after:always!important;
+            transform:none!important;box-shadow:none!important;
+          }
         }
 
 </style></head><body><main class='reports-workspace'>
