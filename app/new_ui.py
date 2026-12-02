@@ -419,7 +419,15 @@ body:after{{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;bac
             window.location.replace(rotateUrl.pathname + rotateUrl.search + rotateUrl.hash);
           }
         };
-        channel.postMessage({type:"HELLO", instance:instanceId});
+        // Repeat discovery briefly: a one-shot HELLO can be lost when duplicated
+    // tabs initialise together and one BroadcastChannel subscription is not ready.
+    var helloAttempts = 0;
+    var helloTimer = window.setInterval(function () {
+      if (!channel || helloAttempts >= 8) { window.clearInterval(helloTimer); return; }
+      channel.postMessage({type:"HELLO", instance:instanceId});
+      helloAttempts += 1;
+    }, 250);
+    channel.postMessage({type:"HELLO", instance:instanceId});
       } catch (_) { channel = null; }
     }
 
