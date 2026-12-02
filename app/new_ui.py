@@ -21139,8 +21139,8 @@ def class_marksheet_analysis_csv(
             writer.writerow([title])
             writer.writerow(["-" * len(title)])
         school = cur.execute("SELECT * FROM schools WHERE id=?", (sid,)).fetchone()
-        # Keep only the school identity/contact header in the CSV; do not add
-        # the analysis title, selected-exam line, or class/stream metadata.
+        # Keep the school identity/contact header, followed by the selected
+        # examination metadata in the same four-field report-card format.
         if school:
             writer.writerow([str(school["name"] or "Mabale_ICT")])
             postal_address = str(school["postal_address"] or "") if "postal_address" in school.keys() else ""
@@ -21157,6 +21157,7 @@ def class_marksheet_analysis_csv(
             if phone:
                 writer.writerow([phone])
             writer.writerow([])
+        _msa_csv_heading("EXAMINATION DETAILS")
         writer.writerow(["CLASS", analysis_class_label.upper(), "ASSESSMENT", analysis_assessment_label.upper(), "TERM", analysis_term_label.upper(), "YEAR", analysis_year_label.upper()])
         writer.writerow([])
         # Mirror the MarkSheet's Grade Distribution Analysis at the beginning
