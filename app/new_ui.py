@@ -18071,7 +18071,7 @@ def users_reset_password(request: Request, uid: int):
         return HTMLResponse("Registrar passwords can only be reset by the School Admin.",403)
     from app.main import hash_password
     temporary = "Reset@" + secrets.token_urlsafe(9)
-    cur.execute("UPDATE users SET password=?,must_change_password=1,temporary_password=NULL WHERE id=? AND school_id=?", (hash_password(temporary), uid, sid))
+    cur.execute("UPDATE users SET password=?,must_change_password=0,temporary_password=NULL WHERE id=? AND school_id=?", (hash_password(temporary), uid, sid))
     _audit(cur, sid, request, "USER_PASSWORD_RESET", f"Issued one-time password reset for {user['email']}")
     con.commit()
     con.close()
