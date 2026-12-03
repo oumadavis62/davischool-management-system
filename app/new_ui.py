@@ -1385,12 +1385,20 @@ def _shell(title, name, role, body, school_id=None, request=None):
                 finance_accounts_group,
             ]
         elif role == "librarian":
+            # Librarians use the shared School Admin shell, with a focused
+            # library workspace and the standard Overview destination.
             nav_markup = [
+                "<div class='nav-section-label'>WORKSPACE</div>",
+                "<a href='/app' class='nav'><span>" + _modern_icon("dashboard") + "</span>Overview</a>",
                 "<div class='nav-section-label'>SCHOOL SERVICES</div>",
                 library_group,
             ]
         elif role == "ict_officer":
+            # ICT/System Officers use the same shell and navigation structure,
+            # limited to their authorised ICT governance destinations.
             nav_markup = [
+                "<div class='nav-section-label'>WORKSPACE</div>",
+                "<a href='/app' class='nav'><span>" + _modern_icon("dashboard") + "</span>Overview</a>",
                 "<div class='nav-section-label'>ICT &amp; SYSTEMS</div>",
                 administration_governance_links,
             ]
