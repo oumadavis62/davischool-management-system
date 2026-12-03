@@ -24148,7 +24148,7 @@ def _admission_ui_enhancements():
           pageSummary.textContent='Showing '+(filteredRows.length?start+1:0)+'–'+Math.min(start+pageSize,filteredRows.length)+' of '+filteredRows.length+' matching students · Page '+currentPage+' of '+pageCount;
           pageControls.replaceChildren();
           const addPageButton=(label,target,disabled)=>{
-            const button=document.createElement('button');button.type='button';button.className='action';button.textContent=label;button.disabled=disabled;
+            const button=document.createElement('button');button.type='button';button.className='action'+(label===String(currentPage)?' is-current':'');if(label===String(currentPage))button.setAttribute('aria-current','page');button.textContent=label;button.disabled=disabled;
             button.addEventListener('click',()=>{currentPage=target;renderPage();});
             pageControls.appendChild(button);
           };
@@ -24330,6 +24330,15 @@ def admissions_register_page(request: Request):
       <style>
       .adm-page{{max-width:1500px;display:grid;gap:16px}}.adm-register-page{{height:calc(100dvh - 145px);min-height:340px;max-height:900px;grid-template-rows:auto minmax(0,1fr);overflow:hidden}}.adm-register-page>.adm-heading{{min-height:0}}.adm-register-page>.adm-register-table-card{{min-height:0;display:flex;flex-direction:column;overflow:hidden}}.adm-register-table-wrap{{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-gutter:stable}}.adm-register-table-wrap .adm-table{{min-width:1050px}}.adm-register-table-wrap .adm-table thead th{{position:sticky;top:0;z-index:2}}.adm-heading h1{{margin:0;color:#174b2b}}.adm-heading p{{margin:5px 0 0;color:#687c6d;font-size:13px}}
       .adm-card{{background:#fff;border:1px solid #dce9de;border-radius:15px;padding:16px;box-shadow:0 5px 20px #163b2410}}
+      .adm-register-page .admission-pager{{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 3px 2px;border-top:1px solid #e8f0e8;color:#687c6d;font-size:11px}}
+      .adm-register-page .adm-page-summary{{flex:1 1 240px;min-width:0;font-size:11px;font-weight:700;color:#718174;line-height:1.5}}
+      .adm-register-page .adm-page-controls{{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 1 auto;flex-wrap:wrap}}
+      .adm-register-page .adm-page-controls button.action{{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:34px;padding:0 10px;border:1px solid #d8e5d9;border-radius:8px;background:#fff;color:#315b3c;font-size:11px;font-weight:850;line-height:1;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s}}
+      .adm-register-page .adm-page-controls button.action:hover:not(:disabled){{background:#edf6ee;border-color:#9fc4a5}}
+      .adm-register-page .adm-page-controls button.action.is-current{{background:#176b3a;border-color:#176b3a;color:#fff;box-shadow:0 2px 6px #176b3a22;cursor:default}}
+      .adm-register-page .adm-page-controls button.action:disabled:not(.is-current){{background:#f5f7f5;border-color:#e5ebe5;color:#a0aaa1;cursor:not-allowed;box-shadow:none}}
+      .adm-register-page .adm-page-controls span{{display:inline-flex;align-items:center;justify-content:center;min-width:18px;color:#829184;font-size:12px}}
+      @media(max-width:620px){{.adm-register-page .admission-pager{{align-items:stretch;flex-direction:column;gap:9px}}.adm-register-page .adm-page-controls{{justify-content:flex-start}}.adm-register-page .adm-page-controls button.action{{min-width:34px;height:33px;padding:0 8px}}}}
       .adm-card h2{{margin:0 0 13px;color:#245235;font-size:16px}}.adm-form{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
       .adm-form label{{display:grid;gap:5px;font-size:11px;font-weight:800;color:#48634e}}.adm-form input,.adm-form select,.adm-form textarea{{width:100%;padding:10px;border:1px solid #d7e4d9;border-radius:8px;background:#fbfefb;font:inherit;font-size:13px;color:#213b29}}
       .adm-form .wide{{grid-column:1/-1}}.adm-submit{{border:0;border-radius:9px;padding:11px 17px;background:#176b3a;color:#fff;font-weight:900;cursor:pointer}}
