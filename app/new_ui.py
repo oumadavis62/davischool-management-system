@@ -8584,29 +8584,36 @@ def app_home(request: Request):
             body = """<div class='page hr-dashboard'>
 <style>
 .hr-dashboard{max-width:1280px;margin:0 auto;padding:26px}
-.hr-dashboard .hr-eyebrow{font-size:11px;font-weight:900;letter-spacing:1.2px;color:#39845a;text-transform:uppercase}
+.hr-dashboard .hr-hero{display:flex;justify-content:space-between;align-items:center;gap:22px;padding:25px 28px;border:1px solid #d6e8dc;border-radius:18px;background:linear-gradient(120deg,#e5f2e8,#f8fbf8 62%,#d9eddf)}
+.hr-dashboard .hr-eyebrow{font-size:10px;font-weight:900;letter-spacing:1.4px;color:#39845a;text-transform:uppercase}
 .hr-dashboard h1{margin:7px 0 6px;color:#173d29;font-size:30px}
-.hr-dashboard .hr-intro{color:#64756a;margin:0 0 24px}
-.hr-dashboard .hr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.hr-dashboard .hr-card{display:flex;align-items:center;gap:16px;min-height:112px;padding:20px;border:1px solid #dcebe1;border-radius:16px;background:#fff;text-decoration:none;color:#183d2a;box-shadow:0 5px 18px rgba(20,65,38,.04);transition:transform .16s ease,border-color .16s ease}
-.hr-dashboard .hr-card:hover{transform:translateY(-2px);border-color:#8fc6a1}
-.hr-dashboard .hr-icon{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:13px;background:#eaf6ee;color:#176b3a;font-size:23px}
-.hr-dashboard .hr-card strong{display:block;font-size:16px;margin-bottom:4px}
-.hr-dashboard .hr-card small{display:block;color:#6b7d71;font-size:12px;line-height:1.5}
-@media(max-width:650px){.hr-dashboard{padding:17px}.hr-dashboard h1{font-size:25px}.hr-dashboard .hr-grid{grid-template-columns:1fr}.hr-dashboard .hr-card{min-height:94px}}
+.hr-dashboard .hr-intro{color:#64756a;margin:0;max-width:680px;font-size:13px;line-height:1.65}
+.hr-dashboard .hr-mark{min-width:155px;padding:18px;border:1px solid #c8dfce;border-radius:14px;background:#ffffffaa;display:grid;gap:5px;color:#2b6341}
+.hr-dashboard .hr-mark b{font-size:21px}.hr-dashboard .hr-mark span{font-size:11px;font-weight:800}.hr-dashboard .hr-mark small{font-size:10px;color:#718078}
+.hr-dashboard .hr-section-title{margin:22px 0 11px;color:#214b32;font-size:15px}
+.hr-dashboard .hr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hr-dashboard .hr-card{display:flex;align-items:center;gap:13px;min-height:98px;padding:16px;border:1px solid #dcebe1;border-radius:14px;background:#fff;color:#183d2a;box-shadow:0 5px 18px rgba(20,65,38,.035)}
+.hr-dashboard .hr-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:#eaf6ee;color:#176b3a;font-size:21px}
+.hr-dashboard .hr-card strong{display:block;font-size:13px;margin-bottom:4px}
+.hr-dashboard .hr-card small{display:block;color:#6b7d71;font-size:10px;line-height:1.5}
+.hr-dashboard .hr-note{margin-top:15px;padding:17px 19px;border:1px solid #dcebe1;border-radius:13px;background:#f2f8f3;color:#28543a}
+.hr-dashboard .hr-note b{font-size:12px}.hr-dashboard .hr-note p{margin:5px 0 0;color:#68796c;font-size:11px;line-height:1.65}
+@media(max-width:900px){.hr-dashboard .hr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hr-dashboard{padding:16px}.hr-dashboard h1{font-size:24px}.hr-dashboard .hr-hero{display:block;padding:19px}.hr-dashboard .hr-mark{margin-top:14px}.hr-dashboard .hr-grid{grid-template-columns:1fr}}
 </style>
-<div class='hr-eyebrow'>Human Resources</div>
-<h1>HR Dashboard</h1>
-<p class='hr-intro'>Manage staff records and the key people operations of your school from one workspace.</p>
+<section class='hr-hero'><div><div class='hr-eyebrow'>People &amp; Workforce</div><h1>HR Overview</h1><p class='hr-intro'>A central view of the school's people operations, workforce administration and staff support responsibilities.</p></div><div class='hr-mark'><b>HR OFFICE</b><span>Workforce operations</span><small>Staff records · People services</small></div></section>
+<h2 class='hr-section-title'>Human resources at a glance</h2>
 <div class='hr-grid'>
-<a class='hr-card' href='/app/staff'><span class='hr-icon'>♙</span><span><strong>Staff Manager</strong><small>View, register and maintain staff records</small></span></a>
-<a class='hr-card' href='/app/staff/leave'><span class='hr-icon'>▣</span><span><strong>Leave Management</strong><small>Review and manage staff leave</small></span></a>
-<a class='hr-card' href='/app/staff/attendance'><span class='hr-icon'>◷</span><span><strong>Staff Attendance</strong><small>Record and review staff attendance</small></span></a>
-<a class='hr-card' href='/app/staff/payroll'><span class='hr-icon'>₭</span><span><strong>Payroll</strong><small>Manage staff payroll information</small></span></a>
-<a class='hr-card' href='/app/staff/appraisals'><span class='hr-icon'>↗</span><span><strong>Performance &amp; Appraisals</strong><small>Manage staff performance reviews</small></span></a>
-<a class='hr-card' href='/app/staff/hr-reports'><span class='hr-icon'>▤</span><span><strong>HR Reports</strong><small>Review and print human-resources reports</small></span></a>
-</div></div>"""
-            return _school_page(request, "HR Dashboard", body)
+<article class='hr-card'><span class='hr-icon'>♙</span><span><strong>Staff Manager</strong><small>Staff profiles, appointments and employment records</small></span></article>
+<article class='hr-card'><span class='hr-icon'>▣</span><span><strong>Leave Management</strong><small>Staff leave requests, approvals and leave balances</small></span></article>
+<article class='hr-card'><span class='hr-icon'>◷</span><span><strong>Staff Attendance</strong><small>Workforce attendance and absence monitoring</small></span></article>
+<article class='hr-card'><span class='hr-icon'>₭</span><span><strong>Payroll</strong><small>Payroll administration and staff compensation records</small></span></article>
+<article class='hr-card'><span class='hr-icon'>↗</span><span><strong>Performance &amp; Appraisals</strong><small>Staff performance reviews and development follow-up</small></span></article>
+<article class='hr-card'><span class='hr-icon'>▤</span><span><strong>HR Reports</strong><small>Workforce summaries and human-resources reporting</small></span></article>
+</div>
+<section class='hr-note'><b>People operations</b><p>This overview is for information and monitoring only. Open HR workspaces using the dedicated tabs in the sidebar. No module shortcuts or duplicate page-navigation links are provided here.</p></section>
+</div>"""
+            return _school_page(request, "HR Overview", body)
         if role=="teacher":
             teacher_id=int(request.session.get("teacher_id") or 0)
             # Read only the teacher's existing allocations/records. No schema changes
