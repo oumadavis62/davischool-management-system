@@ -1389,12 +1389,12 @@ def _shell(title, name, role, body, school_id=None, request=None):
                 finance_accounts_group,
             ]
         elif role == "librarian":
-            # Librarians use the shared School Admin shell, with a focused
-            # library workspace and the standard Overview destination.
+            # Keep the shared School Admin shell styling but expose only the
+            # agreed Librarian destinations: Overview and Library Manager.
             nav_markup = [
                 "<div class='nav-section-label'>WORKSPACE</div>",
                 "<a href='/app' class='nav'><span>" + _modern_icon("dashboard") + "</span>Overview</a>",
-                "<div class='nav-section-label'>SCHOOL SERVICES</div>",
+                "<div class='nav-section-label'>LIBRARY WORKSPACE</div>",
                 library_group,
             ]
         elif role == "ict_officer":
@@ -7888,7 +7888,7 @@ def librarian_portal_home(request: Request):
     sid = int(request.session.get("school_id") or 0)
     if not sid or not _require_permission(request, sid, "librarian_portal.view"):
         return HTMLResponse("Librarian Portal access has been disabled for this account.", 403)
-    return RedirectResponse("/app/library/catalogue", 303)
+    return RedirectResponse("/app", 303)
 
 
 @router.get("/app/staff-portal", response_class=HTMLResponse)
@@ -8456,6 +8456,45 @@ def app_home(request: Request):
         return RedirectResponse("/app/parent", status_code=303)
     role=request.session.get("role","")
     name=request.session.get("name","Mabale_ICT")
+    if role == "librarian":
+        sid = int(request.session.get("school_id") or 0)
+        if not sid or not _require_permission(request, sid, "librarian_portal.view"):
+            return HTMLResponse("Librarian Portal access has been disabled for this account.", 403)
+        library_tiles = [
+            ("Book Catalogue", "/app/library/catalogue", "Search and browse the school's library collection", "▤"),
+            ("Book Register", "/app/library/register", "Maintain the library's book register", "▥"),
+            ("Issue Books", "/app/library/issues", "Record books issued to library members", "↗"),
+            ("Book Returns", "/app/library/returns", "Process returned library books", "↙"),
+            ("Overdue Books", "/app/library/overdue", "Review books that have passed their return dates", "◷"),
+            ("Library Members", "/app/library/members", "Manage registered library members", "♙"),
+            ("Library Reports", "/app/library/reports", "View library activity and collection reports", "▧"),
+        ]
+        library_cards = "".join(
+            "<a class='librarian-tile' href='" + url + "'><span class='librarian-tile-icon'>" + icon + "</span><span class='librarian-tile-copy'><b>" + label + "</b><small>" + description + "</small></span><em>Open →</em></a>"
+            for label, url, description, icon in library_tiles
+        )
+        body = f"""<div class='page librarian-dashboard'>
+<style>
+.librarian-dashboard{{max-width:1160px;margin:0 auto;padding:26px}}
+.librarian-dashboard .lib-kicker{{font-size:10px;font-weight:900;letter-spacing:1.3px;text-transform:uppercase;color:#39845a}}
+.librarian-dashboard h1{{font-size:28px;color:#173d29;margin:7px 0}}
+.librarian-dashboard .lib-lead{{color:#68796e;margin:0 0 22px;font-size:13px}}
+.librarian-dashboard .lib-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+.librarian-dashboard .librarian-tile{{display:flex;align-items:center;gap:14px;min-height:94px;padding:17px;background:#fff;border:1px solid #dce9df;border-radius:14px;text-decoration:none;color:#214a30;box-shadow:0 4px 14px rgba(20,65,38,.04);transition:transform .15s,border-color .15s}}
+.librarian-dashboard .librarian-tile:hover{{transform:translateY(-2px);border-color:#8fc6a1}}
+.librarian-dashboard .librarian-tile-icon{{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:11px;background:#eaf6ee;color:#176b3a;font-size:21px}}
+.librarian-dashboard .librarian-tile-copy{{min-width:0}}
+.librarian-dashboard .librarian-tile b{{display:block;font-size:14px}}
+.librarian-dashboard .librarian-tile small{{display:block;color:#718176;font-size:11px;line-height:1.45;margin-top:4px}}
+.librarian-dashboard .librarian-tile em{{margin-left:auto;font-size:11px;font-style:normal;font-weight:800;color:#39845a;white-space:nowrap}}
+@media(max-width:650px){{.librarian-dashboard{{padding:16px}}.librarian-dashboard h1{{font-size:24px}}.librarian-dashboard .lib-grid{{grid-template-columns:1fr}}}}
+</style>
+<div class='lib-kicker'>Library Manager</div>
+<h1>Library Overview</h1>
+<p class='lib-lead'>Manage the school's library collection, circulation, members and reports from one workspace.</p>
+<div class='lib-grid'>{library_cards}</div>
+</div>"""
+        return _school_page(request, "Library Overview", body)
     con=_db(); cur=con.cursor()
     flip_script = """<script>
 (function(){
