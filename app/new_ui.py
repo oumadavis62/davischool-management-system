@@ -1398,13 +1398,16 @@ def _shell(title, name, role, body, school_id=None, request=None):
                 library_group,
             ]
         elif role == "ict_officer":
-            # ICT/System Officers use the same shell and navigation structure,
-            # limited to their authorised ICT governance destinations.
+            # Dedicated ICT/System Officer navigation: exactly the agreed
+            # dashboard and four system-administration workspaces.
             nav_markup = [
-                "<div class='nav-section-label'>WORKSPACE</div>",
-                "<a href='/app' class='nav'><span>" + _modern_icon("dashboard") + "</span>Overview</a>",
+                "<div class='nav-section-label'>ICT WORKSPACE</div>",
+                "<a href='/app' class='nav'><span>" + _modern_icon("dashboard") + "</span>Dashboard</a>",
                 "<div class='nav-section-label'>ICT &amp; SYSTEMS</div>",
-                administration_governance_links,
+                (_nav_sub("/app/users", "Users") if role in ("school_admin", "registrar") or _require_permission(request, int(school_id or 0), "users.manage") else ""),
+                (_nav_sub("/app/roles", "Roles &amp; Permissions") if role in ("school_admin", "registrar") or _require_permission(request, int(school_id or 0), "settings.manage") else ""),
+                (_nav_sub("/app/school-settings", "School Settings") if role in ("school_admin", "registrar") or _require_permission(request, int(school_id or 0), "settings.view") else ""),
+                (_nav_sub("/app/audit", "Audit Trail") if role in ("school_admin", "registrar") or _require_permission(request, int(school_id or 0), "audit.view") else ""),
             ]
         elif role == "support_staff":
             # Support Staff use the same School Admin shell and service groups,
@@ -7915,7 +7918,43 @@ def staff_portal_home(request: Request):
     designation=escape(str((profile["designation"] if profile else None) or ("ICT / Systems Officer" if ict else "Support Staff")))
     department=escape(str((profile["department"] if profile else None) or "Not assigned"))
     school_name=escape(str((school["name"] if school else None) or "School"))
-    items=[("Digital systems","Coordinate technology support and refer system issues to the authorised school administrator."),("User access support","Refer account creation and permission changes to the school administrator."),("School notices","Keep up with school-wide operational announcements.")] if ict else [("School operations","Use this shared workspace for general support-team information."),("Daily responsibilities","Follow the duties and instructions assigned by school administration."),("School communication","Refer operational questions to the designated school administrator.")]
+    if ict:
+        ict_modules = [
+            ("Users", "/app/users", "Create and manage staff and portal user accounts", "♙"),
+            ("Roles &amp; Permissions", "/app/roles", "Manage role definitions and access permissions", "⚿"),
+            ("School Settings", "/app/school-settings", "Maintain authorised school system settings", "⚙"),
+            ("Audit Trail", "/app/audit", "Review recorded system and user activity", "▤"),
+        ]
+        ict_cards = "".join(
+            "<a class='ict-module' href='" + url + "'><span class='ict-module-icon'>" + icon + "</span><span><b>" + label + "</b><small>" + description + "</small></span><em>Open →</em></a>"
+            for label, url, description, icon in ict_modules
+        )
+        ict_body = f"""<div class='page ict-dashboard'>
+<style>
+.ict-dashboard{{max-width:1160px;margin:0 auto;padding:26px}}
+.ict-dashboard .ict-kicker{{font-size:10px;font-weight:900;letter-spacing:1.3px;text-transform:uppercase;color:#39845a}}
+.ict-dashboard h1{{font-size:28px;color:#173d29;margin:7px 0}}
+.ict-dashboard .ict-lead{{color:#68796e;margin:0 0 22px;font-size:13px}}
+.ict-dashboard .ict-profile{{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fff;border:1px solid #dce9df;border-radius:13px;padding:15px 18px;margin-bottom:20px}}
+.ict-dashboard .ict-profile b{{color:#214a30;font-size:14px}}
+.ict-dashboard .ict-profile small{{display:block;color:#718176;font-size:11px;margin-top:4px}}
+.ict-dashboard .ict-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+.ict-dashboard .ict-module{{display:flex;align-items:center;gap:14px;min-height:100px;padding:17px;background:#fff;border:1px solid #dce9df;border-radius:14px;text-decoration:none;color:#214a30;box-shadow:0 4px 14px rgba(20,65,38,.04);transition:transform .15s,border-color .15s}}
+.ict-dashboard .ict-module:hover{{transform:translateY(-2px);border-color:#8fc6a1}}
+.ict-dashboard .ict-module-icon{{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:11px;background:#eaf6ee;color:#176b3a;font-size:21px}}
+.ict-dashboard .ict-module b{{display:block;font-size:14px}}
+.ict-dashboard .ict-module small{{display:block;color:#718176;font-size:11px;line-height:1.45;margin-top:4px}}
+.ict-dashboard .ict-module em{{margin-left:auto;font-size:11px;font-style:normal;font-weight:800;color:#39845a;white-space:nowrap}}
+@media(max-width:650px){{.ict-dashboard{{padding:16px}}.ict-dashboard h1{{font-size:24px}}.ict-dashboard .ict-grid{{grid-template-columns:1fr}}.ict-dashboard .ict-module{{min-height:88px}}.ict-dashboard .ict-profile{{align-items:flex-start;flex-direction:column}}}}
+</style>
+<div class='ict-kicker'>ICT &amp; Systems</div>
+<h1>ICT / Systems Officer Dashboard</h1>
+<p class='ict-lead'>A focused workspace for managing authorised school users, system access and administrative oversight.</p>
+<div class='ict-profile'><div><b>{name}</b><small>{designation} · {department}</small></div><b>{school_name}</b></div>
+<div class='ict-grid'>{ict_cards}</div>
+</div>"""
+        return _school_page(request, "ICT / Systems Officer Dashboard", ict_body)
+    items=[("School operations","Use this shared workspace for general support-team information."),("Daily responsibilities","Follow the duties and instructions assigned by school administration."),("School communication","Refer operational questions to the designated school administrator.")]
     cards="".join("<article><b>"+escape(a)+"</b><p>"+escape(b)+"</p></article>" for a,b in items)
     workspace_cards=""
     if not ict:
