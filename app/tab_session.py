@@ -481,87 +481,6 @@ channel.postMessage({type:"HELLO", instance:instanceId});
 
             receive = replay_receive
 
-        # Recover missing tab identity before any protected route or auth
-        # dependency runs. The browser's sessionStorage is the only safe source
-        # when several tab-scoped cookies are present: the server must never
-        # guess which authenticated tab the request belongs to.
-        request_path = scope.get("path", "")
-        protected_tab_path = (
-            request_path == "/app" or request_path.startswith("/app/")
-            or request_path == "/portal" or request_path.startswith("/portal/")
-            or request_path == "/school" or request_path.startswith("/school/")
-            or request_path == "/dashboard" or request_path.startswith("/dashboard/")
-            or request_path == "/super" or request_path.startswith("/super/")
-        )
-        request_method = str(scope.get("method", "GET")).upper()
-        recoverable_request = (
-            request_method in ("GET", "HEAD")
-            or (
-                request_method == "POST"
-                and bool(captured_form_body)
-                and body_size <= 1024 * 1024
-            )
-        )
-        if protected_tab_path and not tab_id and not new_tab_marker and recoverable_request:
-            raw_query = scope.get("query_string", b"").decode("utf-8", "ignore")
-            original_url = request_path + (("?" + raw_query) if raw_query else "")
-            safe_url_json = json.dumps(original_url)
-            if request_method == "POST":
-                encoded_body = base64.b64encode(captured_form_body).decode("ascii")
-                body_json = json.dumps(encoded_body)
-                replay_script = (
-                    "(async function(){try{"
-                    "var id=sessionStorage.getItem('davischool_tab_id')||'';"
-                    "if(!/^[A-Za-z0-9_-]{16,64}$/.test(id)){"
-                    "id=(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID().replace(/-/g,''):"
-                    "Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));"
-                    "sessionStorage.setItem('davischool_tab_id',id);}"
-                    "var u=new URL(" + safe_url_json + ",location.origin);u.searchParams.set('ds_tab',id);"
-                    "var raw=atob(" + body_json + "),bytes=new Uint8Array(raw.length);"
-                    "for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);"
-                    "var r=await fetch(u.pathname+u.search,{method:'POST',credentials:'same-origin',"
-                    "redirect:'follow',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:bytes});"
-                    "if(r.redirected){location.replace(r.url);return;}"
-                    "if(r.status===401||r.status===403){document.body.textContent='Your tab session could not be restored. Please sign in again in this tab.';return;}"
-                    "var t=await r.text();if(!r.ok)throw new Error('HTTP '+r.status);"
-                    "document.open();document.write(t);document.close();"
-                    "}catch(e){document.body.textContent='Could not safely resume this request: '+(e.message||e);}})();"
-                )
-                title = "Restoring secure tab request"
-            else:
-                replay_script = (
-                    "(function(){try{"
-                    "var id=sessionStorage.getItem('davischool_tab_id')||'';"
-                    "if(!/^[A-Za-z0-9_-]{16,64}$/.test(id)){"
-                    "id=(crypto&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):"
-                    "Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));"
-                    "sessionStorage.setItem('davischool_tab_id',id);}"
-                    "var u=new URL(" + safe_url_json + ",location.origin);u.searchParams.set('ds_tab',id);"
-                    "location.replace(u.pathname+u.search+u.hash);"
-                    "}catch(e){document.body.textContent='Could not restore this tab session. Please return to login.';}})();"
-                )
-                title = "Restoring secure tab session"
-            recovery_html = (
-                "<!doctype html><html><head><meta charset='utf-8'>"
-                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                "<title>" + title + "</title></head><body>"
-                "<p>Restoring this browser tab's secure session…</p><script>"
-                + replay_script +
-                "</script></body></html>"
-            ).encode("utf-8")
-            await send({
-                "type": "http.response.start",
-                "status": 200,
-                "headers": [
-                    (b"content-type", b"text/html; charset=utf-8"),
-                    (b"cache-control", b"no-store, no-cache, must-revalidate"),
-                    (b"content-length", str(len(recovery_html)).encode("ascii")),
-                    (b"x-content-type-options", b"nosniff"),
-                ],
-            })
-            await send({"type": "http.response.body", "body": recovery_html})
-            return
-
         # A generator form from an older cached page can reach this middleware
         # without ds_tab in its action, hidden fields, or Referer. Never guess
         # between multiple authenticated tab cookies. Instead, ask the browser
@@ -657,6 +576,87 @@ channel.postMessage({type:"HELLO", instance:instanceId});
             and not cookie_has_authenticated_session(selected_value)
         ):
             tab_id = authenticated_tab_ids[0]
+
+        # Recover missing tab identity before any protected route or auth
+        # dependency runs. The browser's sessionStorage is the only safe source
+        # when several tab-scoped cookies are present: the server must never
+        # guess which authenticated tab the request belongs to.
+        request_path = scope.get("path", "")
+        protected_tab_path = (
+            request_path == "/app" or request_path.startswith("/app/")
+            or request_path == "/portal" or request_path.startswith("/portal/")
+            or request_path == "/school" or request_path.startswith("/school/")
+            or request_path == "/dashboard" or request_path.startswith("/dashboard/")
+            or request_path == "/super" or request_path.startswith("/super/")
+        )
+        request_method = str(scope.get("method", "GET")).upper()
+        recoverable_request = (
+            request_method in ("GET", "HEAD")
+            or (
+                request_method == "POST"
+                and bool(captured_form_body)
+                and body_size <= 1024 * 1024
+            )
+        )
+        if protected_tab_path and not tab_id and not new_tab_marker and recoverable_request:
+            raw_query = scope.get("query_string", b"").decode("utf-8", "ignore")
+            original_url = request_path + (("?" + raw_query) if raw_query else "")
+            safe_url_json = json.dumps(original_url)
+            if request_method == "POST":
+                encoded_body = base64.b64encode(captured_form_body).decode("ascii")
+                body_json = json.dumps(encoded_body)
+                replay_script = (
+                    "(async function(){try{"
+                    "var id=sessionStorage.getItem('davischool_tab_id')||'';"
+                    "if(!/^[A-Za-z0-9_-]{16,64}$/.test(id)){"
+                    "id=(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID().replace(/-/g,''):"
+                    "Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));"
+                    "sessionStorage.setItem('davischool_tab_id',id);}"
+                    "var u=new URL(" + safe_url_json + ",location.origin);u.searchParams.set('ds_tab',id);"
+                    "var raw=atob(" + body_json + "),bytes=new Uint8Array(raw.length);"
+                    "for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);"
+                    "var r=await fetch(u.pathname+u.search,{method:'POST',credentials:'same-origin',"
+                    "redirect:'follow',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:bytes});"
+                    "if(r.redirected){location.replace(r.url);return;}"
+                    "if(r.status===401||r.status===403){document.body.textContent='Your tab session could not be restored. Please sign in again in this tab.';return;}"
+                    "var t=await r.text();if(!r.ok)throw new Error('HTTP '+r.status);"
+                    "document.open();document.write(t);document.close();"
+                    "}catch(e){document.body.textContent='Could not safely resume this request: '+(e.message||e);}})();"
+                )
+                title = "Restoring secure tab request"
+            else:
+                replay_script = (
+                    "(function(){try{"
+                    "var id=sessionStorage.getItem('davischool_tab_id')||'';"
+                    "if(!/^[A-Za-z0-9_-]{16,64}$/.test(id)){"
+                    "id=(crypto&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):"
+                    "Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));"
+                    "sessionStorage.setItem('davischool_tab_id',id);}"
+                    "var u=new URL(" + safe_url_json + ",location.origin);u.searchParams.set('ds_tab',id);"
+                    "location.replace(u.pathname+u.search+u.hash);"
+                    "}catch(e){document.body.textContent='Could not restore this tab session. Please return to login.';}})();"
+                )
+                title = "Restoring secure tab session"
+            recovery_html = (
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "<title>" + title + "</title></head><body>"
+                "<p>Restoring this browser tab's secure session…</p><script>"
+                + replay_script +
+                "</script></body></html>"
+            ).encode("utf-8")
+            await send({
+                "type": "http.response.start",
+                "status": 200,
+                "headers": [
+                    (b"content-type", b"text/html; charset=utf-8"),
+                    (b"cache-control", b"no-store, no-cache, must-revalidate"),
+                    (b"content-length", str(len(recovery_html)).encode("ascii")),
+                    (b"x-content-type-options", b"nosniff"),
+                ],
+            })
+            await send({"type": "http.response.body", "body": recovery_html})
+            return
 
         scope["davischool_tab_id"] = tab_id
 
