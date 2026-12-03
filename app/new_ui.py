@@ -1251,7 +1251,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
       + _nav_sub("/app/transport/trip-logs", "Transport Attendance & Trip Logs")
       + _nav_sub("/app/transport/reports", "Transport Reports")
             + "</div></details>"
-        ) if role in ("school_admin", "registrar") else ""
+        ) if role in ("school_admin", "registrar", "support_staff") else ""
         inventory_group = (
             "<details class='nav-group' id='inventoryManagerNav' "
             + ("open" if request_path.startswith("/app/inventory") else "") + ">"
@@ -1262,7 +1262,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
             + _nav_sub("/app/inventory/requisitions", "Stock Requisitions & Approvals")
             + _nav_sub("/app/inventory/reports", "Stock Reports")
             + "</div></details>"
-        ) if role in ("school_admin", "registrar") else ""
+        ) if role in ("school_admin", "registrar", "support_staff") else ""
         health_welfare_group = (
             "<details class='nav-group' id='healthWelfareNav' "
             + ("open" if (request_path.startswith("/app/health/") or request_path.startswith("/app/welfare/")) else "") + ">"
@@ -1273,7 +1273,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
             + _nav_sub("/app/welfare/cases", "Student Welfare Cases")
             + _nav_sub("/app/health/reports", "Health & Welfare Reports")
             + "</div></details>"
-        ) if role in ("school_admin", "registrar") else ""
+        ) if role in ("school_admin", "registrar", "support_staff") else ""
         facilities_group = (
             "<details class='nav-group' id='facilitiesAssetsNav' "
             + ("open" if request_path.startswith("/app/facilities") else "") + ">"
@@ -1286,7 +1286,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
             + _nav_sub("/app/facilities/history", "Repairs & Maintenance History")
             + _nav_sub("/app/facilities/reports", "Facilities & Assets Reports")
             + "</div></details>"
-        ) if role in ("school_admin", "registrar") else ""
+        ) if role in ("school_admin", "registrar", "support_staff") else ""
         finance_accounts_group = (
             "<details class='nav-group' id='financeAccountsNav' "
             + ("open" if request_path.startswith("/app/finance") or request_path.startswith("/app/accounting") else "") + ">"
@@ -1315,7 +1315,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
             + _nav_sub("/app/parent-services/requests", "Service Requests")
             + _nav_sub("/app/parent-services/reports", "Parent & Student Reports")
             + "</div></details>"
-        ) if role in ("school_admin", "registrar") else ""
+        ) if role in ("school_admin", "registrar", "support_staff") else ""
         communication_links = (
             _nav_sub("/app/announcements", "Announcements")
             if role in ("school_admin", "registrar") or _require_permission(request, int(school_id or 0), "communications.view") else ""
@@ -1393,6 +1393,18 @@ def _shell(title, name, role, body, school_id=None, request=None):
             nav_markup = [
                 "<div class='nav-section-label'>ICT &amp; SYSTEMS</div>",
                 administration_governance_links,
+            ]
+        elif role == "support_staff":
+            # Support Staff use the same School Admin shell and service groups,
+            # but only the four operational workspaces agreed for this portal.
+            nav_markup = [
+                "<div class='nav-section-label'>WORKSPACE</div>",
+                "<a href='/app' class='nav'><span>" + _modern_icon("dashboard") + "</span>Overview</a>",
+                "<div class='nav-section-label'>SCHOOL SERVICES</div>",
+                facilities_group,
+                inventory_group,
+                transport_group,
+                health_welfare_group,
             ]
         links = "".join(nav_markup)
     initials="".join(x[0] for x in (name or "Mabale_ICT").split()[:2]).upper()
