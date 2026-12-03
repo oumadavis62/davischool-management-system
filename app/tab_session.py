@@ -152,6 +152,15 @@ channel.postMessage({type:"HELLO", instance:instanceId});
       urlTabId = id;
     }
 
+    // A fresh tab can arrive from the login redirect with a valid server-selected
+    // ds_tab but no sessionStorage value yet. Adopt that ID before the normal
+    // mismatch/duplicate-tab logic; otherwise the first authenticated page load
+    // would rotate to an empty cookie namespace and appear signed out.
+    if (!id && !forceNewTab && /^[A-Za-z0-9_-]{16,64}$/.test(urlTabId)) {
+      id = urlTabId;
+      sessionStorage.setItem(KEY, id);
+    }
+
     var navigationType = "navigate";
     try {
       var nav = performance.getEntriesByType("navigation")[0];
@@ -401,7 +410,7 @@ channel.postMessage({type:"HELLO", instance:instanceId});
                 "status": 200,
                 "headers": [
                     (b"content-type", b"application/javascript; charset=utf-8"),
-                    (b"cache-control", b"public, max-age=3600"),
+                    (b"cache-control", b"no-store, no-cache, must-revalidate, max-age=0"),
                     (b"content-length", str(len(body)).encode("ascii")),
                 ],
             })
@@ -580,8 +589,13 @@ channel.postMessage({type:"HELLO", instance:instanceId});
             (value for name, value in early_cookie_pairs if name == selected_name),
             None,
         )
+        # Query, same-origin Referer, and hidden form fields all resolve the
+        # submitting tab. Do not replace a valid resolved ID with another
+        # authenticated tab merely because the URL itself omitted ds_tab.
+        tab_identity_resolved = bool(_TAB_RE.fullmatch(tab_id or ""))
         if (
-            not new_tab_marker
+            not tab_identity_resolved
+            and not new_tab_marker
             and len(authenticated_tab_ids) == 1
             and not cookie_has_authenticated_session(selected_value)
         ):
@@ -824,7 +838,7 @@ channel.postMessage({type:"HELLO", instance:instanceId});
                     # tab-scoped cookie. This avoids a client-side tab-ID redirect
                     # racing the login form submission on mobile browsers.
                     if scope.get("path") not in ("/", "/login"):
-                        script = b"<script src='/app/tab-session.js' defer></script>"
+                        script = b"<script src='/app/tab-session.js?v=20261203-authfix1' defer></script>"
                         marker = b"</body>"
                         if marker in body.lower():
                             idx = body.lower().rfind(marker)
