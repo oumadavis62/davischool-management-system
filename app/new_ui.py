@@ -7882,17 +7882,18 @@ def staff_portal_home(request: Request):
     cards="".join("<article><b>"+escape(a)+"</b><p>"+escape(b)+"</p></article>" for a,b in items)
     workspace_cards=""
     if not ict:
-        from app.support_workspaces import WORKSPACES, _allowed as _support_allowed
+        # Use the canonical school permission checks directly. The compatibility
+        # support_workspaces module only registers the shared operational router;
+        # it does not define a separate WORKSPACES registry.
         workspace_items=[
-            ("facilities","Facilities & Assets","/app/facilities/register"),
-            ("inventory","Inventory & Stores","/app/inventory/items"),
-            ("transport","Transport Management","/app/transport/vehicles"),
-            ("health","Health & Welfare","/app/health/profiles"),
+            ("Facilities & Assets","/app/facilities/register","support_staff.facilities.view"),
+            ("Inventory & Stores","/app/inventory/items","support_staff.inventory.view"),
+            ("Transport Management","/app/transport/vehicles","support_staff.transport.view"),
+            ("Health & Welfare","/app/health/profiles","support_staff.health_welfare.view"),
         ]
         rendered=[]
-        for workspace_key,workspace_title,workspace_url in workspace_items:
-            workspace_cfg=WORKSPACES[workspace_key]
-            if _support_allowed(request,sid,workspace_cfg["view"]):
+        for workspace_title,workspace_url,workspace_permission in workspace_items:
+            if _require_permission(request,sid,workspace_permission):
                 rendered.append("<a class='staff-workspace-card' href='"+workspace_url+"'><b>"+escape(workspace_title)+"</b><span>Open assigned operational workspace</span><em>Open workspace →</em></a>")
         workspace_cards="<section class='staff-workspaces'><h2>Operational Workspaces</h2><p>Workspaces enabled for your account</p><div>"+("".join(rendered) or "<div class='staff-workspace-empty'>No operational workspace has been assigned. Contact the school administrator.</div>")+"</div></section>"
     notices_html="".join("<article><b>"+escape(str(x["title"] or "School notice"))+"</b><small>"+escape(str(x["created_at"] or ""))+"</small><p>"+escape(str(x["message"] or ""))+"</p></article>" for x in notices) or "<p>No current notices.</p>"
