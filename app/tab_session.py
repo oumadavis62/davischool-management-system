@@ -195,38 +195,22 @@ channel.postMessage({type:"HELLO", instance:instanceId});
       }
     }
 
-    // The URL and sessionStorage must always refer to the same tab session.
-    // This is especially important after a redirect or when a page was opened
-    // in a new tab: a stale ds_tab in the URL must never cause this tab to use
-    // another tab's authenticated cookie.
+    // Keep the browser tab's established identity stable. A stale ds_tab in
+    // a cached link, redirect, or page URL must not silently rotate this tab
+    // into a new empty session. Genuine new tabs are explicitly marked with
+    // ds_tab_new=1 by the link handler and receive a fresh ID server-side.
     if (urlTabId !== id) {
       var sharedTab = currentUrl.searchParams.get("ds_tab_shared") === "1";
-      // Internal same-tab navigations can arrive without ds_tab when a
-      // script-driven redirect, legacy link, or server-side transition
-      // bypasses the delegated click/form handlers. The navigation marker
-      // proves this is the existing tab, so restore its ID instead of
-      // treating it as a duplicated/new tab and rotating its session.
-      if (!urlTabId && internalNavigation) {
-        currentUrl.searchParams.set("ds_tab", id);
-        window.history.replaceState(null, "", currentUrl.pathname + currentUrl.search + currentUrl.hash);
-        urlTabId = id;
-      } else if (sharedTab && urlTabId) {
+      if (sharedTab && urlTabId) {
         // Print/preview windows intentionally reuse the authenticated opener
-        // tab session. Normal new tabs still receive their own isolated ID.
+        // tab session.
         id = urlTabId;
         sessionStorage.setItem(KEY, id);
         currentUrl.searchParams.delete("ds_tab_shared");
-        currentUrl.searchParams.set("ds_tab", id);
-        markInternalNavigation();
-        window.location.replace(currentUrl.pathname + currentUrl.search + currentUrl.hash);
-        return;
       }
-      currentUrl.searchParams.delete("ds_tab");
-      if (urlTabId && /^[A-Za-z0-9_-]{16,64}$/.test(urlTabId)) currentUrl.searchParams.set("ds_tab_source", urlTabId);
-      currentUrl.searchParams.set("ds_tab_new", "1");
-      markInternalNavigation();
-      window.location.replace(currentUrl.pathname + currentUrl.search + currentUrl.hash);
-      return;
+      currentUrl.searchParams.set("ds_tab", id);
+      window.history.replaceState(null, "", currentUrl.pathname + currentUrl.search + currentUrl.hash);
+      urlTabId = id;
     }
 
     document.addEventListener("click", function (event) {
@@ -824,7 +808,7 @@ channel.postMessage({type:"HELLO", instance:instanceId});
                     # tab-scoped cookie. This avoids a client-side tab-ID redirect
                     # racing the login form submission on mobile browsers.
                     if scope.get("path") not in ("/", "/login"):
-                        script = b"<script src='/app/tab-session.js' defer></script>"
+                        script = b"<script src='/app/tab-session.js?v=20261203-session-recovery-2' defer></script>"
                         marker = b"</body>"
                         if marker in body.lower():
                             idx = body.lower().rfind(marker)
