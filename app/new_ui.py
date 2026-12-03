@@ -73,8 +73,11 @@ class SchoolPermissionRoute(APIRoute):
                 if not (path in ("/app", "/app/librarian-portal") or path.startswith("/app/library/")):
                     return HTMLResponse("This page is outside the Librarian Portal permissions.",403)
             elif role == "hr_officer":
-                if not path.startswith("/app/staff"):
-                    return HTMLResponse("This page is outside your HR Officer portal permissions.",403)
+                # HR access is governed by the granular Roles & Management
+                # permissions checked by each HR route. Do not impose a second
+                # hard-coded URL-prefix restriction here: HR workflows span
+                # multiple school modules and valid routes are not all under
+                # /app/staff.
             elif role == "teacher":
                 # The Academics sidebar entry is a workspace landing route for
                 # school administrators. Teachers must land directly on their
