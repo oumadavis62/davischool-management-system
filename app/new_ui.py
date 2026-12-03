@@ -523,9 +523,8 @@ def davischool_login(request: Request, email: str = Form(...), password: str = F
     request.session["user_id"] = user["id"]
     request.session["teacher_id"] = user["teacher_id"] if "teacher_id" in user.keys() and user["teacher_id"] else None
     request.session["student_id"] = user["student_id"] if "student_id" in user.keys() and user["student_id"] else None
-    if bool(user["must_change_password"]) if "must_change_password" in user.keys() else False:
-        request.session["must_change_password"] = True
-        return RedirectResponse("/account/change-password?first_login=1", status_code=303)
+    # First-time users sign in with the generated credentials and proceed
+    # directly to their role-specific portal. Password changes remain optional.
     request.session["must_change_password"] = False
     if user["role"] == "teacher" and not request.session.get("teacher_id") and user["school_id"]:
         con = _db()
@@ -18341,7 +18340,7 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
         if not password_ok:
             return HTMLResponse("The generated password could not be validated. No account was added. Please try again.",500)
         cur.execute("INSERT INTO users(username,email,password,role,full_name,school_id,teacher_id,student_id,temporary_password,created_by_role,created_by_email,must_change_password) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (username,email_v,password_hash,role,full_name.strip(),sid,tid,stid,generated_password,request.session.get("role",""),request.session.get("email",""),1))
+                    (username,email_v,password_hash,role,full_name.strip(),sid,tid,stid,generated_password,request.session.get("role",""),request.session.get("email",""),0))
 
         if role in ("teacher","registrar") and tid:
             _ensure_teacher_allocations_table(cur)
