@@ -7567,14 +7567,14 @@ def finance_page(request: Request):
         con.close()
     expected=float(fee["expected"] or 0);collected=float(fee["paid"] or 0);outstanding=max(0,expected-collected)
     rows="".join("<tr><td>%s</td><td>KES %.2f</td><td>%s</td><td>%s</td><td>%s</td></tr>"%(escape(str(p["student_name"] or "")),float(p["amount"] or 0),escape(str(p["date"] or "")),escape(str(p["reference"] or "")),escape(str(p["method"] or ""))) for p in payments)
-    body=f"""<div class='page finance-hub'><section class='fin-hero'><div><div class='fin-eyebrow'>SCHOOL FINANCE · KENYA SHILLING</div><h1>Finance &amp; Accounts</h1><p>A connected command centre for learner billing, collections, expenditure, accounting controls and school financial reporting.</p><div class='fin-actions'><a href='/app/finance/collections'>Record collection</a><a href='/app/finance/payables'>Add supplier bill</a><a href='/app/finance/ledger'>Open general ledger</a></div></div><div class='fin-mark'><b>KES</b><span>Financial control</span><small>School-scoped records · Audit history</small></div></section>
+    body=f"""<div class='page finance-hub'><section class='fin-hero'><div><div class='fin-eyebrow'>SCHOOL FINANCE · KENYA SHILLING</div><h1>Finance &amp; Accounts</h1><p>A connected command centre for learner billing, collections, expenditure, accounting controls and school financial reporting.</p></div><div class='fin-mark'><b>KES</b><span>Financial control</span><small>School-scoped records · Audit history</small></div></section>
     
     <section class='fin-kpis'><article><small>Fees billed</small><b>KES {expected:,.2f}</b><span>Recorded learner charges</span></article><article><small>Fees collected</small><b>KES {collected:,.2f}</b><span>{(collected/expected*100 if expected else 0):.1f}% collection rate</span></article><article><small>Outstanding fees</small><b>KES {outstanding:,.2f}</b><span>Uncollected fee balance</span></article><article><small>Recorded expenditure</small><b>KES {float(exp or 0):,.2f}</b><span>Expense register total</span></article></section>
-    <section class='fin-panel fin-activity'><div class='fin-panel-head'><div><h2>Accounting activity</h2><p>Live totals from the school's financial registers and posted ledger.</p></div><a href='/app/finance/reports'>View Financial Statements</a></div><div class='fin-activity-grid'><div class='fin-row'><span>Payment vouchers</span><b>{int(voucher_count)}</b></div><div class='fin-row'><span>Purchase orders / LPOs</span><b>{int(lpo_count)}</b></div><div class='fin-row'><span>Posted ledger journals</span><b>{int(journal_count)}</b></div><div class='fin-row'><span>Cashbook debits</span><b>KES {float(cash['debit'] or 0):,.2f}</b></div><div class='fin-row'><span>Cashbook credits</span><b>KES {float(cash['credit'] or 0):,.2f}</b></div></div></section>
-     <section class='fin-panel fin-recent'><div class='fin-panel-head'><div><h2>Recent collections</h2><p>Latest fee receipts recorded by the school.</p></div><a href='/app/finance/collections'>View All Receipts</a></div><div class='fin-table-scroll'><table><thead><tr><th>Learner</th><th>Amount</th><th>Date</th><th>Reference</th><th>Method</th></tr></thead><tbody>{rows or "<tr><td colspan='5'>No fee payments recorded.</td></tr>"}</tbody></table></div></section>
+    <section class='fin-panel fin-activity'><div class='fin-panel-head'><div><h2>Accounting activity</h2><p>Live totals from the school's financial registers and posted ledger.</p></div></div><div class='fin-activity-grid'><div class='fin-row'><span>Payment vouchers</span><b>{int(voucher_count)}</b></div><div class='fin-row'><span>Purchase orders / LPOs</span><b>{int(lpo_count)}</b></div><div class='fin-row'><span>Posted ledger journals</span><b>{int(journal_count)}</b></div><div class='fin-row'><span>Cashbook debits</span><b>KES {float(cash['debit'] or 0):,.2f}</b></div><div class='fin-row'><span>Cashbook credits</span><b>KES {float(cash['credit'] or 0):,.2f}</b></div></div></section>
+     <section class='fin-panel fin-recent'><div class='fin-panel-head'><div><h2>Recent collections</h2><p>Latest fee receipts recorded by the school.</p></div></div><div class='fin-table-scroll'><table><thead><tr><th>Learner</th><th>Amount</th><th>Date</th><th>Reference</th><th>Method</th></tr></thead><tbody>{rows or "<tr><td colspan='5'>No fee payments recorded.</td></tr>"}</tbody></table></div></section>
     <div class='fin-note'><b>Financial integrity:</b> New charges, collections and supplier activity are posted to the double-entry ledger. Historical transactions are retained; review opening balances and legacy records before relying on the statements as certified accounts.</div></div>
     <style>
-    .finance-hub{{max-width:1500px;margin:auto}}.fin-hero{{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:25px 28px;border:1px solid #d4e5d8;border-radius:18px;background:linear-gradient(120deg,#e5f2e8,#f8fbf8 62%,#d9eddf)}}.fin-eyebrow{{font-size:10px;font-weight:900;letter-spacing:1.5px;color:#397452}}.fin-hero h1{{font-size:30px;margin:7px 0;color:#183f2a}}.fin-hero p{{font-size:13px;color:#5d7464;max-width:650px;margin:0;line-height:1.6}}.fin-actions{{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}}.fin-actions a,.fin-report-link{{padding:9px 12px;border-radius:8px;background:#176b3d;color:white;text-decoration:none;font-size:11px;font-weight:800}}.fin-mark{{min-width:175px;padding:18px;border:1px solid #c8dfce;border-radius:14px;background:#ffffffaa;display:grid;gap:5px;color:#2b6341}}.fin-mark b{{font-size:22px}}.fin-mark span{{font-size:12px;font-weight:800}}.fin-mark small{{font-size:10px;color:#718078}}.fin-tabs{{display:flex;gap:6px;overflow-x:auto;padding:5px 2px 11px;margin:15px 0 18px;border-bottom:1px solid #dce8df}}.fin-tabs a{{flex:0 0 auto;padding:10px 13px;border:1px solid #dce8df;border-radius:8px;background:white;color:#315342;text-decoration:none;font-size:11px;font-weight:850;white-space:nowrap}}.fin-tabs a.active,.fin-tabs a:hover{{background:#176b3d;color:white;border-color:#176b3d}}.fin-kpis{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}}.fin-kpis article{{display:grid;gap:6px;padding:15px;background:white;border:1px solid #e0eae2;border-radius:12px;min-width:0}}.fin-kpis small{{font-size:11px;color:#718078}}.fin-kpis b{{font-size:clamp(15px,2vw,21px);color:#204d33;overflow-wrap:anywhere}}.fin-kpis span{{font-size:10px;color:#87938a}}.fin-activity{{margin:12px 0}}.fin-activity-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}}.fin-panel{{background:white;border:1px solid #e0eae2;border-radius:14px;padding:17px;min-width:0}}.fin-panel h2{{font-size:16px;margin:0;color:#214b32}}.fin-panel-head{{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}}.fin-panel-head p{{font-size:11px;color:#829087;margin:4px 0 0}}.fin-panel-head>span{{font-size:10px;padding:6px 9px;background:#edf6ef;color:#286342;border-radius:99px;font-weight:800}}.fin-modules{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}.fin-module{{display:grid;grid-template-columns:30px minmax(0,1fr) 12px;align-items:center;gap:9px;padding:12px;border:1px solid #e6eee7;border-radius:10px;text-decoration:none;color:#294d36;transition:.15s}}.fin-module:hover{{background:#eff7f0;border-color:#82b294;transform:translateY(-1px)}}.fin-module>span{{width:29px;height:29px;border-radius:8px;background:#e9f4eb;display:grid;place-items:center;font-size:10px;font-weight:900;color:#25633d}}.fin-module b{{display:block;font-size:11px}}.fin-module small{{display:block;font-size:10px;color:#829087;margin-top:3px;line-height:1.35}}.fin-module i{{font-size:18px;font-style:normal;color:#77a187}}.fin-row{{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #edf1ed;font-size:11px;color:#708075}}.fin-row b{{text-align:right;color:#244c34;font-variant-numeric:tabular-nums}}.fin-report-link{{display:inline-block;margin-top:14px}}.fin-recent{{margin-top:12px}}.fin-panel-head>a{{font-size:11px;color:#286744;text-decoration:none;font-weight:850}}.fin-table-scroll{{overflow:auto}}.fin-table-scroll table{{width:100%;border-collapse:collapse;font-size:11px;min-width:560px}}.fin-table-scroll th,.fin-table-scroll td{{text-align:left;padding:10px;border-bottom:1px solid #edf1ed;white-space:nowrap}}.fin-table-scroll th{{color:#4c6956;background:#f6faf6}}.fin-note{{margin-top:12px;padding:13px 15px;border-radius:10px;background:#f5f9f5;border:1px solid #e3ece4;color:#718075;font-size:10px;line-height:1.6}}@media(max-width:900px){{.fin-kpis{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}@media(max-width:560px){{.fin-hero{{display:block;padding:18px}}.fin-mark{{margin-top:14px}}.fin-hero h1{{font-size:24px}}.fin-modules{{grid-template-columns:1fr}}.fin-kpis{{gap:7px}}.fin-kpis article{{padding:12px}}.fin-kpis b{{font-size:15px}}}}
+    .finance-hub{{max-width:1500px;margin:auto}}.fin-hero{{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:25px 28px;border:1px solid #d4e5d8;border-radius:18px;background:linear-gradient(120deg,#e5f2e8,#f8fbf8 62%,#d9eddf)}}.fin-eyebrow{{font-size:10px;font-weight:900;letter-spacing:1.5px;color:#397452}}.fin-hero h1{{font-size:30px;margin:7px 0;color:#183f2a}}.fin-hero p{{font-size:13px;color:#5d7464;max-width:650px;margin:0;line-height:1.6}}.fin-mark{{min-width:175px;padding:18px;border:1px solid #c8dfce;border-radius:14px;background:#ffffffaa;display:grid;gap:5px;color:#2b6341}}.fin-mark b{{font-size:22px}}.fin-mark span{{font-size:12px;font-weight:800}}.fin-mark small{{font-size:10px;color:#718078}}.fin-tabs{{display:flex;gap:6px;overflow-x:auto;padding:5px 2px 11px;margin:15px 0 18px;border-bottom:1px solid #dce8df}}.fin-tabs a{{flex:0 0 auto;padding:10px 13px;border:1px solid #dce8df;border-radius:8px;background:white;color:#315342;text-decoration:none;font-size:11px;font-weight:850;white-space:nowrap}}.fin-tabs a.active,.fin-tabs a:hover{{background:#176b3d;color:white;border-color:#176b3d}}.fin-kpis{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}}.fin-kpis article{{display:grid;gap:6px;padding:15px;background:white;border:1px solid #e0eae2;border-radius:12px;min-width:0}}.fin-kpis small{{font-size:11px;color:#718078}}.fin-kpis b{{font-size:clamp(15px,2vw,21px);color:#204d33;overflow-wrap:anywhere}}.fin-kpis span{{font-size:10px;color:#87938a}}.fin-activity{{margin:12px 0}}.fin-activity-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}}.fin-panel{{background:white;border:1px solid #e0eae2;border-radius:14px;padding:17px;min-width:0}}.fin-panel h2{{font-size:16px;margin:0;color:#214b32}}.fin-panel-head{{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}}.fin-panel-head p{{font-size:11px;color:#829087;margin:4px 0 0}}.fin-panel-head>span{{font-size:10px;padding:6px 9px;background:#edf6ef;color:#286342;border-radius:99px;font-weight:800}}.fin-modules{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}.fin-module{{display:grid;grid-template-columns:30px minmax(0,1fr) 12px;align-items:center;gap:9px;padding:12px;border:1px solid #e6eee7;border-radius:10px;text-decoration:none;color:#294d36;transition:.15s}}.fin-module:hover{{background:#eff7f0;border-color:#82b294;transform:translateY(-1px)}}.fin-module>span{{width:29px;height:29px;border-radius:8px;background:#e9f4eb;display:grid;place-items:center;font-size:10px;font-weight:900;color:#25633d}}.fin-module b{{display:block;font-size:11px}}.fin-module small{{display:block;font-size:10px;color:#829087;margin-top:3px;line-height:1.35}}.fin-module i{{font-size:18px;font-style:normal;color:#77a187}}.fin-row{{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #edf1ed;font-size:11px;color:#708075}}.fin-row b{{text-align:right;color:#244c34;font-variant-numeric:tabular-nums}}.fin-report-link{{display:inline-block;margin-top:14px}}.fin-recent{{margin-top:12px}}.fin-table-scroll{{overflow:auto}}.fin-table-scroll table{{width:100%;border-collapse:collapse;font-size:11px;min-width:560px}}.fin-table-scroll th,.fin-table-scroll td{{text-align:left;padding:10px;border-bottom:1px solid #edf1ed;white-space:nowrap}}.fin-table-scroll th{{color:#4c6956;background:#f6faf6}}.fin-note{{margin-top:12px;padding:13px 15px;border-radius:10px;background:#f5f9f5;border:1px solid #e3ece4;color:#718075;font-size:10px;line-height:1.6}}@media(max-width:900px){{.fin-kpis{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}@media(max-width:560px){{.fin-hero{{display:block;padding:18px}}.fin-mark{{margin-top:14px}}.fin-hero h1{{font-size:24px}}.fin-modules{{grid-template-columns:1fr}}.fin-kpis{{gap:7px}}.fin-kpis article{{padding:12px}}.fin-kpis b{{font-size:15px}}}}
     </style>"""
     return _school_page(request,"Finance & Accounts",body)
 
@@ -7919,15 +7919,14 @@ def staff_portal_home(request: Request):
     department=escape(str((profile["department"] if profile else None) or "Not assigned"))
     school_name=escape(str((school["name"] if school else None) or "School"))
     if ict:
-        ict_modules = [
-            ("Users", "/app/users", "Create and manage staff and portal user accounts", "♙"),
-            ("Roles &amp; Permissions", "/app/roles", "Manage role definitions and access permissions", "⚿"),
-            ("School Settings", "/app/school-settings", "Maintain authorised school system settings", "⚙"),
-            ("Audit Trail", "/app/audit", "Review recorded system and user activity", "▤"),
-        ]
         ict_cards = "".join(
-            "<a class='ict-module' href='" + url + "'><span class='ict-module-icon'>" + icon + "</span><span><b>" + label + "</b><small>" + description + "</small></span><em>Open →</em></a>"
-            for label, url, description, icon in ict_modules
+            "<article class='ict-summary'><span>" + icon + "</span><div><b>" + label + "</b><small>" + description + "</small></div></article>"
+            for label, description, icon in [
+                ("User administration", "Account access and staff user records", "♙"),
+                ("Access governance", "Role definitions and permission controls", "⚿"),
+                ("System configuration", "School-wide settings and configuration", "⚙"),
+                ("System accountability", "Recorded user and administrative activity", "▤"),
+            ]
         )
         ict_body = f"""<div class='page ict-dashboard'>
 <style>
@@ -7939,41 +7938,38 @@ def staff_portal_home(request: Request):
 .ict-dashboard .ict-profile b{{color:#214a30;font-size:14px}}
 .ict-dashboard .ict-profile small{{display:block;color:#718176;font-size:11px;margin-top:4px}}
 .ict-dashboard .ict-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
-.ict-dashboard .ict-module{{display:flex;align-items:center;gap:14px;min-height:100px;padding:17px;background:#fff;border:1px solid #dce9df;border-radius:14px;text-decoration:none;color:#214a30;box-shadow:0 4px 14px rgba(20,65,38,.04);transition:transform .15s,border-color .15s}}
-.ict-dashboard .ict-module:hover{{transform:translateY(-2px);border-color:#8fc6a1}}
-.ict-dashboard .ict-module-icon{{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:11px;background:#eaf6ee;color:#176b3a;font-size:21px}}
-.ict-dashboard .ict-module b{{display:block;font-size:14px}}
-.ict-dashboard .ict-module small{{display:block;color:#718176;font-size:11px;line-height:1.45;margin-top:4px}}
-.ict-dashboard .ict-module em{{margin-left:auto;font-size:11px;font-style:normal;font-weight:800;color:#39845a;white-space:nowrap}}
-@media(max-width:650px){{.ict-dashboard{{padding:16px}}.ict-dashboard h1{{font-size:24px}}.ict-dashboard .ict-grid{{grid-template-columns:1fr}}.ict-dashboard .ict-module{{min-height:88px}}.ict-dashboard .ict-profile{{align-items:flex-start;flex-direction:column}}}}
+.ict-dashboard .ict-summary{{display:flex;align-items:center;gap:14px;min-height:92px;padding:17px;background:#fff;border:1px solid #dce9df;border-radius:14px;color:#214a30;box-shadow:0 4px 14px rgba(20,65,38,.04)}}
+ 
+.ict-dashboard .ict-summary>span{{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:11px;background:#eaf6ee;color:#176b3a;font-size:21px}}
+.ict-dashboard .ict-summary b{{display:block;font-size:14px}}
+.ict-dashboard .ict-summary small{{display:block;color:#718176;font-size:11px;line-height:1.45;margin-top:4px}}
+ 
+ .ict-dashboard .ict-guidance{{margin-top:16px;padding:17px 19px;border-radius:13px;background:#edf6ef;border:1px solid #dce9df;color:#28543a}}.ict-dashboard .ict-guidance p{{margin:6px 0 0;color:#68796c;font-size:12px;line-height:1.6}}@media(max-width:650px){{.ict-dashboard{{padding:16px}}.ict-dashboard h1{{font-size:24px}}.ict-dashboard .ict-grid{{grid-template-columns:1fr}}.ict-dashboard .ict-profile{{align-items:flex-start;flex-direction:column}}}}
 </style>
 <div class='ict-kicker'>ICT &amp; Systems</div>
 <h1>ICT / Systems Officer Dashboard</h1>
 <p class='ict-lead'>A focused workspace for managing authorised school users, system access and administrative oversight.</p>
 <div class='ict-profile'><div><b>{name}</b><small>{designation} · {department}</small></div><b>{school_name}</b></div>
-<div class='ict-grid'>{ict_cards}</div>
+<div class='ict-grid'>{ict_cards}</div><div class='ict-guidance'><b>System oversight</b><p>Use the ICT &amp; Systems sections in the sidebar to manage accounts, access permissions, school configuration and audit records. This dashboard provides an at-a-glance orientation only.</p></div>
 </div>"""
         return _school_page(request, "ICT / Systems Officer Dashboard", ict_body)
     items=[("School operations","Use this shared workspace for general support-team information."),("Daily responsibilities","Follow the duties and instructions assigned by school administration."),("School communication","Refer operational questions to the designated school administrator.")]
     cards="".join("<article><b>"+escape(a)+"</b><p>"+escape(b)+"</p></article>" for a,b in items)
     workspace_cards=""
     if not ict:
-        # Use the canonical school permission checks directly. The compatibility
-        # support_workspaces module only registers the shared operational router;
-        # it does not define a separate WORKSPACES registry.
         workspace_items=[
-            ("Facilities & Assets","/app/facilities/register","support_staff.facilities.view"),
-            ("Inventory & Stores","/app/inventory/items","support_staff.inventory.view"),
-            ("Transport Management","/app/transport/vehicles","support_staff.transport.view"),
-            ("Health & Welfare","/app/health/profiles","support_staff.health_welfare.view"),
+            ("Facilities & Assets","support_staff.facilities.view","Buildings, equipment and maintenance"),
+            ("Inventory & Stores","support_staff.inventory.view","Stock records and store activity"),
+            ("Transport Management","support_staff.transport.view","Vehicles, routes and trip operations"),
+            ("Health & Welfare","support_staff.health_welfare.view","Learner welfare and health support"),
         ]
         rendered=[]
-        for workspace_title,workspace_url,workspace_permission in workspace_items:
+        for workspace_title,workspace_permission,workspace_description in workspace_items:
             if _require_permission(request,sid,workspace_permission):
-                rendered.append("<a class='staff-workspace-card' href='"+workspace_url+"'><b>"+escape(workspace_title)+"</b><span>Open assigned operational workspace</span><em>Open workspace →</em></a>")
-        workspace_cards="<section class='staff-workspaces'><h2>Operational Workspaces</h2><p>Workspaces enabled for your account</p><div>"+("".join(rendered) or "<div class='staff-workspace-empty'>No operational workspace has been assigned. Contact the school administrator.</div>")+"</div></section>"
+                rendered.append("<article class='staff-workspace-card'><b>"+escape(workspace_title)+"</b><span>"+escape(workspace_description)+"</span><small>Workspace access assigned</small></article>")
+        workspace_cards="<section class='staff-workspaces'><h2>Operational coverage</h2><p>Overview of the responsibilities enabled for this account</p><div>"+("".join(rendered) or "<div class='staff-workspace-empty'>No operational workspace has been assigned. Contact the school administrator.</div>")+"</div></section>"
     notices_html="".join("<article><b>"+escape(str(x["title"] or "School notice"))+"</b><small>"+escape(str(x["created_at"] or ""))+"</small><p>"+escape(str(x["message"] or ""))+"</p></article>" for x in notices) or "<p>No current notices.</p>"
-    body=f"""<div class='page staff-portal-page'><section class='staff-portal-hero'><div><span>DAVISCHOOL STAFF WORKSPACE</span><h1>{title}</h1><p>{intro}</p></div></section><section class='staff-portal-profile'><div><small>WELCOME</small><h2>{name}</h2><p>{designation} · {department}</p></div><b>{school_name}</b></section><section class='staff-portal-grid'>{cards}</section>{workspace_cards}<section class='staff-portal-notices'><h2>School Notices</h2>{notices_html}</section></div><style>.staff-portal-page{{max-width:1100px;margin:auto}}.staff-portal-hero{{padding:24px;border:1px solid #cfdfd0;border-radius:16px;background:linear-gradient(120deg,#e1efe3,#f8fbf7);color:#214a30}}.staff-portal-hero span,.staff-portal-profile small{{font-size:9px;font-weight:900;letter-spacing:1px;color:#548060}}.staff-portal-hero h1{{font-size:25px;margin:7px 0}}.staff-portal-hero p,.staff-portal-profile p{{font-size:12px;color:#607365;margin:0}}.staff-portal-profile{{display:flex;justify-content:space-between;gap:15px;padding:18px;margin:14px 0;background:#fff;border:1px solid #e0e9df;border-radius:13px}}.staff-portal-profile h2{{font-size:18px;margin:5px 0}}.staff-portal-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}.staff-portal-grid article,.staff-portal-notices{{padding:17px;background:#fff;border:1px solid #e0e9df;border-radius:13px}}.staff-portal-grid b,.staff-portal-notices b{{font-size:12px;color:#28543a}}.staff-portal-grid p,.staff-portal-notices p{{font-size:11px;color:#697a6d;line-height:1.6}}.staff-workspaces{{margin-top:16px}}.staff-workspaces h2{{font-size:18px;color:#28543a;margin:0 0 4px}}.staff-workspaces>p{{font-size:11px;color:#738276;margin:0 0 10px}}.staff-workspaces>div{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}.staff-workspace-card{{display:flex;flex-direction:column;gap:7px;padding:17px;border:1px solid #d8e6d8;border-radius:13px;background:white;text-decoration:none}}.staff-workspace-card b{{font-size:13px;color:#28543a}}.staff-workspace-card span{{font-size:11px;color:#68796c}}.staff-workspace-card em{{font-style:normal;font-size:10px;font-weight:800;color:#34734a}}.staff-workspace-empty{{padding:16px;background:white;border:1px dashed #cbd9cc;border-radius:12px;color:#66766a;font-size:12px}}.staff-portal-notices{{margin-top:14px}}.staff-portal-notices h2{{font-size:17px;color:#28543a}}.staff-portal-notices article{{padding:10px 0;border-top:1px solid #edf1ec}}.staff-portal-notices small{{display:block;color:#829086;font-size:10px}}@media(max-width:700px){{.staff-portal-grid,.staff-workspaces>div{{grid-template-columns:1fr}}.staff-portal-profile{{flex-direction:column}}}}</style>"""
+    body=f"""<div class='page staff-portal-page'><section class='staff-portal-hero'><div><span>DAVISCHOOL STAFF WORKSPACE</span><h1>{title}</h1><p>{intro}</p></div></section><section class='staff-portal-profile'><div><small>WELCOME</small><h2>{name}</h2><p>{designation} · {department}</p></div><b>{school_name}</b></section><section class='staff-portal-grid'>{cards}</section>{workspace_cards}<section class='staff-portal-notices'><h2>School Notices</h2>{notices_html}</section></div><style>.staff-portal-page{{max-width:1100px;margin:auto}}.staff-portal-hero{{padding:24px;border:1px solid #cfdfd0;border-radius:16px;background:linear-gradient(120deg,#e1efe3,#f8fbf7);color:#214a30}}.staff-portal-hero span,.staff-portal-profile small{{font-size:9px;font-weight:900;letter-spacing:1px;color:#548060}}.staff-portal-hero h1{{font-size:25px;margin:7px 0}}.staff-portal-hero p,.staff-portal-profile p{{font-size:12px;color:#607365;margin:0}}.staff-portal-profile{{display:flex;justify-content:space-between;gap:15px;padding:18px;margin:14px 0;background:#fff;border:1px solid #e0e9df;border-radius:13px}}.staff-portal-profile h2{{font-size:18px;margin:5px 0}}.staff-portal-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}.staff-portal-grid article,.staff-portal-notices{{padding:17px;background:#fff;border:1px solid #e0e9df;border-radius:13px}}.staff-portal-grid b,.staff-portal-notices b{{font-size:12px;color:#28543a}}.staff-portal-grid p,.staff-portal-notices p{{font-size:11px;color:#697a6d;line-height:1.6}}.staff-workspaces{{margin-top:16px}}.staff-workspaces h2{{font-size:18px;color:#28543a;margin:0 0 4px}}.staff-workspaces>p{{font-size:11px;color:#738276;margin:0 0 10px}}.staff-workspaces>div{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}.staff-workspace-card{{display:flex;flex-direction:column;gap:7px;padding:17px;border:1px solid #d8e6d8;border-radius:13px;background:white}}.staff-workspace-card b{{font-size:13px;color:#28543a}}.staff-workspace-card span{{font-size:11px;color:#68796c}}.staff-workspace-card small{{font-size:10px;color:#34734a;font-weight:800}}.staff-workspace-empty{{padding:16px;background:white;border:1px dashed #cbd9cc;border-radius:12px;color:#66766a;font-size:12px}}.staff-portal-notices{{margin-top:14px}}.staff-portal-notices h2{{font-size:17px;color:#28543a}}.staff-portal-notices article{{padding:10px 0;border-top:1px solid #edf1ec}}.staff-portal-notices small{{display:block;color:#829086;font-size:10px}}@media(max-width:700px){{.staff-portal-grid,.staff-workspaces>div{{grid-template-columns:1fr}}.staff-portal-profile{{flex-direction:column}}}}</style>"""
     return _school_page(request,title,body)
 
 
@@ -8448,8 +8444,6 @@ def app_home(request: Request):
         return RedirectResponse("/app/finance", status_code=303)
     if str(request.session.get("role") or "") in ("ict_officer", "support_staff"):
         return RedirectResponse("/app/staff-portal", status_code=303)
-    if str(request.session.get("role") or "") == "librarian":
-        return RedirectResponse("/app/librarian-portal", status_code=303)
     if str(request.session.get("role") or "") == "student":
         if not _require_permission(request,int(request.session.get("school_id") or 0),"parent_portal.view"):
             return HTMLResponse("Shared Parent & Student Portal access has been disabled for this account.",403)
@@ -8460,18 +8454,25 @@ def app_home(request: Request):
         sid = int(request.session.get("school_id") or 0)
         if not sid or not _require_permission(request, sid, "librarian_portal.view"):
             return HTMLResponse("Librarian Portal access has been disabled for this account.", 403)
-        library_tiles = [
-            ("Book Catalogue", "/app/library/catalogue", "Search and browse the school's library collection", "▤"),
-            ("Book Register", "/app/library/register", "Maintain the library's book register", "▥"),
-            ("Issue Books", "/app/library/issues", "Record books issued to library members", "↗"),
-            ("Book Returns", "/app/library/returns", "Process returned library books", "↙"),
-            ("Overdue Books", "/app/library/overdue", "Review books that have passed their return dates", "◷"),
-            ("Library Members", "/app/library/members", "Manage registered library members", "♙"),
-            ("Library Reports", "/app/library/reports", "View library activity and collection reports", "▧"),
-        ]
+        con = _db()
+        try:
+            cur = con.cursor()
+            books_total = cur.execute("SELECT COUNT(*) n FROM library_books WHERE school_id=?", (sid,)).fetchone()["n"]
+            issued_total = cur.execute("SELECT COUNT(*) n FROM library_issues WHERE school_id=? AND COALESCE(status,'') NOT IN ('Returned','Closed')", (sid,)).fetchone()["n"]
+            overdue_total = cur.execute("SELECT COUNT(*) n FROM library_issues WHERE school_id=? AND due_date < CURRENT_DATE AND COALESCE(status,'') NOT IN ('Returned','Closed')", (sid,)).fetchone()["n"]
+            members_total = cur.execute("SELECT COUNT(*) n FROM library_members WHERE school_id=?", (sid,)).fetchone()["n"]
+        except Exception:
+            books_total = issued_total = overdue_total = members_total = 0
+        finally:
+            con.close()
         library_cards = "".join(
-            "<a class='librarian-tile' href='" + url + "'><span class='librarian-tile-icon'>" + icon + "</span><span class='librarian-tile-copy'><b>" + label + "</b><small>" + description + "</small></span><em>Open →</em></a>"
-            for label, url, description, icon in library_tiles
+            "<article class='lib-stat'><small>" + label + "</small><b>" + str(value) + "</b><span>" + note + "</span></article>"
+            for label, value, note in [
+                ("Books in catalogue", books_total, "Registered library collection"),
+                ("Currently on loan", issued_total, "Books not yet returned"),
+                ("Overdue items", overdue_total, "Past their recorded due date"),
+                ("Library members", members_total, "Registered borrowers"),
+            ]
         )
         body = f"""<div class='page librarian-dashboard'>
 <style>
@@ -8479,7 +8480,7 @@ def app_home(request: Request):
 .librarian-dashboard .lib-kicker{{font-size:10px;font-weight:900;letter-spacing:1.3px;text-transform:uppercase;color:#39845a}}
 .librarian-dashboard h1{{font-size:28px;color:#173d29;margin:7px 0}}
 .librarian-dashboard .lib-lead{{color:#68796e;margin:0 0 22px;font-size:13px}}
-.librarian-dashboard .lib-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+.librarian-dashboard .lib-grid{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}.librarian-dashboard .lib-stat{{display:grid;gap:7px;padding:18px;background:#fff;border:1px solid #dce9df;border-radius:14px;box-shadow:0 4px 14px rgba(20,65,38,.04)}}.librarian-dashboard .lib-stat small{{font-size:11px;color:#718176}}.librarian-dashboard .lib-stat b{{font-size:26px;color:#214a30}}.librarian-dashboard .lib-stat span{{font-size:10px;color:#849188}}.librarian-dashboard .lib-note{{margin-top:16px;padding:18px;background:#edf6ef;border:1px solid #dce9df;border-radius:13px;color:#28543a}}.librarian-dashboard .lib-note p{{font-size:12px;color:#68796c;line-height:1.6;margin:6px 0 0}}
 .librarian-dashboard .librarian-tile{{display:flex;align-items:center;gap:14px;min-height:94px;padding:17px;background:#fff;border:1px solid #dce9df;border-radius:14px;text-decoration:none;color:#214a30;box-shadow:0 4px 14px rgba(20,65,38,.04);transition:transform .15s,border-color .15s}}
 .librarian-dashboard .librarian-tile:hover{{transform:translateY(-2px);border-color:#8fc6a1}}
 .librarian-dashboard .librarian-tile-icon{{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:11px;background:#eaf6ee;color:#176b3a;font-size:21px}}
@@ -8487,12 +8488,12 @@ def app_home(request: Request):
 .librarian-dashboard .librarian-tile b{{display:block;font-size:14px}}
 .librarian-dashboard .librarian-tile small{{display:block;color:#718176;font-size:11px;line-height:1.45;margin-top:4px}}
 .librarian-dashboard .librarian-tile em{{margin-left:auto;font-size:11px;font-style:normal;font-weight:800;color:#39845a;white-space:nowrap}}
-@media(max-width:650px){{.librarian-dashboard{{padding:16px}}.librarian-dashboard h1{{font-size:24px}}.librarian-dashboard .lib-grid{{grid-template-columns:1fr}}}}
+@media(max-width:900px){{.librarian-dashboard .lib-grid{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}@media(max-width:560px){{.librarian-dashboard{{padding:16px}}.librarian-dashboard h1{{font-size:24px}}.librarian-dashboard .lib-grid{{grid-template-columns:1fr}}}}
 </style>
 <div class='lib-kicker'>Library Manager</div>
 <h1>Library Overview</h1>
 <p class='lib-lead'>Manage the school's library collection, circulation, members and reports from one workspace.</p>
-<div class='lib-grid'>{library_cards}</div>
+<div class='lib-grid'>{library_cards}</div><section class='lib-note'><b>Library operations</b><p>Use the Library Manager sections in the sidebar to manage the catalogue, book register, circulation, members and reports. This overview is for monitoring only.</p></section>
 </div>"""
         return _school_page(request, "Library Overview", body)
     con=_db(); cur=con.cursor()
