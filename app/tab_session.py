@@ -591,7 +591,7 @@ channel.postMessage({type:"HELLO", instance:instanceId});
         )
         request_method = str(scope.get("method", "GET")).upper()
         recoverable_request = (
-            request_method in ("GET", "HEAD")
+            request_method == "GET"
             or (
                 request_method == "POST"
                 and bool(captured_form_body)
@@ -629,7 +629,7 @@ channel.postMessage({type:"HELLO", instance:instanceId});
                     "(function(){try{"
                     "var id=sessionStorage.getItem('davischool_tab_id')||'';"
                     "if(!/^[A-Za-z0-9_-]{16,64}$/.test(id)){"
-                    "id=(crypto&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):"
+                    "id=(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID().replace(/-/g,''):"
                     "Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));"
                     "sessionStorage.setItem('davischool_tab_id',id);}"
                     "var u=new URL(" + safe_url_json + ",location.origin);u.searchParams.set('ds_tab',id);"
