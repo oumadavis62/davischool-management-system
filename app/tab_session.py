@@ -170,7 +170,11 @@ channel.postMessage({type:"HELLO", instance:instanceId});
     // the current tab ID is safer than destroying an authenticated session.
     // The server still keeps each explicitly established ds_tab cookie isolated.
     if (!id) {
-      id = newTabId();
+      // A valid ds_tab in the current URL identifies the cookie namespace
+      // already selected by the server for this response. Adopt it when
+      // sessionStorage is empty; generating a different ID would strand the
+      // authenticated cookie selected by the server.
+      id = /^[A-Za-z0-9_-]{16,64}$/.test(urlTabId) ? urlTabId : newTabId();
       sessionStorage.setItem(KEY, id);
     }
 
@@ -352,6 +356,8 @@ channel.postMessage({type:"HELLO", instance:instanceId});
     // Refresh well before the 15-minute inactivity window so a still-open
     // dashboard/tile never becomes a stale session merely because it was not
     // clicked during that period.
+    // Verify the selected tab cookie immediately, then refresh periodically.
+    keepTabSessionAlive();
     keepAliveTimer = window.setInterval(keepTabSessionAlive, 4 * 60 * 1000);
 
     var originalFetch = window.fetch;
@@ -808,7 +814,7 @@ channel.postMessage({type:"HELLO", instance:instanceId});
                     # tab-scoped cookie. This avoids a client-side tab-ID redirect
                     # racing the login form submission on mobile browsers.
                     if scope.get("path") not in ("/", "/login"):
-                        script = b"<script src='/app/tab-session.js?v=20261203-session-recovery-2' defer></script>"
+                        script = b"<script src='/app/tab-session.js?v=20261203-session-recovery-3' defer></script>"
                         marker = b"</body>"
                         if marker in body.lower():
                             idx = body.lower().rfind(marker)
