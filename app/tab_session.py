@@ -384,6 +384,23 @@ channel.postMessage({type:"HELLO", instance:instanceId});
         # Serve the tab-session controller once as a cacheable JavaScript
         # resource. It is intentionally handled by this middleware so the
         # application does not need a separate route or session lookup.
+        if scope.get("type") == "http" and scope.get("path") == "/app/tab-session-recover.js":
+            body = (
+                "(async function(){var el=document.currentScript,dec=function(v){try{return atob(v||'')}catch(_){return ''}};"
+                "try{var target=dec(el.dataset.url),id=sessionStorage.getItem('davischool_tab_id')||'';"
+                "if(!/^[A-Za-z0-9_-]{16,64}$/.test(id)){id=(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));sessionStorage.setItem('davischool_tab_id',id);}"
+                "var u=new URL(target,location.origin);u.searchParams.set('ds_tab',id);"
+                "if(el.dataset.method==='POST'){var raw=dec(el.dataset.body),bytes=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);"
+                "var r=await fetch(u.pathname+u.search,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:bytes});"
+                "if(r.redirected){location.replace(r.url);return;}if(r.status===401||r.status===403){document.body.textContent='This tab needs you to sign in again.';return;}"
+                "var html=await r.text();if(!r.ok)throw new Error('HTTP '+r.status);document.open();document.write(html);document.close();"
+                "}else{location.replace(u.pathname+u.search+u.hash);}"
+                "}catch(e){document.body.textContent='Could not restore this tab session. '+(e&&e.message||'Please sign in again.');}})();" 
+            ).encode("utf-8")
+            await send({"type":"http.response.start","status":200,"headers":[(b"content-type",b"application/javascript; charset=utf-8"),(b"cache-control",b"no-store"),(b"content-length",str(len(body)).encode("ascii"))]})
+            await send({"type":"http.response.body","body":body})
+            return
+
         if scope.get("type") == "http" and scope.get("path") == "/app/tab-session.js":
             body = self._browser_script().encode("utf-8")
             await send({
@@ -637,13 +654,16 @@ channel.postMessage({type:"HELLO", instance:instanceId});
                     "}catch(e){document.body.textContent='Could not restore this tab session. Please return to login.';}})();"
                 )
                 title = "Restoring secure tab session"
+            encoded_url = base64.b64encode(original_url.encode("utf-8")).decode("ascii")
+            encoded_body = base64.b64encode(captured_form_body).decode("ascii")
             recovery_html = (
                 "<!doctype html><html><head><meta charset='utf-8'>"
                 "<meta name='viewport' content='width=device-width,initial-scale=1'>"
                 "<title>" + title + "</title></head><body>"
-                "<p>Restoring this browser tab's secure session…</p><script>"
-                + replay_script +
-                "</script></body></html>"
+                "<p>Restoring this browser tab's secure session…</p>"
+                "<script src='/app/tab-session-recover.js' data-url='" + encoded_url
+                + "' data-method='" + request_method + "' data-body='" + encoded_body
+                + "' defer></script></body></html>"
             ).encode("utf-8")
             await send({
                 "type": "http.response.start",
