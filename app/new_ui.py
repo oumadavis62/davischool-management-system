@@ -1315,7 +1315,7 @@ def _shell(title, name, role, body, school_id=None, request=None):
             + _nav_sub("/app/parent-services/requests", "Service Requests")
             + _nav_sub("/app/parent-services/reports", "Parent & Student Reports")
             + "</div></details>"
-        ) if role in ("school_admin", "registrar", "support_staff") else ""
+        ) if role in ("school_admin", "registrar") else ""
         communication_links = (
             _nav_sub("/app/announcements", "Announcements")
             if role in ("school_admin", "registrar") or _require_permission(request, int(school_id or 0), "communications.view") else ""
