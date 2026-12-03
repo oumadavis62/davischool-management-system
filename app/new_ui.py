@@ -8454,24 +8454,13 @@ def app_home(request: Request):
         sid = int(request.session.get("school_id") or 0)
         if not sid or not _require_permission(request, sid, "librarian_portal.view"):
             return HTMLResponse("Librarian Portal access has been disabled for this account.", 403)
-        con = _db()
-        try:
-            cur = con.cursor()
-            books_total = cur.execute("SELECT COUNT(*) n FROM library_books WHERE school_id=?", (sid,)).fetchone()["n"]
-            issued_total = cur.execute("SELECT COUNT(*) n FROM library_issues WHERE school_id=? AND COALESCE(status,'') NOT IN ('Returned','Closed')", (sid,)).fetchone()["n"]
-            overdue_total = cur.execute("SELECT COUNT(*) n FROM library_issues WHERE school_id=? AND due_date < CURRENT_DATE AND COALESCE(status,'') NOT IN ('Returned','Closed')", (sid,)).fetchone()["n"]
-            members_total = cur.execute("SELECT COUNT(*) n FROM library_members WHERE school_id=?", (sid,)).fetchone()["n"]
-        except Exception:
-            books_total = issued_total = overdue_total = members_total = 0
-        finally:
-            con.close()
         library_cards = "".join(
-            "<article class='lib-stat'><small>" + label + "</small><b>" + str(value) + "</b><span>" + note + "</span></article>"
-            for label, value, note in [
-                ("Books in catalogue", books_total, "Registered library collection"),
-                ("Currently on loan", issued_total, "Books not yet returned"),
-                ("Overdue items", overdue_total, "Past their recorded due date"),
-                ("Library members", members_total, "Registered borrowers"),
+            "<article class='lib-stat'><small>" + heading + "</small><b>" + label + "</b><span>" + note + "</span></article>"
+            for heading, label, note in [
+                ("Collection management", "Book catalogue", "Organised records of available library resources"),
+                ("Circulation", "Issue & return", "Track loans, returns and due dates"),
+                ("Borrower services", "Library members", "Maintain borrower registration and records"),
+                ("Monitoring", "Library reports", "Review circulation and collection activity"),
             ]
         )
         body = f"""<div class='page librarian-dashboard'>
