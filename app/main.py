@@ -488,13 +488,9 @@ def healthz():
 
 @app.middleware("http")
 async def require_first_login_password_change(request: Request, call_next):
-    # Newly provisioned accounts must finish their password change before
-    # opening any portal page or submitting other application actions.
-    if request.session.get("must_change_password"):
-        path = request.url.path
-        allowed = path in {"/account/change-password", "/logout", "/healthz", "/favicon.ico"} or path.startswith("/static/")
-        if not allowed:
-            return RedirectResponse("/account/change-password?first_login=1", status_code=303)
+    # First-login password changes are optional for every portal. Keep clearing
+    # legacy session flags so older sessions cannot be trapped on the change page.
+    request.session["must_change_password"] = False
     return await call_next(request)
 
 @app.middleware("http")
@@ -1005,7 +1001,7 @@ def _create_or_link_parent_access(cur, school_id, student_id, admission_no, pare
         cur.execute("""INSERT INTO users
             (email,username,password,role,full_name,school_id,student_id,must_change_password)
             VALUES (?,?,?,?,?,?,?,?)""",
-            (phone, phone, hash_password(initial_password), "parent", parent_label, school_id, student_id, 1))
+            (phone, phone, hash_password(initial_password), "parent", parent_label, school_id, student_id, 0))
         account = cur.execute("""SELECT * FROM users
             WHERE school_id=? AND role='parent'
               AND lower(trim(COALESCE(username,'')))=lower(trim(?))
@@ -1430,10 +1426,9 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
     request.session["teacher_id"]=u["teacher_id"] if "teacher_id" in u.keys() else None
     request.session["student_id"]=u["student_id"] if "student_id" in u.keys() else None
     request.session["is_impersonating"]=False
-    must_change_password = bool(u["must_change_password"]) if "must_change_password" in u.keys() else False
-    if must_change_password:
-        request.session["must_change_password"] = True
-        return RedirectResponse("/account/change-password?first_login=1", status_code=303)
+    # All portals accept the issued credentials on first sign-in; changing
+    # the password is optional and never blocks portal access.
+    request.session["must_change_password"] = False
     return RedirectResponse("/app", status_code=303)
 @app.get("/account/change-password", response_class=HTMLResponse)
 def change_password_page(request: Request):
@@ -1954,7 +1949,7 @@ def reset_school_admin_password(sid: int, request: Request):
             return JSONResponse({"ok": False, "message": "School administrator account not found."}, status_code=404)
         new_pass = secrets.token_urlsafe(12)
         cur.execute(
-            "UPDATE users SET password=?,must_change_password=1,credential_secret=NULL,temporary_password=NULL WHERE id=? AND school_id=? AND role='school_admin'",
+            "UPDATE users SET password=?,must_change_password=0,credential_secret=NULL,temporary_password=NULL WHERE id=? AND school_id=? AND role='school_admin'",
             (hash_password(new_pass), user["id"], sid)
         )
         if cur.rowcount != 1:
