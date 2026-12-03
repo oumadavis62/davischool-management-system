@@ -1418,6 +1418,19 @@ def _shell(title, name, role, body, school_id=None, request=None):
                 transport_group,
                 health_welfare_group,
             ]
+        elif role == "hr_officer":
+            # HR has its own focused workspace; do not inherit the generic
+            # School Admin sidebar or unrelated administration destinations.
+            nav_markup = [
+                "<div class='nav-section-label'>HR WORKSPACE</div>",
+                "<a href='/app' class='nav'><span>" + _modern_icon("dashboard") + "</span>Dashboard</a>",
+                "<a href='/app/staff' class='nav'><span>" + _modern_icon("staff") + "</span>Staff Manager</a>",
+                "<a href='/app/staff/leave' class='nav'><span>" + _modern_icon("calendar") + "</span>Leave Management</a>",
+                "<a href='/app/staff/attendance' class='nav'><span>" + _modern_icon("calendar") + "</span>Staff Attendance</a>",
+                "<a href='/app/staff/payroll' class='nav'><span>" + _modern_icon("finance") + "</span>Payroll</a>",
+                "<a href='/app/staff/appraisals' class='nav'><span>" + _modern_icon("chart") + "</span>Performance &amp; Appraisals</a>",
+                "<a href='/app/staff/hr-reports' class='nav'><span>" + _modern_icon("analysis") + "</span>HR Reports</a>",
+            ]
         links = "".join(nav_markup)
     initials="".join(x[0] for x in (name or "Mabale_ICT").split()[:2]).upper()
     if teacher_locked:
@@ -8498,6 +8511,34 @@ def app_home(request: Request):
         school_id=request.session.get("school_id",0)
         school=cur.execute("SELECT * FROM schools WHERE id=?",(school_id,)).fetchone()
         school_name=school["name"] if school else "School"
+        if role == "hr_officer":
+            con.close()
+            body = """<div class='page hr-dashboard'>
+<style>
+.hr-dashboard{max-width:1280px;margin:0 auto;padding:26px}
+.hr-dashboard .hr-eyebrow{font-size:11px;font-weight:900;letter-spacing:1.2px;color:#39845a;text-transform:uppercase}
+.hr-dashboard h1{margin:7px 0 6px;color:#173d29;font-size:30px}
+.hr-dashboard .hr-intro{color:#64756a;margin:0 0 24px}
+.hr-dashboard .hr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.hr-dashboard .hr-card{display:flex;align-items:center;gap:16px;min-height:112px;padding:20px;border:1px solid #dcebe1;border-radius:16px;background:#fff;text-decoration:none;color:#183d2a;box-shadow:0 5px 18px rgba(20,65,38,.04);transition:transform .16s ease,border-color .16s ease}
+.hr-dashboard .hr-card:hover{transform:translateY(-2px);border-color:#8fc6a1}
+.hr-dashboard .hr-icon{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:13px;background:#eaf6ee;color:#176b3a;font-size:23px}
+.hr-dashboard .hr-card strong{display:block;font-size:16px;margin-bottom:4px}
+.hr-dashboard .hr-card small{display:block;color:#6b7d71;font-size:12px;line-height:1.5}
+@media(max-width:650px){.hr-dashboard{padding:17px}.hr-dashboard h1{font-size:25px}.hr-dashboard .hr-grid{grid-template-columns:1fr}.hr-dashboard .hr-card{min-height:94px}}
+</style>
+<div class='hr-eyebrow'>Human Resources</div>
+<h1>HR Dashboard</h1>
+<p class='hr-intro'>Manage staff records and the key people operations of your school from one workspace.</p>
+<div class='hr-grid'>
+<a class='hr-card' href='/app/staff'><span class='hr-icon'>♙</span><span><strong>Staff Manager</strong><small>View, register and maintain staff records</small></span></a>
+<a class='hr-card' href='/app/staff/leave'><span class='hr-icon'>▣</span><span><strong>Leave Management</strong><small>Review and manage staff leave</small></span></a>
+<a class='hr-card' href='/app/staff/attendance'><span class='hr-icon'>◷</span><span><strong>Staff Attendance</strong><small>Record and review staff attendance</small></span></a>
+<a class='hr-card' href='/app/staff/payroll'><span class='hr-icon'>₭</span><span><strong>Payroll</strong><small>Manage staff payroll information</small></span></a>
+<a class='hr-card' href='/app/staff/appraisals'><span class='hr-icon'>↗</span><span><strong>Performance &amp; Appraisals</strong><small>Manage staff performance reviews</small></span></a>
+<a class='hr-card' href='/app/staff/hr-reports'><span class='hr-icon'>▤</span><span><strong>HR Reports</strong><small>Review and print human-resources reports</small></span></a>
+</div></div>"""
+            return _school_page(request, "HR Dashboard", body)
         if role=="teacher":
             teacher_id=int(request.session.get("teacher_id") or 0)
             # Read only the teacher's existing allocations/records. No schema changes
