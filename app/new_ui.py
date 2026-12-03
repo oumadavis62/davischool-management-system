@@ -1028,12 +1028,10 @@ def _shell(title, name, role, body, school_id=None, request=None):
             ("/app/audit",_modern_icon("audit"),"Audit Trail","audit.view"),
         ]
         if role not in ("school_admin","registrar") and school_id:
-            con = _db()
-            try:
-                cur = con.cursor()
-                nav = [item for item in nav if item[3] is None or _require_permission(request, int(school_id), item[3])]
-            finally:
-                con.close()
+            # _require_permission() acquires and closes its own connection.
+            # Holding another connection around these checks can deadlock the
+            # small per-process pool when concurrent page renders all do the same.
+            nav = [item for item in nav if item[3] is None or _require_permission(request, int(school_id), item[3])]
     request_path=str(getattr(getattr(request,"url",None),"path","") or "")
     # Teachers receive a focused teaching workspace with only teacher-facing destinations.
     teacher_locked = (role == "teacher")
@@ -2305,10 +2303,11 @@ def class_teacher_page(request: Request):
     if not sid:return RedirectResponse("/")
     if str(request.session.get("role",""))!="teacher":
         return RedirectResponse("/app")
-    con=_db();cur=con.cursor()
     if not _require_permission(request,sid,"class_teacher.view"):
-        con.close()
         return HTMLResponse("Class Teacher access has been disabled by the School Admin.",403)
+    # Check permissions before acquiring the page's working connection:
+    # _require_permission() obtains its own connection internally.
+    con=_db();cur=con.cursor()
     teacher_id=int(request.session.get("teacher_id") or 0)
     _ensure_class_teacher_assignments_table(cur)
     assignment=cur.execute("""SELECT a.class_id,c.name class_name,c.level,c.stream
