@@ -20679,11 +20679,22 @@ def class_marksheet_analysis(
             + _msa_compact_section("Grade Distributions", content_by_view["grades"])
             + _msa_compact_section("Top Five Students per Subject", content_by_view["top"])
         )
+        # Preserve the active browser-tab identity on export requests.
+        # Without it, the per-tab session guard can redirect downloads to /login,
+        # which browsers may save as an empty or invalid PDF/CSV file.
+        export_tab_id = str(
+            request.query_params.get("ds_tab")
+            or request.scope.get("davischool_tab_id")
+            or ""
+        ).strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", export_tab_id):
+            export_tab_id = ""
         export_query = "&".join(
             "%s=%s" % (k, quote(str(v), safe=""))
             for k, v in [
                 ("exam_ids", ",".join(str(x) for x in selected_exam_ids)), ("year", year),
-                ("term", term), ("class_name", class_name), ("stream", stream)
+                ("term", term), ("class_name", class_name), ("stream", stream),
+                ("ds_tab", export_tab_id),
             ] if v
         )
         export_links = (
