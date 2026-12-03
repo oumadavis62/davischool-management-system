@@ -18228,8 +18228,8 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
 
         # Staff portal credentials follow the agreed Mabale_ICT convention:
         # username = registered staff email; initial password = Firstname@current EAT year.
-        # Registrar is a normal school-created staff account and follows the
-        # same first-login credentials as other staff portals.
+        # Registrar is intentionally excluded and receives the separate
+        # generated username/random-password format used by non-staff accounts.
         staff_portal_roles=("teacher","registrar","accountant","ict_officer","support_staff","hr_officer","librarian")
         if role in staff_portal_roles:
             if not email_v:
@@ -18312,7 +18312,7 @@ def users_add(request: Request, email:str=Form(""), role:str=Form("teacher"), te
 
         from app.main import hash_password, verify_password
         import secrets
-        if role in ("teacher","accountant","ict_officer","support_staff","hr_officer","librarian","registrar"):
+        if role in ("teacher","accountant","ict_officer","support_staff","hr_officer","librarian"):
             if not email_v:
                 return HTMLResponse("The selected staff member must have an email address before a portal account can be created. Please add the email in Staff Records and try again. <a href='/app/users'>Back</a>",400)
             first_name=re.sub(r"[^A-Za-z0-9]", "", full_name.split()[0] if full_name.split() else "Staff")
