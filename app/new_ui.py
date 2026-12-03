@@ -78,6 +78,7 @@ class SchoolPermissionRoute(APIRoute):
                 # hard-coded URL-prefix restriction here: HR workflows span
                 # multiple school modules and valid routes are not all under
                 # /app/staff.
+                pass
             elif role == "teacher":
                 # The Academics sidebar entry is a workspace landing route for
                 # school administrators. Teachers must land directly on their
