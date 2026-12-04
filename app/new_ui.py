@@ -24240,7 +24240,7 @@ def _admission_ui_enhancements():
         if(!win){show('notice','Pop-up blocked','Allow pop-ups for this site, then select Print Selected again.','','Close');return;}
         const doc=win.document;
         doc.open();
-        doc.write("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Admission Letters Preview</title><style>*{box-sizing:border-box}body{margin:0;background:#edf2ed;font-family:Arial,sans-serif}.preview-toolbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:#173e2a;color:#fff}.preview-toolbar button{border:0;border-radius:7px;padding:9px 14px;font-weight:700;cursor:pointer}.preview-pages{display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px}.preview-page{width:210mm;min-height:297mm;background:#fff;box-shadow:0 2px 12px #0002;overflow:hidden}.preview-page .letter-tools{display:none!important}.preview-page .letter-page{margin:0!important;padding:0!important}.preview-page .letter-paper{margin:0 auto!important;box-shadow:none!important}@media print{body{background:#fff}.preview-toolbar{display:none!important}.preview-pages{display:block;padding:0}.preview-page{width:210mm;min-height:297mm;margin:0;box-shadow:none;break-after:page;page-break-after:always}.preview-page:last-child{break-after:auto;page-break-after:auto}}</style></head><body><header class='preview-toolbar'><strong>Admission Letters Preview</strong><div><button id='printAll' type='button' disabled>Print All / Save PDF</button> <button id='closePreview' type='button'>Close</button></div><span id='previewStatus'>Loading selected letters…</span></header><main class='preview-pages' id='previewPages'></main></body></html>");
+        doc.write("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Admission Letters Preview</title><style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif}body{background:#e9eee9;color:#203328}.preview-toolbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 22px;background:#173e2a;color:#fff;box-shadow:0 2px 8px #0002}.preview-toolbar strong{font-size:16px;letter-spacing:.2px}.preview-toolbar button{border:0;border-radius:7px;padding:10px 16px;font-weight:700;cursor:pointer}.preview-toolbar #printAll{background:#fff;color:#173e2a}.preview-toolbar #closePreview{background:#dce9df;color:#173e2a}.preview-toolbar button:disabled{opacity:.55;cursor:wait}.preview-pages{display:flex;flex-direction:column;align-items:center;gap:24px;padding:26px 16px 40px}.preview-page{position:relative;width:min(210mm,calc(100vw - 32px));aspect-ratio:210 / 297;height:auto;min-height:0;background:#fff;box-shadow:0 5px 24px #173e2a24;overflow:hidden}.preview-page>.letter-page{position:absolute;top:0;left:50%;width:210mm;max-width:none;margin:0!important;padding:0!important;transform:translateX(-50%) scale(var(--preview-scale,1));transform-origin:top center}.preview-page .letter-tools{display:none!important}.preview-page .letter-paper{width:210mm!important;height:297mm!important;min-height:297mm!important;max-height:297mm!important;margin:0 auto!important;box-shadow:none!important}@media(max-width:560px){.preview-toolbar{padding:11px 12px;gap:8px;flex-wrap:wrap}.preview-toolbar strong{font-size:14px}.preview-toolbar button{padding:9px 11px}.preview-pages{padding:16px 8px 28px;gap:16px}.preview-page{width:calc(100vw - 16px)}}@media print{html,body{margin:0!important;padding:0!important;background:#fff!important}.preview-toolbar{display:none!important}.preview-pages{display:block;padding:0;margin:0}.preview-page{width:210mm;height:297mm;aspect-ratio:auto;margin:0;box-shadow:none;break-after:page;page-break-after:always}.preview-page:last-child{break-after:auto;page-break-after:auto}.preview-page>.letter-page{position:static;width:210mm;transform:none!important}.preview-page .letter-paper{width:210mm!important;height:297mm!important;min-height:297mm!important;max-height:297mm!important}}</style></head><body><header class='preview-toolbar'><strong>Admission Letters Preview</strong><div><button id='printAll' type='button' disabled>Print All / Save PDF</button> <button id='closePreview' type='button'>Close</button></div><span id='previewStatus'>Loading selected letters…</span></header><main class='preview-pages' id='previewPages'></main></body></html>");
         doc.close();
         const status=doc.getElementById('previewStatus');
         const pages=doc.getElementById('previewPages');
@@ -24255,16 +24255,22 @@ def _admission_ui_enhancements():
             if(!response.ok)throw new Error('Request failed ('+response.status+')');
             const html=await response.text();
             const parsed=new DOMParser().parseFromString(html,'text/html');
-            const article=parsed.querySelector('.letter-paper');
-            if(!article)throw new Error('Admission letter content was not returned');
+            const letterPage=parsed.querySelector('.letter-page');
+            const article=letterPage&&letterPage.querySelector('.letter-paper');
+            if(!letterPage||!article)throw new Error('Admission letter content was not returned');
             parsed.querySelectorAll('style,link[rel="stylesheet"]').forEach(node=>{
               const copy=doc.importNode(node,true);
               doc.head.appendChild(copy);
             });
             const section=doc.createElement('section');
             section.className='preview-page';
-            section.appendChild(doc.importNode(article,true));
+            const letterWrapper=doc.importNode(letterPage,true);
+            letterWrapper.querySelectorAll('.letter-tools').forEach(tool=>tool.remove());
+            section.appendChild(letterWrapper);
             pages.appendChild(section);
+            const resizePreview=()=>{section.style.setProperty('--preview-scale',String(section.clientWidth/793.7));};
+            resizePreview();
+            win.addEventListener('resize',resizePreview);
             ready++;
           }catch(error){
             const failed=doc.createElement('p');
