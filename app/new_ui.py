@@ -24231,48 +24231,50 @@ def _admission_ui_enhancements():
         show('export','Export admission letters',selection.ids.size+' selected learner(s). Choose an export action.',"<div class='adm-export-options'><button type='button' class='adm-export-option' data-export='print'><strong>Print selected letters</strong><span>Open all selected letters together in print preview.</span></button><button type='button' class='adm-export-option' data-export='pdf'><strong>Download combined PDF</strong><span>Use Save as PDF in the print dialog to save one combined file.</span></button></div>",'Close');
       }
       function runExport(){
-        const urls=[...selection.ids].map(id=>selection.urls[id]).filter(url=>typeof url==='string'&&/^\\/app\\/admission-letters\\/-?\\d+$/.test(url));
+        const urls=[...selection.ids].map(id=>selection.urls[id]).filter(url=>typeof url==='string'&&/^\/app\/admission-letters\/-?\d+$/.test(url));
         if(!urls.length){show('notice','No letters available','The selected letters could not be found. Please select the learners again.','','Close');return;}
-        // Open synchronously from the user's click so popup blockers do not
-        // prevent the dedicated preview window from being created.
+        // Keep this change confined to the Print Selected action. Open the
+        // preview synchronously, then render each existing letter's own
+        // article markup in the preview document (no nested iframes).
         const win=window.open('about:blank','_blank');
         if(!win){show('notice','Pop-up blocked','Allow pop-ups for this site, then select Print Selected again.','','Close');return;}
         const doc=win.document;
         doc.open();
-        doc.write("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Mabale_ICT Admission Letters Preview</title><style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#edf2ed;color:#1d3525}.preview-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 18px;background:#173e2a;color:#fff;box-shadow:0 2px 9px #0002}.preview-heading{font-size:15px;font-weight:800}.preview-status{font-size:12px;opacity:.82;margin-top:3px}.preview-actions{display:flex;gap:8px;flex-wrap:wrap}.preview-actions button{border:0;border-radius:8px;padding:10px 15px;font-weight:800;cursor:pointer}.preview-print{background:#d9f0df;color:#17472c}.preview-close{background:#fff;color:#34483a}.preview-pages{display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px 12px 36px}.admission-letter-frame{display:block;width:210mm;height:297mm;max-width:calc(100vw - 24px);border:0;background:#fff;box-shadow:0 3px 18px #203b2926;break-after:page;page-break-after:always}.admission-letter-frame:last-child{break-after:auto;page-break-after:auto}@media print{html,body{background:#fff!important}.preview-toolbar{display:none!important}.preview-pages{display:block;padding:0!important}.admission-letter-frame{width:210mm!important;height:297mm!important;max-width:none!important;margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}.admission-letter-frame:last-child{break-after:auto;page-break-after:auto}}@media(max-width:650px){.preview-toolbar{align-items:flex-start;flex-direction:column}.preview-actions{width:100%}.preview-actions button{flex:1}}</style></head><body><header class='preview-toolbar'><div><div class='preview-heading'>Admission Letters Preview</div><div class='preview-status' id='previewStatus'>Loading selected letters…</div></div><div class='preview-actions'><button class='preview-print' id='printAll' type='button' disabled>Print All / Save PDF</button><button class='preview-close' id='closePreview' type='button'>Close Preview</button></div></header><main class='preview-pages' id='previewPages'></main></body></html>");
+        doc.write("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Admission Letters Preview</title><style>*{box-sizing:border-box}body{margin:0;background:#edf2ed;font-family:Arial,sans-serif}.preview-toolbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:#173e2a;color:#fff}.preview-toolbar button{border:0;border-radius:7px;padding:9px 14px;font-weight:700;cursor:pointer}.preview-pages{display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px}.preview-page{width:210mm;min-height:297mm;background:#fff;box-shadow:0 2px 12px #0002;overflow:hidden}.preview-page .letter-tools{display:none!important}.preview-page .letter-page{margin:0!important;padding:0!important}.preview-page .letter-paper{margin:0 auto!important;box-shadow:none!important}@media print{body{background:#fff}.preview-toolbar{display:none!important}.preview-pages{display:block;padding:0}.preview-page{width:210mm;min-height:297mm;margin:0;box-shadow:none;break-after:page;page-break-after:always}.preview-page:last-child{break-after:auto;page-break-after:auto}}</style></head><body><header class='preview-toolbar'><strong>Admission Letters Preview</strong><div><button id='printAll' type='button' disabled>Print All / Save PDF</button> <button id='closePreview' type='button'>Close</button></div><span id='previewStatus'>Loading selected letters…</span></header><main class='preview-pages' id='previewPages'></main></body></html>");
         doc.close();
         const status=doc.getElementById('previewStatus');
-        const printButton=doc.getElementById('printAll');
         const pages=doc.getElementById('previewPages');
-        let loaded=0;
-        const updateStatus=()=>{
-          status.textContent=loaded===urls.length
-            ? urls.length+' admission letter(s) ready to review.'
-            : 'Loading '+loaded+' of '+urls.length+' admission letter(s)…';
-          printButton.disabled=loaded!==urls.length;
-        };
+        const printButton=doc.getElementById('printAll');
+        let completed=0,ready=0;
+        const update=()=>{status.textContent=completed===urls.length?ready+' of '+urls.length+' letters ready.': 'Loading '+completed+' of '+urls.length+' letters…';printButton.disabled=completed!==urls.length||ready===0;};
         printButton.addEventListener('click',()=>{win.focus();win.print();});
         doc.getElementById('closePreview').addEventListener('click',()=>win.close());
-        urls.forEach((url,index)=>{
-          const frame=doc.createElement('iframe');
-          frame.className='admission-letter-frame';
-          frame.title='Admission letter '+(index+1);
-          frame.addEventListener('load',()=>{
-            loaded++;
-            try{
-              const frameDoc=frame.contentDocument;
-              if(frameDoc&&frameDoc.head){
-                const style=frameDoc.createElement('style');
-                style.textContent='.letter-tools{display:none!important}.letter-page{padding:0!important}.letter-paper{margin:0 auto!important;box-shadow:none!important}';
-                frameDoc.head.appendChild(style);
-              }
-            }catch(_e){}
-            updateStatus();
-          });
-          frame.src=url;
-          pages.appendChild(frame);
-        });
-        updateStatus();
+        const load=async(url,index)=>{
+          try{
+            const response=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{'Accept':'text/html'}});
+            if(!response.ok)throw new Error('Request failed ('+response.status+')');
+            const html=await response.text();
+            const parsed=new DOMParser().parseFromString(html,'text/html');
+            const article=parsed.querySelector('.letter-paper');
+            if(!article)throw new Error('Admission letter content was not returned');
+            parsed.querySelectorAll('style,link[rel="stylesheet"]').forEach(node=>{
+              const copy=doc.importNode(node,true);
+              doc.head.appendChild(copy);
+            });
+            const section=doc.createElement('section');
+            section.className='preview-page';
+            section.appendChild(doc.importNode(article,true));
+            pages.appendChild(section);
+            ready++;
+          }catch(error){
+            const failed=doc.createElement('p');
+            failed.style.cssText='width:min(210mm,95%);padding:16px;background:#fff;color:#922;border:1px solid #c99';
+            failed.textContent='Letter '+(index+1)+' failed to load: '+(error&&error.message?error.message:'Unknown error');
+            pages.appendChild(failed);
+          }finally{completed++;update();}
+        };
+        Promise.all(urls.map(load));
+        update();
       }
       apply.addEventListener('click',()=>{
         if(mode==='filter'){
